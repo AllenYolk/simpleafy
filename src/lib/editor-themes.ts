@@ -11,6 +11,7 @@ import type { Theme } from "@/lib/theme";
 
 export const EDITOR_THEME_IDS = [
   "system",
+  "studio",
   "linear",
   "github-dark",
   "dracula",
@@ -25,11 +26,15 @@ export const EDITOR_THEME_IDS = [
 
 export type EditorThemeId = (typeof EDITOR_THEME_IDS)[number];
 
+type AdaptiveEditorThemeId = "system" | "studio";
+const ADAPTIVE_EDITOR_THEMES: ReadonlySet<EditorThemeId> = new Set<AdaptiveEditorThemeId>(["system", "studio"]);
 const LIGHT_EDITOR_THEMES: ReadonlySet<EditorThemeId> = new Set(["paper", "one-light"]);
 
 export type EditorColorOverrides = Partial<Record<EditorColorId, string>>;
 
-export type EditorColorKey = Exclude<EditorThemeId, "system"> | "system-light" | "system-dark";
+export type EditorColorKey =
+  | Exclude<EditorThemeId, AdaptiveEditorThemeId>
+  | `${AdaptiveEditorThemeId}-${Theme}`;
 
 export type EditorColorSettings = Partial<Record<EditorColorKey, EditorColorOverrides>>;
 
@@ -40,16 +45,23 @@ export function isEditorThemeId(value: unknown): value is EditorThemeId {
 }
 
 export function editorThemeSurface(theme: EditorThemeId, mode: Theme): Theme {
-  if (theme === "system") return mode;
+  if (ADAPTIVE_EDITOR_THEMES.has(theme)) return mode;
   return LIGHT_EDITOR_THEMES.has(theme) ? "light" : "dark";
 }
 
 export function editorColorKey(theme: EditorThemeId, mode: Theme): EditorColorKey {
-  return theme === "system" ? `system-${mode}` : theme;
+  if (theme === "system" || theme === "studio") return `${theme}-${mode}`;
+  return theme;
 }
 
 function isEditorColorKey(value: string): value is EditorColorKey {
-  return value === "system-light" || value === "system-dark" || (isEditorThemeId(value) && value !== "system");
+  return (
+    value === "system-light" ||
+    value === "system-dark" ||
+    value === "studio-light" ||
+    value === "studio-dark" ||
+    (isEditorThemeId(value) && !ADAPTIVE_EDITOR_THEMES.has(value))
+  );
 }
 
 function isEditorColorId(value: string): value is EditorColorId {

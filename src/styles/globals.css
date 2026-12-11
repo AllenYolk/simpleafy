@@ -255,8 +255,33 @@
   background-color: var(--card);
 }
 
-/* Direction A prose-first low-saturation syntax palette — strictly scoped to system default editor theme so the 10 built-in themes and --cm-user-* overrides remain untouched. */
+/* Default system editor theme keeps the Direction A floating card surface while inheriting the classic high-contrast LaTeX syntax palette from :root / .dark (#241). */
+:root:not([data-editor-theme]),
 [data-editor-theme="system"] {
+  --cm-editor-bg: var(--surface-card);
+  --cm-editor-fg: #1B1D22;
+  --cm-gutter-fg: #8A909E;
+  --cm-active-gutter-fg: #18191D;
+  --cm-active-line: rgba(15, 23, 42, 0.028);
+  --cm-selection: rgba(53, 94, 133, 0.15);
+  --cm-cursor: #355E85;
+}
+
+.dark:not([data-editor-theme]),
+.dark [data-editor-theme="system"],
+.dark[data-editor-theme="system"] {
+  --cm-editor-bg: var(--surface-card);
+  --cm-editor-fg: #ECEEF2;
+  --cm-gutter-fg: #8991A0;
+  --cm-active-gutter-fg: #ECEEF2;
+  --cm-active-line: rgba(255, 255, 255, 0.035);
+  --cm-selection: rgba(141, 180, 220, 0.24);
+  --cm-cursor: #8DB4DC;
+}
+
+/* Optional Studio Muted built-in theme — scoped low-saturation cool syntax palette split out from system default (#224/#241). */
+[data-editor-theme="studio"] {
+  --font-smoothing: auto;
   --cm-editor-bg: var(--surface-card);
   --cm-editor-fg: #1B1D22;
   --cm-gutter-fg: #8A909E;
@@ -278,8 +303,10 @@
   --cm-theme-comment: #7E8592;
 }
 
-.dark [data-editor-theme="system"],
-.dark[data-editor-theme="system"] {
+.dark [data-editor-theme="studio"],
+.dark[data-editor-theme="studio"] {
+  --cm-cursor-custom: var(--cm-cursor-custom-dark);
+  --font-smoothing: antialiased;
   --cm-editor-bg: var(--surface-card);
   --cm-editor-fg: #ECEEF2;
   --cm-gutter-fg: #8991A0;

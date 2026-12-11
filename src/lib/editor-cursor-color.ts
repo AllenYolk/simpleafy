@@ -37,6 +37,11 @@ export function editorThemeCursorColor(
   const color =
     editorTheme === "system"
       ? modeCursorColor(surface, shown)
-      : readElementVariables({ "data-editor-theme": editorTheme }, ["--cm-cursor"])["--cm-cursor"] ?? "";
+      : readElementVariables(
+          editorTheme === "studio"
+            ? { class: surface, "data-editor-theme": editorTheme }
+            : { "data-editor-theme": editorTheme },
+          ["--cm-cursor"],
+        )["--cm-cursor"] ?? "";
   return cssColorToHex(color) ?? color;
 }

@@ -79,4 +79,28 @@ describe("editor theme pair and colors", () => {
     expect(localStorage.getItem("simpleafy.editor.colors")).toBe("{}");
     expect(sectionDiffersFromDefaults("appearance", useSettingsStore.getState())).toBe(false);
   });
+
+  it("persists studio theme selection and per-mode syntax color overrides (#241)", () => {
+    const settings = useSettingsStore.getState();
+    settings.setEditorTheme("light", "studio");
+    settings.setEditorTheme("dark", "studio");
+    settings.setEditorColor("studio-light", "command", "#224466");
+    settings.setEditorColor("studio-dark", "math", "#66AACC");
+
+    expect(useSettingsStore.getState()).toMatchObject({
+      editorThemeLight: "studio",
+      editorThemeDark: "studio",
+      editorColors: {
+        "studio-light": { command: "#224466" },
+        "studio-dark": { math: "#66aacc" },
+      },
+    });
+    expect(localStorage.getItem("simpleafy.editorTheme.light")).toBe("studio");
+    expect(localStorage.getItem("simpleafy.editorTheme.dark")).toBe("studio");
+
+    settings.resetEditorColors("studio-light");
+    expect(useSettingsStore.getState().editorColors).toEqual({
+      "studio-dark": { math: "#66aacc" },
+    });
+  });
 });

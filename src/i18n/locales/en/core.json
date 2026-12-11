@@ -531,7 +531,8 @@
     "unsupportedVersion": "This theme file uses an unsupported version."
   },
   "themes": {
-    "matchApp": "Match app theme"
+    "matchApp": "Match app theme",
+    "studioMuted": "Studio Muted"
   },
   "tinytex": {
     "installFailed": "Could not install TinyTeX.",

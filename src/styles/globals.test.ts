@@ -141,23 +141,38 @@ describe("Direction A dual-layer surface tokens", () => {
     expect(styles).toContain("--signal: #8DB4DC;");
   });
 
-  it("scopes prose-first system default syntax tokens to [data-editor-theme=\"system\"] without shadowing the 10 built-in themes (#224)", () => {
+  it("restores classic high-contrast syntax colors for system default and scopes muted studio palette to [data-editor-theme=\"studio\"] (#224/#241)", () => {
     expect(styles).toContain('[data-editor-theme="system"] {');
     expect(styles).toContain('.dark [data-editor-theme="system"]');
-    // System theme tokens must never be declared unconditionally in :root
-    const rootBlock = styles.slice(0, styles.indexOf('[data-editor-theme="system"]'));
-    expect(rootBlock).not.toContain("--cm-theme-");
-    // Exact Direction A prose-first Light & Dark syntax tokens
-    expect(styles).toContain("--cm-theme-structure: #355E85;");
-    expect(styles).toContain("--cm-theme-environment: #387062;");
-    expect(styles).toContain("--cm-theme-math: #296964;");
-    expect(styles).toContain("--cm-theme-reference: #675796;");
-    expect(styles).toContain("--cm-theme-value: #8F6130;");
-    expect(styles).toContain("--cm-theme-structure: #8DB4DC;");
-    expect(styles).toContain("--cm-theme-environment: #85B5A6;");
-    expect(styles).toContain("--cm-theme-math: #83BFB8;");
-    expect(styles).toContain("--cm-theme-reference: #B3A6DE;");
-    expect(styles).toContain("--cm-theme-value: #D4AE80;");
+    // System theme must never declare --cm-theme-* overrides so it inherits the classic :root / .dark palette
+    const systemAndRootBlock = styles.slice(0, styles.indexOf('[data-editor-theme="studio"]'));
+    expect(systemAndRootBlock).not.toContain("--cm-theme-");
+    // Classic Light & Dark high-contrast syntax palette remains intact in :root and .dark
+    expect(systemAndRootBlock).toContain("--cm-keyword: #cf222e;");
+    expect(systemAndRootBlock).toContain("--cm-tag: #116329;");
+    expect(systemAndRootBlock).toContain("--cm-meta: #6639ba;");
+    expect(systemAndRootBlock).toContain("--cm-keyword: #ff7b72;");
+    expect(systemAndRootBlock).toContain("--cm-tag: #7ee787;");
+    expect(systemAndRootBlock).toContain("--cm-meta: #d2a8ff;");
+    // Direction A muted syntax palette is strictly scoped to [data-editor-theme="studio"]
+    expect(styles).toContain('[data-editor-theme="studio"] {');
+    expect(styles).toContain('.dark [data-editor-theme="studio"]');
+    const studioBlock = styles.slice(
+      styles.indexOf('[data-editor-theme="studio"]'),
+      styles.indexOf('[data-editor-theme="linear"]'),
+    );
+    expect(studioBlock).toContain("--cm-theme-structure: #355E85;");
+    expect(studioBlock).toContain("--cm-theme-environment: #387062;");
+    expect(studioBlock).toContain("--cm-theme-math: #296964;");
+    expect(studioBlock).toContain("--cm-theme-reference: #675796;");
+    expect(studioBlock).toContain("--cm-theme-value: #8F6130;");
+    expect(studioBlock).toContain("--cm-theme-structure: #8DB4DC;");
+    expect(studioBlock).toContain("--cm-theme-environment: #85B5A6;");
+    expect(studioBlock).toContain("--cm-theme-math: #83BFB8;");
+    expect(studioBlock).toContain("--cm-theme-reference: #B3A6DE;");
+    expect(studioBlock).toContain("--cm-theme-value: #D4AE80;");
+    expect(studioBlock).toContain("--font-smoothing: auto;");
+    expect(studioBlock).toContain("--font-smoothing: antialiased;");
     // Every built-in non-system theme still defines its own palette untouched
     for (const theme of EDITOR_THEME_IDS.filter((id) => id !== "system")) {
       expect(styles).toContain(`[data-editor-theme="${theme}"] {`);
