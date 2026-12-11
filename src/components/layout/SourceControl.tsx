@@ -1076,7 +1076,7 @@ export function SourceControl() {
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1">
-                      <span className="truncate text-[12.5px] font-medium text-foreground">
+                      <span className="truncate text-[0.78125rem] font-medium text-foreground">
                         {commit.message.split("\n", 1)[0]}
                       </span>
                       {commit.refs?.map((ref) => (
@@ -1417,7 +1417,7 @@ const ChangeRow = memo(function ChangeRow({
       >
         <FileIcon name={name} className="size-4 shrink-0" />
         <span className="min-w-0">
-          <span className="block truncate text-[12.5px] font-medium text-foreground">{name}</span>
+          <span className="block truncate text-[0.78125rem] font-medium text-foreground">{name}</span>
           {directory ? (
             <span className="block truncate text-[0.625rem] text-muted-foreground">
               {directory}

@@ -29,7 +29,7 @@ export function HomeBrandButton({
         data-toolbar-part="home"
         onClick={onClick}
         aria-label={label ?? t(($) => $.shell.home.ariaLabel)}
-        className="group grid place-items-center rounded-[6px] px-1.5 py-1 text-[12.5px] font-medium tracking-tight text-[#5F6572] transition-colors hover:bg-[var(--nav-track)] hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2]"
+        className="group grid place-items-center rounded-[6px] px-1.5 py-1 text-[0.78125rem] font-medium tracking-tight text-[#5F6572] transition-colors hover:bg-[var(--nav-track)] hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2]"
       >
         <span data-toolbar-part="brand" className="col-start-1 row-start-1 flex items-center gap-1.5 group-hover:invisible">
           <AppLogo className="size-[18px] shrink-0 rounded-[4px]" />

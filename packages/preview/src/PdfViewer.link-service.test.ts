@@ -380,7 +380,7 @@ describe("calculatePdfFitScale", () => {
         currentPage: 2,
         pagesCount: 4,
         pageViewports: pageViewports as never,
-        viewportWidth: 1_032,
+        viewportWidth: 1_040,
         viewportHeight: 832,
       }),
     ).toBeCloseTo(1_000 / 900);
@@ -391,7 +391,7 @@ describe("calculatePdfFitScale", () => {
         currentPage: 2,
         pagesCount: 4,
         pageViewports: pageViewports as never,
-        viewportWidth: 1_032,
+        viewportWidth: 1_040,
         viewportHeight: 832,
       }),
     ).toBeCloseTo(800 / 630);
@@ -405,10 +405,10 @@ describe("calculatePdfFitScale", () => {
         currentPage: 2,
         pagesCount: 4,
         pageViewports: pageViewports as never,
-        viewportWidth: 1_032,
+        viewportWidth: 1_040,
         viewportHeight: 832,
       }),
-    ).toBeCloseTo(1_000 / (612 + 900 + 16));
+    ).toBeCloseTo(1_000 / (612 + 900 + 20));
     expect(
       calculatePdfFitScale({
         mode: "height",
@@ -416,7 +416,7 @@ describe("calculatePdfFitScale", () => {
         currentPage: 3,
         pagesCount: 4,
         pageViewports: pageViewports as never,
-        viewportWidth: 1_032,
+        viewportWidth: 1_040,
         viewportHeight: 832,
       }),
     ).toBeCloseTo(800 / 1_000);
@@ -430,7 +430,7 @@ describe("calculatePdfFitScale", () => {
         currentPage: 5,
         pagesCount: 5,
         pageViewports: new Map([[5, { width: 500, height: 700 }]]) as never,
-        viewportWidth: 532,
+        viewportWidth: 540,
         viewportHeight: 732,
       }),
     ).toBeCloseTo(1);

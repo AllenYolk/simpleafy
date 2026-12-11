@@ -44,7 +44,7 @@ export function TreeRow({
         floating
           ? cn(
               "group flex h-[26px] w-full items-center gap-[6px] rounded-[7px] pr-2 whitespace-nowrap transition-colors hover:bg-[var(--nav-track)]",
-              depth > 0 ? "text-[12px]" : "text-[12.5px]",
+              depth > 0 ? "text-[0.75rem]" : "text-[0.78125rem]",
               active
                 ? "bg-[var(--nav-item-active)] font-[520] text-[#18191D] shadow-[var(--nav-item-active-shadow)] hover:bg-[var(--nav-item-active)] dark:text-[#ECEEF2]"
                 : "text-[#5F6572] hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2]",
@@ -100,7 +100,7 @@ export function TreeRow({
         onClick={onSelect}
         className={cn(
           floating
-            ? cn("flex min-w-0 flex-1 items-center gap-[6px] truncate text-left focus-visible:bg-focus focus-visible:text-focus-foreground", depth > 0 ? "text-[12px]" : "text-[12.5px]")
+            ? cn("flex min-w-0 flex-1 items-center gap-[6px] truncate text-left focus-visible:bg-focus focus-visible:text-focus-foreground", depth > 0 ? "text-[0.75rem]" : "text-[0.78125rem]")
             : "min-w-0 flex-1 truncate text-left text-[0.8125rem] leading-5 focus-visible:bg-focus focus-visible:text-focus-foreground",
           labelClassName,
         )}

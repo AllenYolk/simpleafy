@@ -75,8 +75,8 @@ export function AcpScopeBar({ projectId, slot }: Readonly<{ projectId: string; s
                 variant="ghost"
                 className={
                   active
-                    ? "h-[19px] rounded-[5.5px] bg-white px-[7px] text-[10.5px] font-medium text-[#355E85] shadow-[0_1px_2px_rgba(15,23,42,0.08)] hover:bg-white hover:text-[#355E85] dark:bg-[#15171C] dark:text-[#8DB4DC] dark:shadow-[0_1px_2px_rgba(0,0,0,0.4)] dark:hover:bg-[#15171C] dark:hover:text-[#8DB4DC]"
-                    : "h-[19px] rounded-[5.5px] px-[7px] text-[10.5px] font-medium text-[#5F6572] hover:bg-transparent hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2]"
+                    ? "h-[19px] rounded-[5.5px] bg-white px-[7px] text-[0.65625rem] font-medium text-[#355E85] shadow-[0_1px_2px_rgba(15,23,42,0.08)] hover:bg-white hover:text-[#355E85] dark:bg-[#15171C] dark:text-[#8DB4DC] dark:shadow-[0_1px_2px_rgba(0,0,0,0.4)] dark:hover:bg-[#15171C] dark:hover:text-[#8DB4DC]"
+                    : "h-[19px] rounded-[5.5px] px-[7px] text-[0.65625rem] font-medium text-[#5F6572] hover:bg-transparent hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2]"
                 }
                 aria-pressed={active}
                 disabled={!available.has(option)}
@@ -92,14 +92,14 @@ export function AcpScopeBar({ projectId, slot }: Readonly<{ projectId: string; s
         <Tooltip label={`${t(($) => $.ai.acp.scope.show)}: ${scope.label}`} className="ml-[4px] min-w-0 flex-1">
           <button
             type="button"
-            className="block max-w-full truncate rounded px-0.5 text-left text-[10.8px] text-[#5F6572] hover:text-[#18191D] focus-visible:bg-focus focus-visible:text-focus-foreground dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2]"
+            className="block max-w-full truncate rounded px-0.5 text-left text-[0.675rem] text-[#5F6572] hover:text-[#18191D] focus-visible:bg-focus focus-visible:text-focus-foreground dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2]"
             onClick={() => void reveal()}
           >
             {scope.label}
           </button>
         </Tooltip>
       ) : (
-        <p className="ml-[4px] min-w-0 flex-1 truncate text-[10.8px] text-[#5F6572] dark:text-[#9DA3B0]">
+        <p className="ml-[4px] min-w-0 flex-1 truncate text-[0.675rem] text-[#5F6572] dark:text-[#9DA3B0]">
           {t(($) => $.ai.acp.scope.projectHint)}
         </p>
       )}

@@ -29,8 +29,8 @@ describe("NewEntryInput accessibility", () => {
     });
     expect(input).toHaveAttribute("placeholder", enWorkspace.files.newEntry.filePlaceholder);
     expect(input).toHaveFocus();
-    expect(input.className).not.toMatch(/focus[\w-]*:border/);
-    expect(input.className).not.toMatch(/ring-[0-9]|ring-offset/);
+    expect(input).toHaveClass("focus-visible:border-[var(--signal)]", "focus-visible:ring-2", "focus-visible:ring-[var(--signal)]/15");
+    expect(input.className).not.toMatch(/ring-offset/);
   });
 
   it("names a nested folder action with its destination", () => {

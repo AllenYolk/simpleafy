@@ -32,7 +32,7 @@ export function FrozenScopeHint() {
           role="status"
           aria-live="polite"
           aria-describedby={descId}
-          className="pointer-events-auto inline-flex h-6 select-none items-center rounded-[6px] border border-[var(--surface-card-border)] bg-[var(--surface-card)] px-2 text-[11px] leading-none text-[#5F6572] shadow-xs dark:text-[#9DA3B0]"
+          className="pointer-events-auto inline-flex h-6 select-none items-center rounded-[6px] border border-[var(--surface-card-border)] bg-[var(--surface-card)] px-2 text-[0.6875rem] leading-none text-[#5F6572] shadow-xs dark:text-[#9DA3B0]"
         >
           {t(($) => $.editor.frozenScope.outsideHint)}
           <span id={descId} className="sr-only">

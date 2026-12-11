@@ -802,7 +802,7 @@ describe("PdfViewer imperative handle", () => {
     const onSearchStateChange = vi.fn();
     const { ref } = renderViewer({ layout: "double", onPageChange, onSearchStateChange });
     await waitFor(() => expect(renderer().dataset.pdfState).toBe("building-layout"));
-    Object.defineProperty(scroller(), "clientWidth", { configurable: true, value: 1272 });
+    Object.defineProperty(scroller(), "clientWidth", { configurable: true, value: 1284 });
     Object.defineProperty(scroller(), "clientHeight", { configurable: true, value: 824 });
 
     act(() => ref.current?.gotoPage(2));
@@ -838,7 +838,7 @@ describe("PdfViewer imperative handle", () => {
     harness.pages = [page("one"), page("two")];
     const { ref } = renderViewer();
     await ready();
-    Object.defineProperty(scroller(), "clientWidth", { configurable: true, value: 644 });
+    Object.defineProperty(scroller(), "clientWidth", { configurable: true, value: 652 });
     Object.defineProperty(scroller(), "clientHeight", { configurable: true, value: 824 });
 
     expect(ref.current?.getFitScale("width")).toBeCloseTo(1);
@@ -850,7 +850,7 @@ describe("PdfViewer imperative handle", () => {
     harness.gates.set(2, harness.gate());
     const { ref } = renderViewer({ layout: "double" });
     await ready();
-    Object.defineProperty(scroller(), "clientWidth", { configurable: true, value: 1272 });
+    Object.defineProperty(scroller(), "clientWidth", { configurable: true, value: 1284 });
     Object.defineProperty(scroller(), "clientHeight", { configurable: true, value: 824 });
 
     expect(ref.current?.getFitScale("width")).toBeNull();

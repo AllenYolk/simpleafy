@@ -50,7 +50,7 @@ const PREFLIGHT_CARD_CLASS =
   "rounded-[9px] border-[0.5px] border-[var(--surface-card-border)] bg-[var(--surface-card)]/75 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:bg-white/[0.03] dark:shadow-none";
 
 const PREFLIGHT_RUN_CHIP_CLASS =
-  "inline-flex h-6 min-w-[52px] shrink-0 items-center justify-center gap-1 rounded-full border-[0.5px] border-[var(--surface-card-border)] bg-[var(--surface-card)] px-2.5 text-[11px] font-medium text-[#18191D] shadow-[0_1px_1.5px_rgba(15,23,42,0.04)] transition-colors hover:bg-[var(--nav-track)] disabled:opacity-40 dark:border-[rgba(255,255,255,0.12)] dark:bg-white/[0.06] dark:text-[#ECEEF2] dark:shadow-none dark:hover:bg-white/[0.11]";
+  "inline-flex h-6 min-w-[52px] shrink-0 items-center justify-center gap-1 rounded-full border-[0.5px] border-[var(--surface-card-border)] bg-[var(--surface-card)] px-2.5 text-[0.6875rem] font-medium text-[#18191D] shadow-[0_1px_1.5px_rgba(15,23,42,0.04)] transition-colors hover:bg-[var(--nav-track)] disabled:opacity-40 dark:border-[rgba(255,255,255,0.12)] dark:bg-white/[0.06] dark:text-[#ECEEF2] dark:shadow-none dark:hover:bg-white/[0.11]";
 
 const PREFLIGHT_RUN_ALL_CLASS =
   "inline-flex w-full items-center justify-center gap-1.5 rounded-[8px] border-[0.5px] border-[color-mix(in_srgb,var(--signal)_28%,transparent)] bg-[color-mix(in_srgb,var(--signal)_9%,var(--surface-card))] px-3 py-1.5 text-xs font-medium text-[var(--signal)] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:bg-[color-mix(in_srgb,var(--signal)_15%,var(--surface-card))] disabled:opacity-50 dark:border-[color-mix(in_srgb,var(--signal)_34%,transparent)] dark:bg-[color-mix(in_srgb,var(--signal)_14%,var(--surface-card))] dark:hover:bg-[color-mix(in_srgb,var(--signal)_22%,var(--surface-card))]";

@@ -78,7 +78,7 @@ function outcomeText(outcome: TurnOutcome | null): string {
 
 function LineCounts({ added, removed }: Readonly<{ added: number; removed: number }>) {
   return (
-    <span className="shrink-0 font-mono text-[10.5px] tabular-nums">
+    <span className="shrink-0 font-mono text-[0.65625rem] tabular-nums">
       <span className="text-[#0F8A5F] dark:text-[#34D399]">+{added}</span>{" "}
       <span className="text-[#DC2626] dark:text-[#F87171]">-{removed}</span>
     </span>
@@ -542,10 +542,10 @@ const MICRO_TAG_BASE =
   "inline-flex h-[18px] shrink-0 items-center gap-1 rounded-[4px] border border-border px-1.5 text-[0.6875rem] leading-none";
 
 const REV_BTN_CLASS =
-  "inline-flex h-[20px] shrink-0 items-center gap-[4px] rounded-[5px] border-0 bg-[rgba(15,23,42,0.045)] px-[7px] text-[10.5px] font-medium leading-none whitespace-nowrap text-[#5F6572] transition-colors hover:bg-[rgba(15,23,42,0.08)] hover:text-[#18191D] disabled:opacity-45 dark:bg-[rgba(255,255,255,0.055)] dark:text-[#9DA3B0] dark:hover:bg-[rgba(255,255,255,0.1)] dark:hover:text-[#ECEEF2]";
+  "inline-flex h-[20px] shrink-0 items-center gap-[4px] rounded-[5px] border-0 bg-[rgba(15,23,42,0.045)] px-[7px] text-[0.65625rem] font-medium leading-none whitespace-nowrap text-[#5F6572] transition-colors hover:bg-[rgba(15,23,42,0.08)] hover:text-[#18191D] disabled:opacity-45 dark:bg-[rgba(255,255,255,0.055)] dark:text-[#9DA3B0] dark:hover:bg-[rgba(255,255,255,0.1)] dark:hover:text-[#ECEEF2]";
 
 const REV_AMBER_BTN_CLASS =
-  "inline-flex h-[20px] shrink-0 items-center gap-[4px] rounded-[5px] border-0 bg-[rgba(245,158,11,0.11)] px-[7px] text-[10.5px] font-medium leading-none whitespace-nowrap text-[#B45309] transition-colors hover:bg-[rgba(245,158,11,0.18)] disabled:opacity-45 dark:bg-[rgba(245,158,11,0.14)] dark:text-[#FBBF24] dark:hover:bg-[rgba(245,158,11,0.22)]";
+  "inline-flex h-[20px] shrink-0 items-center gap-[4px] rounded-[5px] border-0 bg-[rgba(245,158,11,0.11)] px-[7px] text-[0.65625rem] font-medium leading-none whitespace-nowrap text-[#B45309] transition-colors hover:bg-[rgba(245,158,11,0.18)] disabled:opacity-45 dark:bg-[rgba(245,158,11,0.14)] dark:text-[#FBBF24] dark:hover:bg-[rgba(245,158,11,0.22)]";
 
 function OutOfScopeReport({
   sectionRef,
@@ -598,14 +598,14 @@ function OutOfScopeReport({
             className="size-[13px] shrink-0 text-[#B45309] dark:text-[#FBBF24]"
             strokeWidth={1.75}
           />
-          <h3 id={headingId} className="text-[11.2px] font-medium tabular-nums text-[#18191D] dark:text-[#ECEEF2]">
+          <h3 id={headingId} className="text-[0.7rem] font-medium tabular-nums text-[#18191D] dark:text-[#ECEEF2]">
             {revertedTotal > 0
               ? t(($) => $.ai.turnChanges.outOfScopeReverted, { count: revertedTotal })
               : t(($) => $.ai.turnChanges.outOfScopeHeadingUnresolved)}
           </h3>
         </div>
         {reconciliation.scopeLabel ? (
-          <span className="ml-auto min-w-0 truncate font-mono text-[10.8px] text-[#5F6572] dark:text-[#9DA3B0]">
+          <span className="ml-auto min-w-0 truncate font-mono text-[0.675rem] text-[#5F6572] dark:text-[#9DA3B0]">
             {reconciliation.scopeLabel}
           </span>
         ) : null}
@@ -664,17 +664,17 @@ function OutOfScopeReport({
               <li
                 key={key}
                 data-testid="scope-reverted-item"
-                className="flex flex-col gap-1.5 py-[6px] text-[11.2px]"
+                className="flex flex-col gap-1.5 py-[6px] text-[0.7rem]"
               >
                 <div className="flex flex-wrap items-center gap-x-[8px] gap-y-1">
-                  <span className="min-w-0 truncate font-mono text-[11px] font-medium text-[#18191D] dark:text-[#ECEEF2]">
+                  <span className="min-w-0 truncate font-mono text-[0.6875rem] font-medium text-[#18191D] dark:text-[#ECEEF2]">
                     {location}
                   </span>
-                  <span className="shrink-0 text-[11px] text-[#5F6572] dark:text-[#9DA3B0]">
+                  <span className="shrink-0 text-[0.6875rem] text-[#5F6572] dark:text-[#9DA3B0]">
                     {item.kind ?? changeKindText(item.change)}
                   </span>
                   {hasInlineSnippet ? (
-                    <span className="min-w-0 flex-1 truncate font-mono text-[10.8px] text-[#5F6572] dark:text-[#9DA3B0]">
+                    <span className="min-w-0 flex-1 truncate font-mono text-[0.675rem] text-[#5F6572] dark:text-[#9DA3B0]">
                       {item.before ?? ""} → {item.after ?? ""}
                     </span>
                   ) : null}
@@ -823,7 +823,7 @@ function OutOfScopeReport({
                         controllable={!isCommitted}
                       />
                     ) : (
-                      <section className="space-y-1 font-mono text-[11px]" aria-label={diffLabel}>
+                      <section className="space-y-1 font-mono text-[0.6875rem]" aria-label={diffLabel}>
                         {item.before !== undefined ? (
                           <div className="rounded bg-[var(--diff-delete)]/40 px-1.5 py-0.5 text-foreground">
                             - {item.before}
@@ -1213,7 +1213,7 @@ export function TurnChangesCard({
       data-tour="ai-turn-changes"
       aria-label={t(($) => $.ai.turnChanges.ariaLabel)}
       className={cn(
-        "min-w-0 overflow-hidden rounded-[9px] border-[0.5px] border-[rgba(15,23,42,0.07)] bg-[#F8F9FB] text-[11.2px] text-muted-foreground dark:border-[rgba(255,255,255,0.07)] dark:bg-[#191C22]",
+        "min-w-0 overflow-hidden rounded-[9px] border-[0.5px] border-[rgba(15,23,42,0.07)] bg-[#F8F9FB] text-[0.7rem] text-muted-foreground dark:border-[rgba(255,255,255,0.07)] dark:bg-[#191C22]",
         className,
       )}
     >

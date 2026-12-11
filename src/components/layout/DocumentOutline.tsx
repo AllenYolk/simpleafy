@@ -335,7 +335,7 @@ export function DocumentOutline({
                       {number === null ? null : (
                         <span
                           className={cn(
-                            "w-[24px] shrink-0 font-mono text-[10.5px] tabular-nums",
+                            "w-[24px] shrink-0 font-mono text-[0.65625rem] tabular-nums",
                             active ? "text-[var(--signal)]" : "text-[#8A909E] dark:text-[#8991A0]",
                           )}
                         >

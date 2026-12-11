@@ -149,7 +149,7 @@ function EditorTabItem({
           {...reorderItem(editorTabKey(tab))}
           data-active-tab={active ? "" : undefined}
           className={cn(
-            "group flex h-[26px] shrink-0 items-center gap-[6px] rounded-[7px] px-[9px] text-[12px] whitespace-nowrap transition-colors",
+            "group flex h-[26px] shrink-0 items-center gap-[6px] rounded-[7px] px-[9px] text-[0.75rem] whitespace-nowrap transition-colors",
             active || dragging
               ? "bg-[#F1F3F6] font-medium text-[#18191D] shadow-[0_0.5px_1px_rgba(15,23,42,0.04)] dark:bg-[#23262E] dark:text-[#ECEEF2] dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.07)]"
               : "font-[450] text-[#5F6572] hover:bg-[var(--nav-track)] hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2]"

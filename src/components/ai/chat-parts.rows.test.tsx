@@ -323,7 +323,7 @@ describe("MessageItem rows", () => {
     expect(group).toHaveAttribute("data-tool-count", "3");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(within(group).getByTestId("agent-progress-rule")).toHaveClass("h-px", "motion-reduce:hidden");
-    expect(toggle).toHaveClass("h-8");
+    expect(toggle).toHaveClass("py-[2px]", "font-mono");
     expect(toggle).toHaveTextContent("Run latexmk");
     expect(within(group).getByTestId("compact-tool-counter")).toHaveTextContent("3 steps");
     expect(toggle.querySelector(".motion-reduce\\:inline")).toHaveTextContent("Working…");

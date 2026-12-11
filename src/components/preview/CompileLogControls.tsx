@@ -44,7 +44,7 @@ export function CompileLogControls({
         <span
           data-testid="compile-status"
           data-severity="compiling"
-          className="inline-flex h-[23px] shrink-0 items-center gap-[5px] rounded-full bg-[rgba(15,23,42,0.045)] px-[8px] text-[11px] font-medium whitespace-nowrap text-[#5F6572] dark:bg-[rgba(255,255,255,0.055)] dark:text-[#9DA3B0]"
+          className="inline-flex h-[23px] shrink-0 items-center gap-[5px] rounded-full bg-[rgba(15,23,42,0.045)] px-[8px] text-[0.6875rem] font-medium whitespace-nowrap text-[#5F6572] dark:bg-[rgba(255,255,255,0.055)] dark:text-[#9DA3B0]"
         >
           <Spinner size="sm" />
           <span>{t(($) => $.preview.toolbar.compiling)}</span>
@@ -57,8 +57,7 @@ export function CompileLogControls({
       const errorTitle = t(($) => $.preview.toolbar.compiledWithErrors);
       const pill = (
         <span
-          className="inline-flex items-center gap-1 text-[11px] font-medium tabular-nums text-red-600 dark:text-red-400"
-          title={errorTitle}
+          className="inline-flex items-center gap-1 text-[0.6875rem] font-medium tabular-nums text-red-600 dark:text-red-400"
           data-testid="compile-status"
           data-severity="error"
           data-stale-retained={stale && hasDocument ? "true" : undefined}
@@ -67,12 +66,10 @@ export function CompileLogControls({
           <span>{t(($) => $.preview.toolbar.failed)}</span>
         </span>
       );
-      return stale && hasDocument && staleTooltip ? (
-        <Tooltip label={staleTooltip} side="bottom">
+      return (
+        <Tooltip label={stale && hasDocument && staleTooltip ? staleTooltip : errorTitle} side="bottom">
           {pill}
         </Tooltip>
-      ) : (
-        pill
       );
     }
 
@@ -89,7 +86,7 @@ export function CompileLogControls({
           data-testid="preview-stale-status"
           data-severity="stale"
           aria-label={t(($) => $.preview.stale.badgeLabel)}
-          className="inline-flex h-[23px] shrink-0 items-center gap-[5px] rounded-full bg-[rgba(245,158,11,0.11)] px-[8px] text-[11px] font-[550] whitespace-nowrap text-[#B45309] transition-colors hover:bg-[rgba(245,158,11,0.18)] focus-visible:bg-focus focus-visible:text-focus-foreground dark:bg-[rgba(245,158,11,0.14)] dark:text-[#FBBF24] dark:hover:bg-[rgba(245,158,11,0.22)]"
+          className="inline-flex h-[23px] shrink-0 items-center gap-[5px] rounded-full bg-[rgba(245,158,11,0.11)] px-[8px] text-[0.6875rem] font-[550] whitespace-nowrap text-[#B45309] transition-colors hover:bg-[rgba(245,158,11,0.18)] focus-visible:bg-focus focus-visible:text-focus-foreground dark:bg-[rgba(245,158,11,0.14)] dark:text-[#FBBF24] dark:hover:bg-[rgba(245,158,11,0.22)]"
         >
           <span aria-hidden="true" className="size-[5.5px] shrink-0 rounded-full bg-[#F59E0B]" />
           <span>{chipText}</span>
@@ -115,15 +112,16 @@ export function CompileLogControls({
           ? title
           : t(($) => $.preview.toolbar.duration, { seconds: (compileTimeMs / 1000).toFixed(1) });
       return (
-        <span
-          className="inline-flex items-center gap-1 text-[11px] font-medium tabular-nums text-amber-600 dark:text-amber-400"
-          title={title}
-          data-testid="compile-status"
-          data-severity="warning"
-        >
-          <AlertTriangle className="size-3.5 shrink-0" />
-          <span>{label}</span>
-        </span>
+        <Tooltip label={title} side="bottom">
+          <span
+            className="inline-flex items-center gap-1 text-[0.6875rem] font-medium tabular-nums text-amber-600 dark:text-amber-400"
+            data-testid="compile-status"
+            data-severity="warning"
+          >
+            <AlertTriangle className="size-3.5 shrink-0" />
+            <span>{label}</span>
+          </span>
+        </Tooltip>
       );
     }
 
@@ -134,15 +132,16 @@ export function CompileLogControls({
         ? okTitle
         : t(($) => $.preview.toolbar.duration, { seconds: (compileTimeMs / 1000).toFixed(1) });
     return (
-      <span
-        className="inline-flex items-center gap-1 text-[11px] font-medium tabular-nums text-[#0F8A5F] dark:text-[#34D399]"
-        title={okTitle}
-        data-testid="compile-status"
-        data-severity="ok"
-      >
-        <CheckCircle2 className="size-3.5 shrink-0" />
-        <span>{okLabel}</span>
-      </span>
+      <Tooltip label={okTitle} side="bottom">
+        <span
+          className="inline-flex items-center gap-1 text-[0.6875rem] font-medium tabular-nums text-[#0F8A5F] dark:text-[#34D399]"
+          data-testid="compile-status"
+          data-severity="ok"
+        >
+          <CheckCircle2 className="size-3.5 shrink-0" />
+          <span>{okLabel}</span>
+        </span>
+      </Tooltip>
     );
   };
 
@@ -163,7 +162,7 @@ export function CompileLogControls({
           aria-label={t(($) => $.preview.toolbar.showPdf)}
           aria-pressed={!active}
           className={cn(
-            "inline-flex h-[22px] items-center rounded-[5px] px-[8px] text-[11.5px] font-medium transition-colors",
+            "inline-flex h-[22px] items-center rounded-[5px] px-[8px] text-[0.71875rem] font-medium transition-colors",
             !active
               ? "bg-white text-[#18191D] shadow-[0_1px_2px_rgba(15,23,42,0.08)] dark:bg-[#15171C] dark:text-[#ECEEF2] dark:shadow-[0_1px_2px_rgba(0,0,0,0.4)]"
               : "text-[#5F6572] hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2]",
@@ -179,7 +178,7 @@ export function CompileLogControls({
           aria-label={t(($) => $.preview.toolbar.showLogs)}
           aria-pressed={active}
           className={cn(
-            "inline-flex h-[22px] items-center gap-1 rounded-[5px] px-[8px] text-[11.5px] font-medium transition-colors",
+            "inline-flex h-[22px] items-center gap-1 rounded-[5px] px-[8px] text-[0.71875rem] font-medium transition-colors",
             active
               ? "bg-white text-[#18191D] shadow-[0_1px_2px_rgba(15,23,42,0.08)] dark:bg-[#15171C] dark:text-[#ECEEF2] dark:shadow-[0_1px_2px_rgba(0,0,0,0.4)]"
               : "text-[#5F6572] hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2]",
@@ -189,7 +188,7 @@ export function CompileLogControls({
           {errors.length > 0 && (
             <span
               className={cn(
-                "rounded-full px-1.5 text-[10px] font-semibold text-white",
+                "rounded-full px-1.5 text-[0.625rem] font-semibold text-white",
                 badgeSeverity === "error" ? "bg-red-500" : "bg-amber-500",
               )}
             >

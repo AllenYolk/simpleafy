@@ -196,7 +196,7 @@ export function EditorToolbar({
               data-testid="editor-insert-trigger"
               aria-label={insertLabel}
               onMouseDown={(e) => e.preventDefault()}
-              className="inline-flex h-[24px] shrink-0 items-center gap-[4px] rounded-[6px] bg-[rgba(15,23,42,0.045)] px-[8px] text-[11.5px] font-medium whitespace-nowrap text-[#5F6572] transition-colors hover:bg-[rgba(15,23,42,0.08)] hover:text-[#18191D] focus-visible:bg-focus focus-visible:text-focus-foreground dark:bg-[rgba(255,255,255,0.055)] dark:text-[#9DA3B0] dark:hover:bg-[rgba(255,255,255,0.1)] dark:hover:text-[#ECEEF2]"
+              className="inline-flex h-[24px] shrink-0 items-center gap-[4px] rounded-[6px] bg-[rgba(15,23,42,0.045)] px-[8px] text-[0.71875rem] font-medium whitespace-nowrap text-[#5F6572] transition-colors hover:bg-[rgba(15,23,42,0.08)] hover:text-[#18191D] focus-visible:bg-focus focus-visible:text-focus-foreground dark:bg-[rgba(255,255,255,0.055)] dark:text-[#9DA3B0] dark:hover:bg-[rgba(255,255,255,0.1)] dark:hover:text-[#ECEEF2]"
             >
               <Plus aria-hidden className="size-[12px]" />
               <span>{insertLabel}</span>

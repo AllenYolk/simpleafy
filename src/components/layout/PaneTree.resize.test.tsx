@@ -64,10 +64,12 @@ function stepSeparator(id: string, key: string) {
 beforeEach(() => {
   localStorage.clear();
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (this: HTMLElement) {
-    return this.hasAttribute("data-panel") || this.hasAttribute("data-separator") ? 200 : 1200;
+    if (this.hasAttribute("data-separator")) return 8;
+    return this.hasAttribute("data-panel") ? 400 : 1600;
   });
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
-    return this.hasAttribute("data-panel") || this.hasAttribute("data-separator") ? 200 : 900;
+    if (this.hasAttribute("data-separator")) return 8;
+    return this.hasAttribute("data-panel") ? 300 : 900;
   });
 });
 

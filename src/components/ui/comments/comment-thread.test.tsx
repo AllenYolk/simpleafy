@@ -1195,9 +1195,17 @@ describe("thread polish", () => {
       const start = globals.indexOf(`${selector} {`);
       return globals.slice(start, globals.indexOf("}", start));
     };
+    const srgbToLinear = (value: number) =>
+      value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
     const token = (css: string, name: string): [number, number] => {
-      const found = new RegExp(`--${name}:\\s*oklch\\(([\\d.]+) 0 0(?: / (\\d+)%)?\\)`, "u").exec(css);
-      return [Number(found?.[1]), found?.[2] ? Number(found[2]) / 100 : 1];
+      const oklch = new RegExp(`--${name}:\\s*oklch\\(([\\d.]+) 0 0(?: / (\\d+)%)?\\)`, "u").exec(css);
+      if (oklch) return [Number(oklch[1]), oklch[2] ? Number(oklch[2]) / 100 : 1];
+      const hex = new RegExp(`--${name}:\\s*#([0-9a-f]{6})`, "iu").exec(css);
+      if (hex) {
+        const [r, g, b] = [0, 2, 4].map((offset) => srgbToLinear(Number.parseInt(hex[1].slice(offset, offset + 2), 16) / 255));
+        return [Math.cbrt(0.2126 * r + 0.7152 * g + 0.0722 * b), 1];
+      }
+      return [Number.NaN, 1];
     };
     const channel = (lightness: number) => {
       const linear = lightness ** 3;

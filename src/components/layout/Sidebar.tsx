@@ -213,7 +213,7 @@ function SidebarFooter() {
   return (
     <footer
       data-testid="sidebar-footer"
-      className="mt-auto flex shrink-0 items-center justify-between gap-2 px-2 pt-1.5 pb-0.5 text-[11px] text-[#8A909E] dark:text-[#8991A0]"
+      className="mt-auto flex shrink-0 items-center justify-between gap-2 px-2 pt-1.5 pb-0.5 text-[0.6875rem] text-[#8A909E] dark:text-[#8991A0]"
     >
       {lspReady && languageService.kind ? (
         <span className="inline-flex min-w-0 items-center truncate">
