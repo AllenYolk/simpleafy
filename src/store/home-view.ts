@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type HomePage = "library" | "deadlines";
+export type HomePage = "library";
 
 export const useHomeViewStore = create<{
   page: HomePage;

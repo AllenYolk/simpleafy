@@ -141,7 +141,7 @@ function card(name: string) {
 
 function columns(name: string) {
   return Array.from(card(name).children)
-    .slice(2, 5)
+    .slice(2, 4)
     .map((cell) => cell.textContent);
 }
 
@@ -296,22 +296,23 @@ describe("folder cards", () => {
     const list = screen.getByTestId("project-list");
     expect(await within(card("Open Slides")).findByText(enLibrary.folder.state.offline)).toBeInTheDocument();
     expect(list.textContent).not.toContain("Desktop");
-    expect(columns("Open Thesis")).toEqual(["\u2014", "\u2014", "\u2014"]);
+    expect(columns("Open Thesis")).toEqual(["\u2014", "\u2014"]);
   });
 
-  it("labels the 4 manuscript table columns cleanly whether or not folders are listed (#126)", async () => {
+  it("labels the 3 manuscript table columns cleanly whether or not folders are listed (#126, #242)", async () => {
     await renderLibrary();
     const list = screen.getByTestId("project-list");
     for (const heading of [
       enLibrary.home.columns.title,
       enLibrary.home.columns.status,
       enLibrary.home.columns.words,
-      enLibrary.home.columns.deadline,
     ]) {
       expect(within(list).getByText(heading)).toBeInTheDocument();
     }
+    expect(within(list).queryByText("Deadline")).toBeNull();
     act(() => seed([PAPER]));
-    expect(within(screen.getByTestId("project-list")).getByText(enLibrary.home.columns.deadline)).toBeInTheDocument();
+    expect(within(screen.getByTestId("project-list")).getByText(enLibrary.home.columns.words)).toBeInTheDocument();
+    expect(within(screen.getByTestId("project-list")).queryByText("Deadline")).toBeNull();
   });
 });
 
@@ -344,12 +345,11 @@ describe("project cards and rows", () => {
     expect(columns("Open to recover Rescue")).toEqual([
       enLibrary.home.manuscript.recoveryNeeded,
       "\u2014",
-      "\u2014",
     ]);
 
     const notesRow = card("Open Notes");
     expect(within(notesRow).getByRole("button", { name: enLibrary.projects.favoriteAdd })).toBeInTheDocument();
-    expect(columns("Open Notes")).toEqual(["\u2014", "\u2014", "\u2014"]);
+    expect(columns("Open Notes")).toEqual(["\u2014", "\u2014"]);
   });
 });
 

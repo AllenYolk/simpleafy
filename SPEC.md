@@ -77,7 +77,6 @@
 - 文件管理与插入，全部复用现有实现（M1 完成以代码进 `main` 与自动化检查通过为准，不设实机验收卡点，见 `docs/agents/workflow.md`）：项目文件树（移动 / 重命名时自动更新 `\input` / `\includegraphics` 路径）、.bib 条目管理与 `\cite` 插入（BibReferenceList、ProjectCitationPicker）、Zotero、插图（FigureDialog / figure-import）
 - CLI（check / lint / mcp / compile，二进制改名 `simpleafy`）与 MCP server，供 pi 调用；删 daemon / remote / server / auth 与协作子命令
 - 投稿前检查（simpleafy-preflight）
-- 会议截止日期倒计时（入口改到命令面板与项目库首页）
 - **单活云同步**（ADR-0007）：从上游基线 `b062026` 恢复项目库内项目（`~/.simpleafy/projects`）的多机增量同步（含单文件最高 16 GiB 分块传输、内容哈希去重、非破坏性冲突副本保护；外部 `Open Folder` 目录不同步）与应用 `settings.json` 跨机同步；仅提供 S3 兼容对象存储（S3 / Cloudflare R2 / MinIO）与 Dropbox（公开 PKCE），同时生效后端 `≤ 1`（断开后方可切换）；自动同步防抖与最小轮次间隔为 1 分钟（保留手动立即同步与弱网指数退避），CLI agent 运行一轮期间自动挂起以配合事后对账（ADR-0004）；设置位于 `Settings → Integrations → Cloud Sync`，状态同步呈现在首页稿件清单、项目顶栏与命令面板
 - Overleaf **导入**（不做双向同步）
 - 写论文用的 5 个内置技能：latex-build、pre-submission、verify-claims、review-manuscript、literature-sweep
@@ -97,6 +96,7 @@
 | Research Tasks | 约 4.5 万行 Rust + 1.2 万行前端 |
 | 视觉（所见即所得）模式 | |
 | 工具库（47 个转换器、文献检索、整篇审稿等） | |
+| 会议截止日期倒计时（Conference Deadlines） | 会议数据不齐全、超出编辑器边界；前后端模块、内置会议数据与首页 DEADLINE 列已连根移除（#242），保留 `simpleafy-pre-submission` Skill 内的盲审与页数规范文档 |
 | 全部模板与 1,700+ 模板包下载 | 新建项目只留「空白」与「导入」 |
 | 图表编辑器、幻灯片 / 演讲者窗口、白板、电子表格 | |
 | 导出全家桶（Word / EPUB / PPTX / PDF-UA / HTML） | 只留 PDF |

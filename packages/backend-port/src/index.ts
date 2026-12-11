@@ -1000,8 +1000,6 @@ export interface BackendPort {
     locale: string | null,
   ) => Promise<ProjectMeta>;
   resetProjectDictionaryLocaleOnDeviceCmd: (projectId: string) => Promise<ProjectMeta>;
-  readDeadlines: () => Promise<string>;
-  refreshDeadlines: () => Promise<void>;
   gitIsInitialized: (projectId: string) => Promise<boolean>;
   gitInitialize: (projectId: string) => Promise<string>;
   gitPreparePublish: (

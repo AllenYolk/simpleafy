@@ -1,9 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  createCustomManuscriptDeadline,
-  MANUSCRIPT_META_STORAGE_KEY,
-} from "@/lib/manuscript-meta";
+import { MANUSCRIPT_META_STORAGE_KEY } from "@/lib/manuscript-meta";
 import { installStorageSync } from "@/lib/storage-sync";
 import { useManuscriptMetaStore } from "./manuscript-meta";
 
@@ -16,27 +13,29 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("useManuscriptMetaStore (#130)", () => {
-  it("reads/writes status, document_tree wordCount, and deadline under simpleafy:manuscript-meta:v1 and cleans on remove", () => {
+describe("useManuscriptMetaStore (#130, #242)", () => {
+  it("reads/writes status and document_tree wordCount under simpleafy:manuscript-meta:v1 and cleans on remove", () => {
     const store = useManuscriptMetaStore.getState();
     expect(store.getMeta("p1")?.status).toBeUndefined();
 
     store.setStatus("p1", "revising");
     store.setWordCount("p1", 6420, 1700);
-    store.setDeadline("p1", createCustomManuscriptDeadline({ label: "ICLR", at: "2026-10-01" }));
 
     const raw = localStorage.getItem(MANUSCRIPT_META_STORAGE_KEY);
     expect(raw).not.toBeNull();
     expect(raw).toContain("document_tree");
-    expect(raw).toContain("AoE");
 
     // Reload hydrates exact state
     useManuscriptMetaStore.getState().reset();
     useManuscriptMetaStore.getState().reload();
-    expect(useManuscriptMetaStore.getState().getMeta("p1")).toMatchObject({
+    expect(useManuscriptMetaStore.getState().getMeta("p1")).toEqual({
       status: "revising",
-      wordCount: { words: 6420, projectUpdatedAt: 1700, scope: "document_tree" },
-      deadline: { kind: "custom", label: "ICLR", timezone: "AoE" },
+      wordCount: {
+        words: 6420,
+        updatedAt: expect.any(Number),
+        projectUpdatedAt: 1700,
+        scope: "document_tree",
+      },
     });
 
     // Clearing all fields or removing project cleans storage
@@ -62,6 +61,24 @@ describe("useManuscriptMetaStore (#130)", () => {
     } finally {
       stop();
     }
+
+    // Legacy persisted fields are tolerated without losing status or wordCount
+    localStorage.setItem(
+      MANUSCRIPT_META_STORAGE_KEY,
+      JSON.stringify({
+        pLegacy: {
+          status: "ready",
+          wordCount: { words: 3200, updatedAt: 10, projectUpdatedAt: 10, scope: "document_tree" },
+          legacySchedule: { kind: "custom", label: "Old", at: "2026-10-01 23:59:59", timezone: "AoE" },
+        },
+      }),
+    );
+    useManuscriptMetaStore.getState().reload();
+    expect(useManuscriptMetaStore.getState().storageDegraded).toBe(false);
+    expect(useManuscriptMetaStore.getState().getMeta("pLegacy")).toEqual({
+      status: "ready",
+      wordCount: { words: 3200, updatedAt: 10, projectUpdatedAt: 10, scope: "document_tree" },
+    });
 
     // Corrupted JSON degrades safely
     localStorage.setItem(MANUSCRIPT_META_STORAGE_KEY, "{broken");

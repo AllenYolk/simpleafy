@@ -198,8 +198,6 @@ vi.mock("@/components/layout/SearchOmnibar", () => ({ SearchOmnibar: () => null 
 vi.mock("@/components/library/GlobalNewProject", () => ({ GlobalNewProject: () => null }));
 vi.mock("@/components/library/CopyIntoLibraryDialog", () => ({ CopyIntoLibraryDialog: () => null }));
 
-vi.mock("@/components/deadlines/DeadlinesView", () => ({ DeadlinesView: () => <div data-testid="tool-deadlines" /> }));
-
 vi.mock("@/components/editor/LanguageServiceRuntimeBoundary", () => ({
   LanguageServiceRuntimeBoundary: () => null,
   LanguageServiceRuntimeUnavailable: () => null,

@@ -64,7 +64,6 @@ $checkpointHints = ""
 $stamp = [System.Guid]::NewGuid().ToString("N").Substring(0, 8)
 $dataDir = Join-Path ([System.IO.Path]::GetTempPath()) "simpleafy-e2e-$stamp"
 
-if (-not $env:SIMPLEAFY_DEADLINES_URL) { $env:SIMPLEAFY_DEADLINES_URL = "http://127.0.0.1:38999/allconf.yml" }
 if (-not $env:SIMPLEAFY_SKILLS_BASE_URL) { $env:SIMPLEAFY_SKILLS_BASE_URL = "http://127.0.0.1:38999" }
 if (-not $env:SIMPLEAFY_ZOTERO_LOCAL_BASE_URL) { $env:SIMPLEAFY_ZOTERO_LOCAL_BASE_URL = "http://127.0.0.1:38999" }
 if (-not $env:SIMPLEAFY_ZOTERO_BASE_URL) { $env:SIMPLEAFY_ZOTERO_BASE_URL = "http://127.0.0.1:38999" }

@@ -3,7 +3,6 @@ import {
   MANUSCRIPT_META_STORAGE_KEY,
   parseManuscriptMetaMap,
   sanitizeManuscriptMeta,
-  type ManuscriptDeadline,
   type ManuscriptMeta,
   type ManuscriptStatus,
 } from "@/lib/manuscript-meta";
@@ -14,7 +13,6 @@ interface ManuscriptMetaState {
   storageDegraded: boolean;
   setStatus: (projectId: string, status: ManuscriptStatus | undefined) => void;
   setWordCount: (projectId: string, words: number, projectUpdatedAt: number, updatedAt?: number) => void;
-  setDeadline: (projectId: string, deadline: ManuscriptDeadline | undefined) => void;
   removeProject: (projectId: string) => void;
   getMeta: (projectId: string) => ManuscriptMeta | undefined;
   reload: () => void;
@@ -53,7 +51,7 @@ function updateProjectEntry(
   const nextEntry = sanitizeManuscriptMeta(updater(current[projectId] ?? {}));
   if (!nextEntry) {
     if (!(projectId in current)) return current;
-    const { [projectId]: _dropped, ...rest } = current;
+    const { [projectId]: _removed, ...rest } = current;
     return rest;
   }
   return { ...current, [projectId]: nextEntry };
@@ -84,15 +82,6 @@ export const useManuscriptMetaStore = create<ManuscriptMetaState>((set, get) => 
         projectUpdatedAt,
         scope: "document_tree",
       },
-    }));
-    const saved = writeStorage(next);
-    set((state) => ({ byProject: next, storageDegraded: state.storageDegraded || !saved }));
-  },
-
-  setDeadline: (projectId, deadline) => {
-    const next = updateProjectEntry(get().byProject, projectId, (existing) => ({
-      ...existing,
-      deadline,
     }));
     const saved = writeStorage(next);
     set((state) => ({ byProject: next, storageDegraded: state.storageDegraded || !saved }));

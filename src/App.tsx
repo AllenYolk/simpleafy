@@ -200,8 +200,6 @@ const LanguageServiceRuntime = mountOnFirstOpen(
     fallback: <LanguageServiceRuntimeUnavailable />,
   },
 );
-const DeadlinesView = lazy(() =>
-  import("@/components/deadlines/DeadlinesView").then((m) => ({ default: m.DeadlinesView })), { warm: true });
 const TerminalDock = lazy(() =>
   import("@/components/dock/TerminalDock").then((m) => ({ default: memo(m.TerminalDock) })));
 const EnginePickerModal = lazy(() =>
@@ -817,11 +815,6 @@ function AppContent() {
             <CopyIntoLibraryDialog />
           </Contained>
         </LazyModals>
-        <ErrorBoundary surface="tool" resetKey={homePage}>
-          <Suspense fallback={null}>
-            {homePage === "deadlines" && <DeadlinesView />}
-          </Suspense>
-        </ErrorBoundary>
         <Contained resetKey={homePage}>
           <ExternalToolApprovals />
         </Contained>

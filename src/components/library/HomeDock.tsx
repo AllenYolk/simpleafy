@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { CalendarClock, Plus, Search, Settings as SettingsIcon } from "lucide-react";
+import { Plus, Search, Settings as SettingsIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { ThemeMenu } from "@/components/layout/ThemeControls";
@@ -11,7 +11,6 @@ import { useFilesStore } from "@/store/files";
 import { useShortcutKey } from "@/store/shortcuts";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
 import { useSettingsStore } from "@/store/settings";
-import { openHomePage } from "@/features/open-tool";
 import { HOME_CHROME_SURFACE } from "@/components/library/home-chrome";
 
 const DOCK_BUTTON_SHAPE = "rounded-full hover:scale-[1.2]";
@@ -107,13 +106,6 @@ export function HomeDock() {
           tooltipSide={tooltipSide}
         />
       )}
-      <DockButton
-        label={t(($) => $.library.deadlines.title)}
-        icon={<CalendarClock className="size-4" />}
-        onClick={() => void openHomePage("deadlines")}
-        testId="open-deadlines"
-        tooltipSide={tooltipSide}
-      />
       <ThemeMenu
         side={tooltipSide}
         align="center"

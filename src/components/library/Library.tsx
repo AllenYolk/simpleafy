@@ -73,12 +73,10 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { useDeadlinesStore } from "@/store/deadlines";
 import { useFavoritesStore } from "@/store/favorites";
 import { useManuscriptMetaStore } from "@/store/manuscript-meta";
 import {
   manuscriptStatusSortWeight,
-  resolveManuscriptDeadline,
   resolveManuscriptWordCount,
 } from "@/lib/manuscript-meta";
 import { decodeAppError, PROJECT_NOT_FOUND } from "@/lib/app-error";
@@ -237,8 +235,6 @@ export function Library() {
   const dockPlacement = useSettingsStore((s) => s.dockPlacement);
   const fullscreen = useFullscreen();
   const metaByProject = useManuscriptMetaStore((s) => s.byProject);
-  const venues = useDeadlinesStore((s) => s.venues);
-  const openDeadlinesCatalog = useDeadlinesStore((s) => s.openView);
   const [tableSort, setTableSort] = useState<ManuscriptTableSort | null>(null);
   const [forkTarget, setForkTarget] = useState<{ id: string; name: string } | null>(null);
   const [forkName, setForkName] = useState("");
@@ -474,17 +470,6 @@ export function Library() {
   const hasActiveFilters = analyzedQuery.terms.some((term) => term.role !== "text" && term.valid);
   const bookmarkIsOnlyActiveFilter =
     analyzedQuery.terms.length === 1 && facetValue("bookmark") === "yes";
-  const [now] = useState(() => new Date());
-  const hasVenueBinding = useMemo(
-    () => projects.some((project) => metaByProject[project.id]?.deadline?.kind === "venue"),
-    [metaByProject, projects],
-  );
-  useEffect(() => {
-    if (page === "library" && hasVenueBinding && venues === null) {
-      void openDeadlinesCatalog();
-    }
-  }, [hasVenueBinding, openDeadlinesCatalog, page, venues]);
-
   const handleTableSort = (column: ManuscriptSortColumn) => {
     setTableSort((current) => {
       if (!current || current.column !== column) {
@@ -512,34 +497,20 @@ export function Library() {
         const rw = right.recovery_pending ? -1 : manuscriptStatusSortWeight(metaByProject[right.id]?.status);
         return lw !== rw ? (lw - rw) * dir : left.name.localeCompare(right.name);
       }
-      if (tableSort.column === "words") {
-        const lwc = resolveManuscriptWordCount(metaByProject[left.id]?.wordCount, projectUpdatedAt(left, modifiedFolders));
-        const rwc = resolveManuscriptWordCount(metaByProject[right.id]?.wordCount, projectUpdatedAt(right, modifiedFolders));
-        if (lwc.kind === "none" && rwc.kind === "none") return left.name.localeCompare(right.name);
-        if (lwc.kind === "none") return 1;
-        if (rwc.kind === "none") return -1;
-        return lwc.words !== rwc.words ? (lwc.words - rwc.words) * dir : left.name.localeCompare(right.name);
-      }
-      const ld = resolveManuscriptDeadline(metaByProject[left.id]?.deadline, venues, now);
-      const rd = resolveManuscriptDeadline(metaByProject[right.id]?.deadline, venues, now);
-      const lTime = ld.kind === "upcoming" ? ld.at.getTime() : Number.POSITIVE_INFINITY;
-      const rTime = rd.kind === "upcoming" ? rd.at.getTime() : Number.POSITIVE_INFINITY;
-      if (lTime === Number.POSITIVE_INFINITY && rTime === Number.POSITIVE_INFINITY) {
-        return left.name.localeCompare(right.name);
-      }
-      if (lTime === Number.POSITIVE_INFINITY) return 1;
-      if (rTime === Number.POSITIVE_INFINITY) return -1;
-      return lTime !== rTime ? (lTime - rTime) * dir : left.name.localeCompare(right.name);
+      const lwc = resolveManuscriptWordCount(metaByProject[left.id]?.wordCount, projectUpdatedAt(left, modifiedFolders));
+      const rwc = resolveManuscriptWordCount(metaByProject[right.id]?.wordCount, projectUpdatedAt(right, modifiedFolders));
+      if (lwc.kind === "none" && rwc.kind === "none") return left.name.localeCompare(right.name);
+      if (lwc.kind === "none") return 1;
+      if (rwc.kind === "none") return -1;
+      return lwc.words !== rwc.words ? (lwc.words - rwc.words) * dir : left.name.localeCompare(right.name);
     });
-  }, [projects, analyzedQuery, searchSchema, tableSort, metaByProject, modifiedFolders, venues, now]);
+  }, [projects, analyzedQuery, searchSchema, tableSort, metaByProject, modifiedFolders]);
   const favoriteSet = useMemo(() => new Set(favs), [favs]);
   const cardData: ProjectCardData = {
     folderStateOf: (project) => asUnavailable(availabilityOf(project)),
     updatedAtOf,
     favorites: favoriteSet,
     metaByProject,
-    venues,
-    now,
     actions: cardActions,
   };
 

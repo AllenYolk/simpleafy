@@ -1009,10 +1009,6 @@ export const skillsShareSync = (enabled: boolean) =>
 
 export const previewSkillId = (name: string) => invoke<string>("preview_skill_id", { name });
 
-export const readDeadlines = () => invoke<string>("read_deadlines");
-
-export const refreshDeadlines = () => invoke<void>("refresh_deadlines");
-
 export const gitIsInitialized = (projectId: string) =>
   invoke<boolean>("git_is_initialized", { projectId });
 

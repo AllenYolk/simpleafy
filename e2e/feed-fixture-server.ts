@@ -3,39 +3,11 @@ import { createServer, type Server } from "node:http";
 import { gzipSync } from "node:zlib";
 
 /**
- * The local feeds the e2e app fetches over HTTP: the conference deadline
- * dataset and the skills shelf catalog. The app reads their base URLs from
- * SIMPLEAFY_DEADLINES_URL and SIMPLEAFY_SKILLS_BASE_URL (scripts/e2e.sh points
- * both at this port).
+ * The local feeds the e2e app fetches over HTTP: the skills shelf catalog.
+ * The app reads its base URL from SIMPLEAFY_SKILLS_BASE_URL (scripts/e2e.sh
+ * points it at this port).
  */
 export const FEED_FIXTURE_PORT = 38999;
-
-const ALLCONF_YML = `
-- title: AAAI
-  description: AAAI Conference on Artificial Intelligence
-  sub: AI
-  rank: { ccf: A, core: A* }
-  confs:
-    - year: 2033
-      id: aaai33
-      link: https://aaai.org/
-      timeline: [{ abstract_deadline: "2032-08-08 23:59:59", deadline: "2032-08-15 23:59:59" }]
-      timezone: AoE
-      date: Jan 2033
-      place: Somewhere
-- title: ICSE
-  description: International Conference on Software Engineering
-  sub: SE
-  rank: { ccf: A }
-  confs:
-    - year: 2033
-      id: icse33
-      link: https://conf.researchr.org/
-      timeline: [{ deadline: "2032-03-01 23:59:59" }]
-      timezone: UTC-12
-      date: May 2033
-      place: Elsewhere
-`;
 
 export const SKILL_FIXTURE_ID = "fixture-shelf";
 export const SKILL_FIXTURE_VERSION = "1.0.0";
@@ -154,7 +126,6 @@ export async function startFeedFixtureServer() {
       res.end(SKILL_ARCHIVE);
       return;
     }
-    if (url === "/allconf.yml") return send(ALLCONF_YML, "text/yaml");
     res.writeHead(404);
     res.end();
   });

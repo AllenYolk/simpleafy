@@ -261,7 +261,7 @@
       "toLight": "Switch to light theme"
     },
     "tools": {
-      "keywords": "tools latex pdf equation bibtex table lab search deadlines gallery",
+      "keywords": "tools latex pdf equation bibtex table lab search gallery",
       "label": "Open Simpleafy Tools"
     },
     "vim": {
