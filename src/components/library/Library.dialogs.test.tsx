@@ -162,9 +162,15 @@ describe("Library states", () => {
     expect(screen.getByText(enLibrary.home.loading)).toBeInTheDocument();
   });
 
-  it("invites a first project when the library is empty", () => {
+  it("invites a first project inside a floating surface card when the library is empty (#243)", () => {
     useFilesStore.setState({ projects: [], projectsLoaded: true });
     render(<Library />);
+    expect(screen.getByTestId("library-welcome-card")).toHaveClass(
+      "rounded-[11px]",
+      "bg-[var(--surface-card)]",
+      "border-[var(--surface-card-border)]",
+      "shadow-[var(--surface-card-shadow)]",
+    );
     expect(
       screen.getByText(enLibrary.home.welcomeTitle),
     ).toBeInTheDocument();

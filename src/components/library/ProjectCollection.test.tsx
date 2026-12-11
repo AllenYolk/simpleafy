@@ -93,8 +93,16 @@ describe("ManuscriptList semantic table & windowing (#126, #242)", () => {
   it("renders a semantic 3-column table without a Deadline column and windows large lists", () => {
     const projects = Array.from({ length: 300 }, (_, i) => project(i));
     render(<ListHarness projects={projects} />);
+    const card = screen.getByTestId("project-list-card");
+    expect(card).toHaveClass(
+      "rounded-[11px]",
+      "bg-[var(--surface-card)]",
+      "border-[var(--surface-card-border)]",
+      "shadow-[var(--surface-card-shadow)]",
+    );
     const table = screen.getByTestId("project-list");
     expect(table.tagName).toBe("TABLE");
+    expect(table.querySelector("thead")).toHaveClass("bg-[var(--surface-card)]");
     expect(screen.queryByTestId("project-grid")).toBeNull();
     expect(within(table).getByText("Title")).toBeInTheDocument();
     expect(within(table).getByText("Status")).toBeInTheDocument();

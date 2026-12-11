@@ -253,6 +253,12 @@ describe("Library cloud sync presentation", () => {
 
     // Cloud-only section excludes already-local c-synced and lets user download c-remote-1 directly
     const cloudOnlySection = screen.getByTestId("library-cloud-only-section");
+    expect(cloudOnlySection).toHaveClass(
+      "rounded-[11px]",
+      "bg-[var(--surface-card)]",
+      "border-[var(--surface-card-border)]",
+      "shadow-[var(--surface-card-shadow)]",
+    );
     expect(within(cloudOnlySection).getByText("Mini Draft")).toBeInTheDocument();
     expect(within(cloudOnlySection).queryByTestId("library-cloud-only-c-synced")).not.toBeInTheDocument();
 

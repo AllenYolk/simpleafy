@@ -5,7 +5,9 @@ import { formatCompactTransfer } from "@/components/cloud/cloud-status";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import type { CloudProject } from "@/lib/cloud";
+import { HOME_CARD_SURFACE } from "@/components/library/home-chrome";
 import { formatBytes } from "@/lib/format-bytes";
+import { cn } from "@/lib/utils";
 import { remoteBusyKey, useCloudProviderName, useCloudStore } from "@/store/cloud";
 
 function remoteSubtitle(
@@ -101,9 +103,9 @@ export function LibraryCloudOnlySection({
     <section
       data-testid="library-cloud-only-section"
       aria-labelledby={headingId}
-      className="mt-6"
+      className={cn("mt-4", HOME_CARD_SURFACE)}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-border py-2">
+      <div className="flex items-center justify-between gap-2 border-b-[0.5px] border-[var(--surface-card-border)] px-4 py-2.5">
         <h2
           id={headingId}
           className="flex items-center gap-1.5 text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-muted-foreground"
@@ -115,7 +117,7 @@ export function LibraryCloudOnlySection({
       </div>
       <ul
         aria-label={t(($) => $.cloud.library.cloudOnlyListLabel, { provider })}
-        className="divide-y divide-border/60 border-b border-border/60"
+        className="divide-y divide-border/50 px-4"
       >
         {projects.map((project) => (
           <CloudOnlyRow key={project.cloudId} project={project} />
