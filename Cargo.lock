@@ -7587,6 +7587,7 @@ dependencies = [
  "anstyle",
  "async-trait",
  "axum",
+ "biblatex",
  "cap-fs-ext",
  "cap-std",
  "clap",

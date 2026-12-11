@@ -354,42 +354,44 @@ pub fn parse_crossref(body: &str) -> Vec<LiteratureRecord> {
         .unwrap_or(&empty)
         .iter()
         .enumerate()
-        .filter_map(|(index, item)| {
-            let title = first_text(&item["title"])?;
-            let doi = item["DOI"].as_str().and_then(normalize_doi);
-            let source_id = doi.clone().unwrap_or_else(|| format!("result-{index}"));
-            let year = item["issued"]["date-parts"][0][0].clone();
-            Some(record(
-                LiteratureSourceId::Crossref,
-                source_id,
-                LiteratureRecord {
-                    title,
-                    authors: item["author"]
-                        .as_array()
-                        .into_iter()
-                        .flatten()
-                        .filter_map(|author| {
-                            text(&author["name"]).or_else(|| {
-                                let given = author["given"].as_str().unwrap_or_default();
-                                let family = author["family"].as_str().unwrap_or_default();
-                                clean_text(&format!("{given} {family}"))
-                            })
-                        })
-                        .collect(),
-                    year: year_from(&year),
-                    venue: first_text(&item["container-title"]),
-                    url: doi
-                        .as_ref()
-                        .map(|doi| format!("https://doi.org/{doi}"))
-                        .or_else(|| safe_url(&item["URL"])),
-                    doi,
-                    abstract_text: text(&item["abstract"]),
-                    citation_count: item["is-referenced-by-count"].as_u64(),
-                    ..LiteratureRecord::default()
-                },
-            ))
-        })
+        .filter_map(|(index, item)| crossref_record(item, index))
         .collect()
+}
+
+pub(crate) fn crossref_record(item: &Value, index: usize) -> Option<LiteratureRecord> {
+    let title = first_text(&item["title"])?;
+    let doi = item["DOI"].as_str().and_then(normalize_doi);
+    let source_id = doi.clone().unwrap_or_else(|| format!("result-{index}"));
+    let year = item["issued"]["date-parts"][0][0].clone();
+    Some(record(
+        LiteratureSourceId::Crossref,
+        source_id,
+        LiteratureRecord {
+            title,
+            authors: item["author"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|author| {
+                    text(&author["name"]).or_else(|| {
+                        let given = author["given"].as_str().unwrap_or_default();
+                        let family = author["family"].as_str().unwrap_or_default();
+                        clean_text(&format!("{given} {family}"))
+                    })
+                })
+                .collect(),
+            year: year_from(&year),
+            venue: first_text(&item["container-title"]),
+            url: doi
+                .as_ref()
+                .map(|doi| format!("https://doi.org/{doi}"))
+                .or_else(|| safe_url(&item["URL"])),
+            doi,
+            abstract_text: text(&item["abstract"]),
+            citation_count: item["is-referenced-by-count"].as_u64(),
+            ..LiteratureRecord::default()
+        },
+    ))
 }
 
 pub fn parse_pubmed(body: &str) -> Vec<LiteratureRecord> {
