@@ -26,17 +26,22 @@ afterEach(() => {
 describe("editor themes", () => {
   it("knows which surface each theme draws on", () => {
     expect(isEditorThemeId("paper")).toBe(true);
+    expect(isEditorThemeId("studio")).toBe(true);
     expect(isEditorThemeId("neon")).toBe(false);
     expect(editorThemeSurface("paper", "dark")).toBe("light");
     expect(editorThemeSurface("one-light", "dark")).toBe("light");
     expect(editorThemeSurface("nord", "light")).toBe("dark");
     expect(editorThemeSurface("system", "light")).toBe("light");
     expect(editorThemeSurface("system", "dark")).toBe("dark");
+    expect(editorThemeSurface("studio", "light")).toBe("light");
+    expect(editorThemeSurface("studio", "dark")).toBe("dark");
   });
 
-  it("keeps Match app colors apart for light and dark mode", () => {
+  it("keeps adaptive theme colors apart for light and dark mode", () => {
     expect(editorColorKey("system", "light")).toBe("system-light");
     expect(editorColorKey("system", "dark")).toBe("system-dark");
+    expect(editorColorKey("studio", "light")).toBe("studio-light");
+    expect(editorColorKey("studio", "dark")).toBe("studio-dark");
     expect(editorColorKey("dracula", "light")).toBe("dracula");
     expect(editorColorKey("dracula", "dark")).toBe("dracula");
   });
@@ -49,12 +54,20 @@ describe("editor themes", () => {
       validateEditorColors({
         nord: { heading: "#FF0000", math: "nope", title: "#123456" },
         "system-light": { background: "#fffaf0" },
+        "studio-light": { command: "#112233" },
+        "studio-dark": { math: "#445566" },
         system: { heading: "#000000" },
+        studio: { heading: "#000000" },
         neon: { heading: "#000000" },
         paper: {},
         dracula: "red",
       }),
-    ).toEqual({ nord: { heading: "#ff0000" }, "system-light": { background: "#fffaf0" } });
+    ).toEqual({
+      nord: { heading: "#ff0000" },
+      "system-light": { background: "#fffaf0" },
+      "studio-light": { command: "#112233" },
+      "studio-dark": { math: "#445566" },
+    });
     expect(validateEditorColors(null)).toEqual({});
     expect(validateEditorColors([])).toEqual({});
   });

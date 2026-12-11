@@ -484,6 +484,23 @@ describe("Appearance settings tabs", () => {
     useSettingsStore.setState({ editorThemeLight: "system", editorThemeDark: "system", editorColors: {} });
   });
 
+  it("offers Studio Muted (studio) in both light and dark editor theme selectors (#241)", async () => {
+    const user = userEvent.setup();
+    useSettingsStore.setState({ editorThemeLight: "system", editorThemeDark: "system" });
+    render(<AppearanceSection />);
+    await user.click(screen.getByRole("tab", { name: appearance.tabs.editor }));
+
+    await user.click(screen.getByTestId("settings-editor-theme-light-trigger"));
+    await user.click(await screen.findByRole("option", { name: "Studio Muted" }));
+    expect(useSettingsStore.getState().editorThemeLight).toBe("studio");
+
+    await user.click(screen.getByTestId("settings-editor-theme-dark-trigger"));
+    await user.click(await screen.findByRole("option", { name: "Studio Muted" }));
+    expect(useSettingsStore.getState().editorThemeDark).toBe("studio");
+
+    useSettingsStore.setState({ editorThemeLight: "system", editorThemeDark: "system" });
+  });
+
   it("turns the current-line highlight off and on", async () => {
     const user = userEvent.setup();
     useSettingsStore.setState({ editorHighlightCurrentLine: true });

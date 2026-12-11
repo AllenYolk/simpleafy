@@ -237,9 +237,11 @@ const editorKey: ValueType<string | null> = {
 const EDITOR_THEME_IDS: readonly EditorThemeId[] = EDITOR_THEMES.map((theme) => theme.id);
 
 const EDITOR_COLOR_KEYS: ReadonlySet<string> = new Set([
-  ...EDITOR_THEME_IDS.filter((id) => id !== "system"),
+  ...EDITOR_THEME_IDS.filter((id) => id !== "system" && id !== "studio"),
   "system-light",
   "system-dark",
+  "studio-light",
+  "studio-dark",
 ]);
 const EDITOR_COLOR_ROLES: ReadonlySet<string> = new Set(EDITOR_COLOR_IDS);
 

@@ -589,6 +589,7 @@ export const TERMINAL_FONTS: { name: string; value: string }[] = [
 
 export const EDITOR_THEMES: { id: EditorThemeId; name: string }[] = [
   { id: "system", get name() { return i18n.t(($) => $.core.themes.matchApp); } },
+  { id: "studio", get name() { return i18n.t(($) => $.core.themes.studioMuted); } },
   { id: "linear", name: "Linear" },
   { id: "github-dark", name: "GitHub Dark" },
   { id: "dracula", name: "Dracula" },

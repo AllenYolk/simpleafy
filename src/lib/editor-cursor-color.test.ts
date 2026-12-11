@@ -13,6 +13,8 @@ const root = document.documentElement;
 beforeEach(() => {
   palette.textContent = [
     '[data-editor-theme="dracula"] { --cm-cursor: #f8f8f2; }',
+    '[data-editor-theme="studio"] { --cm-cursor: #355E85; }',
+    '.dark[data-editor-theme="studio"] { --cm-cursor: #8DB4DC; }',
     ".dark { --primary: #444444; }",
     ".light { --primary: #333333; }",
   ].join("\n");
@@ -30,6 +32,13 @@ afterEach(() => {
 describe("editorThemeCursorColor", () => {
   it("reads a dark editor theme's own cursor color", () => {
     expect(editorThemeCursorColor("dark", "dracula", { theme: "light", accentColor: "#db2777" })).toBe("#f8f8f2");
+  });
+
+  it("reads the light and dark cursor colors for the adaptive studio theme (#241)", () => {
+    expect(editorThemeCursorColor("light", "studio", { theme: "light", accentColor: "#db2777" })).toBe("#355e85");
+    expect(editorThemeCursorColor("dark", "studio", { theme: "light", accentColor: "#db2777" })).toBe("#8db4dc");
+    expect(cursorThemeFor("light", { light: "studio", dark: "studio" })).toBe("studio");
+    expect(cursorThemeFor("dark", { light: "studio", dark: "studio" })).toBe("studio");
   });
 
   it("uses the accent shown on screen when the editor follows the app theme", () => {
