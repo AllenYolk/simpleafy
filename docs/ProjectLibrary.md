@@ -4,6 +4,8 @@ The library is the project lifecycle surface. It stores ordinary project
 folders and metadata while providing discovery, templates, previews, and
 recent-work navigation.
 
+![The project library](screenshots/library.png)
+
 ## Implemented surface
 
 - Project cards with engine, document kind, modification, bookmark, and preview

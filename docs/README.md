@@ -4,8 +4,8 @@ This directory contains references for people using, integrating, and developing
 simpleafy. Product pages explain the application's working surfaces and their
 limits. Engineering pages describe the contracts behind them, including
 architecture, integrations and the local quality gate. Where a screen is part
-of the explanation, the pages reuse the curated screenshots from the root
-README.
+of the explanation, the pages reuse the curated screenshots in
+[`screenshots/`](screenshots/), which the root README shows as well.
 
 | Area | References |
 | --- | --- |
