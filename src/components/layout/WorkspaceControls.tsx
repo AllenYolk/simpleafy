@@ -1,6 +1,7 @@
 import { Children, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   SlidersHorizontal,
+  FileArchive,
   GitFork,
   PanelLeft,
   PanelLeftClose,
@@ -218,7 +219,8 @@ export function SidebarCollapseToggle() {
   );
 }
 
-export function WorkspaceDockControls({ onFork, children, overflow = 0 }: Readonly<{
+export function WorkspaceDockControls({ onExportZip, onFork, children, overflow = 0 }: Readonly<{
+  onExportZip?: () => void;
   onFork?: () => void;
   children?: ReactNode;
   overflow?: number;
@@ -316,7 +318,10 @@ export function WorkspaceDockControls({ onFork, children, overflow = 0 }: Readon
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {children}
-          {Children.toArray(children).length > 0 && (onFork || hideSettings) && <DropdownMenuSeparator />}
+          {Children.toArray(children).length > 0 && (onExportZip || onFork || hideSettings) && <DropdownMenuSeparator />}
+          {onExportZip && <DropdownMenuItem onSelect={onExportZip}>
+            <FileArchive className="size-4" />{t(($) => $.shell.toolbar.exportSourceZip)}
+          </DropdownMenuItem>}
           {onFork && <DropdownMenuItem onSelect={onFork}>
             <GitFork className="size-4" />{t(($) => $.shell.toolbar.forkProject)}
           </DropdownMenuItem>}

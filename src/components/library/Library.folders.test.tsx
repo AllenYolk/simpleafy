@@ -10,9 +10,14 @@ const removeLinkedProject = vi.fn<(projectId: string) => Promise<void>>();
 const recycleProject = vi.fn(async () => {});
 const readCompiledPdf = vi.fn(async () => new Uint8Array([1]));
 const copyIntoLibrary = vi.fn<(projectId: string, name: string) => Promise<string | null>>();
+const exportProjectZip = vi.fn<(target?: { projectId: string; projectName: string }) => Promise<void>>();
 const toastSuccess = vi.fn();
 const notifyError = vi.fn();
 const desktop = vi.hoisted(() => ({ tauri: false, openProjectInNewWindow: vi.fn(async (_projectId: string) => {}) }));
+
+vi.mock("@/features/export", () => ({
+  exportProjectZip: (target?: { projectId: string; projectName: string }) => exportProjectZip(target),
+}));
 
 vi.mock("@tauri-apps/api/core", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tauri-apps/api/core")>()),
@@ -195,6 +200,7 @@ beforeEach(() => {
   revealProject.mockResolvedValue(undefined);
   removeLinkedProject.mockResolvedValue(undefined);
   copyIntoLibrary.mockResolvedValue("copy-1");
+  exportProjectZip.mockReset().mockResolvedValue(undefined);
   useLibraryAvailabilityStore.getState().reset();
   useHomeViewStore.setState({ page: "library" });
   useFavoritesStore.setState({ favs: [] });
@@ -394,6 +400,13 @@ describe("folder menu", () => {
     openActions("Thesis");
     fireEvent.click(await screen.findByRole("menuitem", { name: enLibrary.folder.menu.copyToLibrary }));
     expect(copyIntoLibrary).toHaveBeenCalledWith("linked-thesis", "Thesis");
+  });
+
+  it("exports a linked folder as a source zip from the row menu", async () => {
+    await renderLibrary();
+    openActions("Thesis");
+    fireEvent.click(await screen.findByRole("menuitem", { name: enLibrary.projects.exportSourceZip }));
+    expect(exportProjectZip).toHaveBeenCalledWith({ projectId: "linked-thesis", projectName: "Thesis" });
   });
 
   it("leaves bookmarking to the bookmark on the card", async () => {

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   revealInDir: vi.fn(async () => {}),
   exportCurrentPdf: vi.fn(async () => {}),
   exportCurrentImagePng: vi.fn(async () => {}),
+  exportProjectZip: vi.fn(async () => {}),
   success: vi.fn(),
   notifyError: vi.fn(),
   logError: vi.fn(),
@@ -33,6 +34,7 @@ vi.mock("@/lib/tauri", async (importOriginal) => ({
 vi.mock("@/features/export", () => ({
   exportCurrentPdf: mocks.exportCurrentPdf,
   exportCurrentImagePng: mocks.exportCurrentImagePng,
+  exportProjectZip: mocks.exportProjectZip,
 }));
 vi.mock("@/lib/toast", () => ({
   toast: { success: mocks.success, error: vi.fn(), info: vi.fn() },
@@ -260,6 +262,14 @@ describe("TopToolbar view and layout", () => {
     expect(useSettingsStore.getState().versioningOpen).toBe(true);
   });
 
+  it("triggers source zip export from the workspace menu", async () => {
+    renderToolbar();
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId("workspace-menu"));
+    await user.click(screen.getByRole("menuitem", { name: toolbar.exportSourceZip }));
+    expect(mocks.exportProjectZip).toHaveBeenCalledOnce();
+  });
+
   it("flattens the workspace menu without a Layout submenu, drag hint, saved layouts, or presets", async () => {
     renderToolbar();
     const user = userEvent.setup();
@@ -290,7 +300,7 @@ describe("TopToolbar workspace menu and Zen mode", () => {
   it("shows Zen mode as a top-level menu item alongside Versioning and Fork project, with its shortcut on the right", async () => {
     const { menu } = await openWorkspaceMenu();
     const items = within(menu).getAllByRole("menuitem");
-    expect(items.map((item) => item.getAttribute("data-testid") || item.textContent)).toHaveLength(3);
+    expect(items.map((item) => item.getAttribute("data-testid") || item.textContent)).toHaveLength(4);
     const zen = within(menu).getByRole("menuitem", { name: toolbar.layouts.zenMode });
     const binding = useShortcutStore.getState().bindings.toggleZenMode;
     expect(keyChips(zen)).toEqual(keyTokens(bindingKey(binding)));

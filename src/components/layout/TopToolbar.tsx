@@ -47,6 +47,7 @@ import { enterZenMode } from "@/lib/zen-mode";
 import {
   duplicateProject,
 } from "@/lib/tauri";
+import { exportProjectZip } from "@/features/export";
 import { useFullscreen } from "@/lib/use-fullscreen";
 import { logError } from "@/lib/log";
 import { notifyError } from "@/lib/toast";
@@ -461,7 +462,11 @@ export function TopToolbar() {
           </span>
         </Tooltip>}
         {workspaceHidden && <ToolbarAction name="sidebar"><SidebarCollapseToggle /></ToolbarAction>}
-        <WorkspaceDockControls overflow={toolbarLayout.overflow} onFork={projectId ? showForkDialog : undefined}>
+        <WorkspaceDockControls
+          overflow={toolbarLayout.overflow}
+          onExportZip={projectId ? () => void exportProjectZip() : undefined}
+          onFork={projectId ? showForkDialog : undefined}
+        >
           <DropdownMenuItem onSelect={() => useSettingsStore.getState().openVersioning()}>
             <History className="size-4" />{t(($) => $.shell.toolbar.versioning)}
           </DropdownMenuItem>

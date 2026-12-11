@@ -98,6 +98,7 @@ import type {
   ProjectSourcesRequest,
   ProjectSourcesResult,
   ProjectStateChanged,
+  ProjectZipReport,
   ProviderModel,
   RagChunk,
   RagRetrieveRequest,
@@ -1040,6 +1041,9 @@ export const gitRestore = (projectId: string, oid: string, expectedGeneration: n
 
 export const exportPdf = (projectId: string, dest: string, dataBase64?: string) =>
   invoke<void>("export_pdf", { projectId, dest, dataBase64 });
+
+export const downloadProjectZip = (projectId: string, dest: string) =>
+  invoke<ProjectZipReport>("download_project_zip", { projectId, dest });
 
 export const revealInDir = (path: string) =>
   invoke<void>("reveal_in_dir", { path });

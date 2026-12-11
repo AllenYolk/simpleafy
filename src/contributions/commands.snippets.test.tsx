@@ -23,7 +23,7 @@ vi.mock("@/features/snippets/save-dialog", () => ({
   openSaveSnippet: mocks.openSaveSnippet,
 }));
 vi.mock("@/features/snippets/fast-math", () => ({ toggleFastMath: vi.fn() }));
-vi.mock("@/features/export", () => ({ exportCurrentPdf: vi.fn() }));
+vi.mock("@/features/export", () => ({ exportCurrentPdf: vi.fn(), exportProjectZip: vi.fn() }));
 vi.mock("@/features/synctex", () => ({ forwardFromCursor: vi.fn() }));
 vi.mock("@/lib/tauri", () => ({ clearBuildCache: vi.fn() }));
 vi.mock("@/store/settings", () => ({ useSettingsStore: { getState: () => mocks.settings } }));

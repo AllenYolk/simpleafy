@@ -14,7 +14,7 @@ vi.mock("@/components/editor/cm/controller", () => ({
   wrapSelection: mocks.wrapSelection,
   insertAtCursor: mocks.insertAtCursor,
 }));
-vi.mock("@/features/export", () => ({ exportCurrentPdf: vi.fn() }));
+vi.mock("@/features/export", () => ({ exportCurrentPdf: vi.fn(), exportProjectZip: vi.fn() }));
 vi.mock("@/features/synctex", () => ({ forwardFromCursor: vi.fn() }));
 vi.mock("@/lib/tauri", () => ({ clearBuildCache: vi.fn() }));
 vi.mock("@/store/settings", () => ({ useSettingsStore: { getState: vi.fn() } }));

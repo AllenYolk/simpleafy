@@ -97,6 +97,10 @@
     "exportPdf": {
       "label": "Export PDF…"
     },
+    "exportZip": {
+      "label": "Export source (.zip)…",
+      "keywords": "zip archive source backup overleaf"
+    },
     "figure": {
       "label": "Figure"
     },

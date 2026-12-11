@@ -68,6 +68,7 @@ function makeActions(overrides: Partial<ProjectCardActions> = {}): ProjectCardAc
     remove: noop,
     details: noop,
     history: noop,
+    exportZip: noop,
     fork: noop,
     trash: noop,
     ...overrides,

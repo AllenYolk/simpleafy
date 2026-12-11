@@ -6601,13 +6601,34 @@ pub struct ProjectZipReport {
     pub skipped_links: usize,
 }
 
-fn archived_project_meta(path: &Path) -> Option<Vec<u8>> {
-    let raw = std::fs::read(path).ok()?;
-    let mut meta: serde_json::Value = serde_json::from_slice(&raw).ok()?;
-    let fields = meta.as_object_mut()?;
-    fields.insert("exports".into(), serde_json::Value::Array(Vec::new()));
-    fields.remove("forked_from");
-    serde_json::to_vec_pretty(&meta).ok()
+const LATEX_TEMP_ZIP_SUFFIXES: &[&str] = &[
+    ".aux",
+    ".log",
+    ".fls",
+    ".fdb_latexmk",
+    ".synctex.gz",
+    ".toc",
+    ".out",
+    ".lof",
+    ".lot",
+    ".nav",
+    ".snm",
+    ".vrb",
+    ".bcf",
+    ".run.xml",
+];
+
+fn is_excluded_zip_file(name: &str, depth: usize) -> bool {
+    if depth == 0 && name == crate::project_location::MANIFEST_FILE {
+        return true;
+    }
+    if name == ".DS_Store" {
+        return true;
+    }
+    let lower = name.to_ascii_lowercase();
+    LATEX_TEMP_ZIP_SUFFIXES
+        .iter()
+        .any(|suffix| lower.ends_with(suffix))
 }
 
 #[tauri::command]
@@ -6635,7 +6656,6 @@ async fn write_project_zip(project_id: String, dest: String) -> Result<ProjectZi
 
         struct ZipWalk<'a> {
             base: &'a Path,
-            library: bool,
             report: ProjectZipReport,
         }
 
@@ -6675,19 +6695,14 @@ async fn write_project_zip(project_id: String, dest: String) -> Result<ProjectZi
                         .map_err(|e| e.to_string())?;
                     add_dir(writer, opts, walk, &path, depth + 1)?;
                 } else {
+                    if is_excluded_zip_file(&name_str, depth) {
+                        continue;
+                    }
                     writer
                         .start_file(&zip_name, opts)
                         .map_err(|e| e.to_string())?;
-                    let manifest = name_str == crate::project_location::MANIFEST_FILE;
-                    let archived = (walk.library && depth == 0 && manifest)
-                        .then(|| archived_project_meta(&path))
-                        .flatten();
-                    if let Some(meta) = archived {
-                        std::io::Write::write_all(writer, &meta).map_err(|e| e.to_string())?;
-                    } else {
-                        let mut f = std::fs::File::open(&path).map_err(|e| e.to_string())?;
-                        std::io::copy(&mut f, writer).map_err(|e| e.to_string())?;
-                    }
+                    let mut f = std::fs::File::open(&path).map_err(|e| e.to_string())?;
+                    std::io::copy(&mut f, writer).map_err(|e| e.to_string())?;
                 }
             }
             Ok(())
@@ -6695,7 +6710,6 @@ async fn write_project_zip(project_id: String, dest: String) -> Result<ProjectZi
 
         let mut walk = ZipWalk {
             base: &root,
-            library: crate::project_location::kind_of(&project_id)? == ProjectKind::Library,
             report: ProjectZipReport::default(),
         };
         add_dir(&mut writer, opts, &mut walk, &root, 0)?;
@@ -11787,6 +11801,107 @@ mod tests {
         assert_eq!(
             zip_entries(&destination).keys().collect::<Vec<_>>(),
             vec!["main.tex"]
+        );
+
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
+        std::fs::remove_dir_all(data).unwrap();
+    }
+
+    #[allow(clippy::await_holding_lock)]
+    #[tokio::test]
+    async fn zip_export_filters_metadata_ds_store_and_latex_temp_files_while_keeping_bbl() {
+        let _env_guard = crate::paths::data_dir_env_lock();
+        let data = test_dir("zip-export-filter");
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
+        let project_id = "zip-filter";
+        let project = data.join("projects").join(project_id);
+        std::fs::create_dir_all(project.join(".simpleafy")).unwrap();
+        std::fs::create_dir_all(project.join(".git")).unwrap();
+        std::fs::create_dir_all(project.join("chapters")).unwrap();
+        std::fs::create_dir_all(project.join("figures")).unwrap();
+        std::fs::create_dir_all(project.join("data")).unwrap();
+
+        // Excluded internal directories, root manifest, system files, and LaTeX build artifacts
+        std::fs::write(project.join(".simpleafy/state.json"), "{}").unwrap();
+        std::fs::write(project.join(".git/HEAD"), "ref: refs/heads/main\n").unwrap();
+        std::fs::write(project.join("project.json"), "{\"name\":\"Paper\"}").unwrap();
+        std::fs::write(project.join(".DS_Store"), "finder").unwrap();
+        std::fs::write(project.join("figures/.DS_Store"), "finder").unwrap();
+        for artifact in [
+            "main.aux",
+            "MAIN.LOG",
+            "main.fls",
+            "main.FDB_LATEXMK",
+            "main.synctex.gz",
+            "paper.Synctex.GZ",
+            "main.toc",
+            "main.out",
+            "main.lof",
+            "main.lot",
+            "main.nav",
+            "main.snm",
+            "main.vrb",
+            "main.bcf",
+            "main.run.xml",
+            "paper.RUN.XML",
+            "chapters/intro.aux",
+        ] {
+            std::fs::write(project.join(artifact), "temp").unwrap();
+        }
+
+        // Preserved source, bibliography (.bbl included), styles, assets, and nested data files
+        for kept in [
+            ("main.tex", "\\documentclass{article}"),
+            (
+                "main.bbl",
+                "\\begin{thebibliography}{1}\\end{thebibliography}",
+            ),
+            ("refs.bib", "@article{a,title={A}}"),
+            ("custom.sty", "% style"),
+            ("venue.cls", "% class"),
+            ("style.bst", "% bst"),
+            ("chapters/intro.tex", "Intro"),
+            ("figures/plot.svg", "<svg/>"),
+            ("data/table.xml", "<table/>"),
+            ("data/archive.gz", "gz"),
+            ("data/project.json", "{\"nested\":true}"),
+        ] {
+            std::fs::write(project.join(kept.0), kept.1).unwrap();
+        }
+
+        let outside = tempfile::tempdir().unwrap();
+        let destination = outside.path().join("clean-source.zip");
+        crate::path_grants::grant(crate::path_grants::Access::Save, &destination);
+
+        let report = write_project_zip(
+            project_id.into(),
+            destination.to_string_lossy().into_owned(),
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(report.skipped_links, 0);
+        let entries = zip_entries(&destination);
+        let keys: Vec<&str> = entries.keys().map(String::as_str).collect();
+        assert_eq!(
+            keys,
+            vec![
+                "chapters/intro.tex",
+                "custom.sty",
+                "data/archive.gz",
+                "data/project.json",
+                "data/table.xml",
+                "figures/plot.svg",
+                "main.bbl",
+                "main.tex",
+                "refs.bib",
+                "style.bst",
+                "venue.cls",
+            ]
+        );
+        assert_eq!(
+            entries.get("main.bbl").map(String::as_str),
+            Some("\\begin{thebibliography}{1}\\end{thebibliography}")
         );
 
         std::env::remove_var("SIMPLEAFY_DATA_DIR");
