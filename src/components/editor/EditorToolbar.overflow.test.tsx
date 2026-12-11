@@ -10,7 +10,7 @@ const controller = vi.hoisted(() => ({
   editorFind: vi.fn(),
   editorRedo: vi.fn(),
   editorUndo: vi.fn(),
-  getEditorView: vi.fn<() => unknown>(() => ({ id: "view" })),
+  getEditorView: vi.fn<() => unknown>(() => ({ id: "view", focus: vi.fn() })),
 }));
 
 vi.mock("./cm/controller", () => controller);
@@ -27,12 +27,19 @@ import { EditorToolbar } from "./EditorToolbar";
 
 const toolbar = en.toolbar;
 
-describe("EditorToolbar overflow menu", () => {
+function openInsert() {
+  const trigger = screen.getByTestId("editor-insert-trigger");
+  fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+  fireEvent.click(trigger);
+}
+
+describe("EditorToolbar consolidated insert menu & conditional controls", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    controller.getEditorView.mockReturnValue({ id: "view" });
+    controller.getEditorView.mockReturnValue({ id: "view", focus: vi.fn() });
     useFilesStore.setState({
       projectKind: "",
+      activePath: "main.tex",
       engineLoaded: true,
       engine: LATEX_ENGINE,
     });
@@ -42,14 +49,14 @@ describe("EditorToolbar overflow menu", () => {
     cleanup();
   });
 
-  it("keeps document actions in the overflow menu and omits the removed formatting, math, and code groups", () => {
+  it("keeps document actions in the + Insert menu and omits removed formatting groups", () => {
     render(<EditorToolbar />);
 
-    fireEvent.click(screen.getByLabelText(toolbar.moreOptions));
+    openInsert();
 
     expect(screen.getByRole("menuitem", { name: toolbar.latexPackages })).toBeInTheDocument();
     expect(screen.getByLabelText("Project info")).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: toolbar.find })).toBeInTheDocument();
+    expect(screen.getByTestId("editor-find-button")).toBeInTheDocument();
 
     expect(screen.queryByText(toolbar.heading)).toBeNull();
     expect(screen.queryByText(toolbar.list)).toBeNull();

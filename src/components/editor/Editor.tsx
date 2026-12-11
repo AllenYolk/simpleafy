@@ -141,7 +141,9 @@ export function Editor() {
   const engineLoaded = useFilesStore((s) => s.engineLoaded);
   const engine = useFilesStore((s) => s.engine);
   const toolbarProfile = formattingProfileForPath(engine, engineLoaded, activePath);
-  const showLatexToolbar = !zen && toolbarProfile === "latex";
+  const isSourceFile = hasOpenFile && !diffFocused && !isPdfFile && !isImageFile && !isOpaqueFile;
+  const showHeaderTools = !zen && isSourceFile;
+  const readOnlySource = managedFile || linkedFile;
   const sourcePreview = sourcePreviewKind(activePath);
   const groupRef = useRef<GroupImperativeHandle>(null);
   const splitHitArea = useSeparatorHitArea(0.25);
@@ -284,32 +286,40 @@ export function Editor() {
         </div>
       );
     }
-    return (
-      <>
-        {showLatexToolbar && (
-          <div className="shrink-0">
-            <EditorToolbar />
-          </div>
-        )}
-        {renderFileArea()}
-      </>
-    );
+    return renderFileArea();
   };
 
   return (
     <div
       ref={interactionRoot}
       data-tour="project-editor"
-      className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background"
+      className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--surface-card)]"
     >
       {!zen && (
-        <div {...paneBar} className={cn("flex h-9 shrink-0 items-center border-b", PANE_BAR_CLASS)}>
-          <div className="flex shrink-0 items-center border-r border-border pl-2 pr-1">
+        <div
+          {...paneBar}
+          data-testid="editor-card-header"
+          className={cn(
+            "flex h-[40px] shrink-0 items-center gap-[6px] border-b-[0.5px] border-[rgba(15,23,42,0.07)] bg-[var(--surface-card)] px-[10px] dark:border-[rgba(255,255,255,0.07)]",
+            PANE_BAR_CLASS,
+          )}
+        >
+          <div className="flex shrink-0 items-center">
             <SidebarCollapseToggle />
           </div>
+          <span
+            aria-hidden
+            className="mx-[2px] h-[14px] w-px shrink-0 bg-[rgba(15,23,42,0.07)] dark:bg-[rgba(255,255,255,0.07)]"
+          />
           <PaneDragGrip pane="editor" />
           <EditorTabStrip diffFocused={diffFocused} />
           <CloseAssistantTabsButton />
+          {showHeaderTools && (
+            <EditorToolbar
+              readOnly={readOnlySource}
+              showInsert={toolbarProfile === "latex"}
+            />
+          )}
         </div>
       )}
       {!diffFocused ? <ProofreadingNotifications path={activePath} surface="source" /> : null}

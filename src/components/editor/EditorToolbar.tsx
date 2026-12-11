@@ -1,20 +1,24 @@
-import { Fragment, useMemo, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowRight,
+  ChevronDown,
   Image as ImageIcon,
   Package,
-  Redo2,
+  Plus,
   Search,
-  Undo2,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Tooltip } from "@/components/ui/tooltip";
-import { editorFind, editorRedo, editorUndo } from "./cm/controller";
-import { useEditorHistory } from "./history-signal";
+import { editorFind, getEditorView } from "./cm/controller";
 import { goToSyncTex } from "@/features/synctex";
 import { engineSyncsPath } from "@/lib/document-engine";
-import { Breadcrumbs } from "@/components/editor/Breadcrumbs";
 import { ProjectInfoButton } from "@/components/editor/ProjectInfo";
 import { useFilesStore } from "@/store/files";
 import { openLatexPackages } from "@/components/packages/open";
@@ -31,13 +35,17 @@ import {
   DIVIDER_WIDTH,
   ICON_BUTTON_WIDTH,
   type ToolbarControl,
+  ToolbarMenuHost,
   ToolbarMenuItem,
-  ToolbarOverflow,
-  toolbarPicker,
 } from "@/components/ui/toolbar-overflow";
 
 export function Divider() {
-  return <span className="mx-1 h-5 w-px shrink-0 bg-border" />;
+  return (
+    <span
+      aria-hidden
+      className="mx-[2px] h-[14px] w-px shrink-0 bg-[rgba(15,23,42,0.07)] dark:bg-[rgba(255,255,255,0.07)]"
+    />
+  );
 }
 
 export function IconBtn({
@@ -49,6 +57,7 @@ export function IconBtn({
   active,
   disabled,
   "data-tour": dataTour,
+  "data-testid": dataTestId,
 }: Readonly<{
   onClick: () => void;
   title: string;
@@ -58,6 +67,7 @@ export function IconBtn({
   active?: boolean;
   disabled?: boolean;
   "data-tour"?: string;
+  "data-testid"?: string;
 }>) {
   return (
     <Tooltip label={title} keys={keys} side="bottom">
@@ -70,10 +80,11 @@ export function IconBtn({
         aria-pressed={active}
         disabled={disabled}
         data-tour={dataTour}
+        data-testid={dataTestId}
         className={cn(
-          "flex h-7 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground disabled:pointer-events-none disabled:opacity-50",
-          wide ? "w-auto px-1.5" : "w-7",
-          active && "bg-primary/10 text-foreground",
+          "flex h-[26px] shrink-0 items-center justify-center rounded-[6px] text-[#5F6572] transition-colors hover:bg-[var(--nav-track)] hover:text-[#18191D] focus-visible:bg-focus focus-visible:text-focus-foreground disabled:pointer-events-none disabled:opacity-50 dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2] [&_svg]:size-[14px]",
+          wide ? "w-auto px-1.5" : "w-[26px]",
+          active && "bg-[var(--nav-track)] text-[#18191D] dark:text-[#ECEEF2]",
         )}
       >
         {children}
@@ -95,7 +106,7 @@ export function btnControl(
     active: extra.flagsMore ?? extra.active,
     render: () => (
       <IconBtn onClick={onClick} title={extra.tooltip ?? label} keys={extra.keys} active={extra.active} disabled={extra.disabled}>
-        <Icon className="size-4" />
+        <Icon className="size-[14px]" />
       </IconBtn>
     ),
     renderMenu: () => (
@@ -146,8 +157,15 @@ export function groupControl(id: string, controls: readonly ToolbarControl[], di
   };
 }
 
-export function EditorToolbar() {
+export function EditorToolbar({
+  readOnly = false,
+  showInsert = true,
+}: Readonly<{
+  readOnly?: boolean;
+  showInsert?: boolean;
+}> = {}) {
   const { t } = useTranslation(["common", "editor"]);
+  const [insertOpen, setInsertOpen] = useState(false);
   const projectKind = useFilesStore((s) => s.projectKind);
   const activePath = useFilesStore((s) => s.activePath);
   const engineLoaded = useFilesStore((s) => s.engineLoaded);
@@ -156,61 +174,92 @@ export function EditorToolbar() {
     projectKind !== "image" && projectKind !== "diagram" && engineLoaded && engineSyncsPath(engine, activePath);
   const latexProject = engineLoaded && engine.source_format === "latex";
   const forwardSyncKey = useShortcutKey("forwardSync");
+  const findKey = builtInKey("findAndReplace");
+  const insertLabel = t(($) => $.editor.toolbar.insert);
 
-  const controls = useMemo<ToolbarControl[]>(() => {
-    const list: ToolbarControl[] = [
-      toolbarPicker("cite", ICON_BUTTON_WIDTH, (menu) => <ProjectCitationPicker variant={menu ? "menu" : "bar"} />),
-      btnControl("figure", ImageIcon, t(($) => $.editor.toolbar.insertFigure), insertFigure),
-      toolbarPicker("table", ICON_BUTTON_WIDTH, (menuRow) => <TableSizePicker menuRow={menuRow} />),
-      toolbarPicker("symbols", ICON_BUTTON_WIDTH, (menuRow) => <SymbolPicker menuRow={menuRow} />),
-    ];
-
-    list.push(dividerControl("document-actions"));
-    if (latexProject) {
-      list.push(btnControl("packages", Package, t(($) => $.editor.toolbar.latexPackages), openLatexPackages));
+  const restoreEditorFocus = (event: Event) => {
+    event.preventDefault();
+    const view = getEditorView();
+    if (!view) return;
+    if (!document.querySelector('[role="dialog"]')) {
+      view.focus();
     }
-    list.push(
-      toolbarPicker("project-info", ICON_BUTTON_WIDTH, () => <ProjectInfoButton surface="source" />),
-      btnControl("find", Search, t(($) => $.editor.toolbar.find), editorFind, { keys: builtInKey("findAndReplace") }),
-    );
-
-    return list;
-  }, [t, latexProject]);
-
-  const history = useEditorHistory();
-  const mainDoc = useFilesStore((s) => s.mainDoc);
-  const isDiagramMainFile = projectKind === "diagram" && activePath === mainDoc;
-  const showBreadcrumbs = !isDiagramMainFile && /\.(?:tex|latex|ltx)$/iu.test(activePath ?? "");
+  };
 
   return (
-      <div data-testid="editor-toolbar" className="flex h-9 items-center gap-0.5 border-b px-2">
-        <div data-testid="editor-toolbar-left" className="flex shrink-0 items-center gap-0.5">
-          <IconBtn onClick={editorUndo} disabled={!history.canUndo} title={t(($) => $.editor.toolbar.undo)} keys={builtInKey("undo")}>
-            <Undo2 className="size-4" />
-          </IconBtn>
-          <IconBtn onClick={editorRedo} disabled={!history.canRedo} title={t(($) => $.editor.toolbar.redo)} keys={builtInKey("redo")}>
-            <Redo2 className="size-4" />
-          </IconBtn>
-        </div>
+    <div data-testid="editor-header-tools" className="flex shrink-0 items-center gap-[3px]">
+      {showInsert && (
+        <DropdownMenu open={insertOpen} onOpenChange={setInsertOpen} modal={false}>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              data-testid="editor-insert-trigger"
+              aria-label={insertLabel}
+              onMouseDown={(e) => e.preventDefault()}
+              className="inline-flex h-[24px] shrink-0 items-center gap-[4px] rounded-[6px] bg-[rgba(15,23,42,0.045)] px-[8px] text-[11.5px] font-medium whitespace-nowrap text-[#5F6572] transition-colors hover:bg-[rgba(15,23,42,0.08)] hover:text-[#18191D] focus-visible:bg-focus focus-visible:text-focus-foreground dark:bg-[rgba(255,255,255,0.055)] dark:text-[#9DA3B0] dark:hover:bg-[rgba(255,255,255,0.1)] dark:hover:text-[#ECEEF2]"
+            >
+              <Plus aria-hidden className="size-[12px]" />
+              <span>{insertLabel}</span>
+              <ChevronDown aria-hidden className="size-[12px]" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            className="min-w-56"
+            onCloseAutoFocus={restoreEditorFocus}
+          >
+            {!readOnly && (
+              <>
+                <ToolbarMenuHost>
+                  <ProjectCitationPicker variant="menu" />
+                </ToolbarMenuHost>
+                <ToolbarMenuItem
+                  icon={ImageIcon}
+                  label={t(($) => $.editor.toolbar.insertFigure)}
+                  onSelect={insertFigure}
+                />
+                <ToolbarMenuHost>
+                  <TableSizePicker menuRow />
+                </ToolbarMenuHost>
+                <ToolbarMenuHost>
+                  <SymbolPicker menuRow />
+                </ToolbarMenuHost>
+                <DropdownMenuSeparator />
+              </>
+            )}
+            {latexProject && (
+              <ToolbarMenuItem
+                icon={Package}
+                label={t(($) => $.editor.toolbar.latexPackages)}
+                onSelect={openLatexPackages}
+              />
+            )}
+            <ToolbarMenuHost>
+              <ProjectInfoButton surface="source" />
+            </ToolbarMenuHost>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
 
-        {showBreadcrumbs && <Breadcrumbs inline />}
+      <IconBtn
+        data-testid="editor-find-button"
+        onClick={editorFind}
+        title={t(($) => $.editor.toolbar.find)}
+        keys={findKey}
+      >
+        <Search className="size-[14px]" />
+      </IconBtn>
 
-        <ToolbarOverflow
-          data-testid="editor-toolbar-actions"
-          controls={controls}
-          maxVisible={4}
-          label={t(($) => $.editor.toolbar.moreOptions)}
-          className="ml-auto min-w-7 flex-[1_1_9.5rem] justify-end"
-        />
-
-        {syncTexSupported && (
-          <div data-testid="editor-toolbar-trailing" className="flex shrink-0 items-center gap-0.5">
-            <Divider />
-            <IconBtn onClick={goToSyncTex} title={t(($) => $.editor.toolbar.goToPdf)} keys={forwardSyncKey}>
-              <ArrowRight className="size-4" />
-            </IconBtn>
-          </div>
-        )}
-      </div>
+      {syncTexSupported && (
+        <IconBtn
+          data-testid="editor-forward-sync-button"
+          onClick={goToSyncTex}
+          title={t(($) => $.editor.toolbar.goToPdf)}
+          keys={forwardSyncKey}
+        >
+          <ArrowRight className="size-[14px]" />
+        </IconBtn>
+      )}
+    </div>
   );
 }
