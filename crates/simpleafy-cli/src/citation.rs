@@ -255,20 +255,23 @@ fn first_text(value: &serde_json::Value) -> Option<String> {
     .filter(|text| !text.is_empty())
 }
 
+fn crossref_doi_request(client: &reqwest::Client, doi: &str) -> reqwest::RequestBuilder {
+    let mut url =
+        reqwest::Url::parse("https://api.crossref.org/works/").expect("constant Crossref URL");
+    url.path_segments_mut()
+        .expect("HTTPS base URL")
+        .pop_if_empty()
+        .push(doi);
+    client.get(url)
+}
+
 /// The Crossref work record (`message`) for a DOI.
 pub async fn crossref_work(doi: &str) -> Result<serde_json::Value, String> {
     let doi = doi.trim();
     if !doi.starts_with("10.") {
         return Err("Not a valid DOI.".to_string());
     }
-    let mut url = reqwest::Url::parse("https://api.crossref.org/works/")
-        .map_err(|error| error.to_string())?;
-    url.path_segments_mut()
-        .map_err(|_| "Not a valid DOI.".to_string())?
-        .pop_if_empty()
-        .push(doi);
-    let response = client()?
-        .get(url)
+    let response = crossref_doi_request(&client()?, doi)
         .send()
         .await
         .map_err(|error| format!("lookup failed: {}", error.without_url()))?

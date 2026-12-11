@@ -47,6 +47,7 @@ impl CommandModule for Commands {
         for entry in library.iter() {
             let result = verify_entry(entry, cache.as_deref(), |source, query| match source {
                 "doi" => super::doi_request(&client, query),
+                "crossref-doi" => super::crossref_doi_request(&client, query),
                 "arxiv" => super::arxiv_request(&client, query),
                 _ => super::crossref_request(&client, query),
             })
@@ -239,6 +240,15 @@ fn search_fields(body: &str, local: &Fields) -> Result<Option<Fields>, Reason> {
         .map(record_fields)
         .filter(|fields| title_matches(local, fields))
         .collect();
+    if let Some(doi) = local.get("doi").and_then(|value| normalize_doi(value)) {
+        if let Some(index) = candidates.iter().position(|fields| {
+            fields
+                .get("doi")
+                .is_some_and(|id| doi.eq_ignore_ascii_case(id))
+        }) {
+            return Ok(Some(candidates.swap_remove(index)));
+        }
+    }
     if let Some(author) = local.get("author") {
         let exact: Vec<_> = candidates
             .iter()
@@ -283,6 +293,13 @@ async fn lookup(
                 .entry("doi".to_owned())
                 .or_insert_with(|| query.to_owned());
             Ok(Some(fields))
+        }
+        "crossref-doi" => {
+            let data: serde_json::Value =
+                serde_json::from_str(&body).map_err(|_| Reason::NetworkFailure)?;
+            let record = crate::literature::sources::crossref_record(&data["message"], 0)
+                .ok_or(Reason::TitleUnreadable)?;
+            Ok(Some(record_fields(record)))
         }
         "arxiv" => {
             let xml = roxmltree::Document::parse(&body).map_err(|_| Reason::NetworkFailure)?;
@@ -332,6 +349,7 @@ async fn verify_entry(
     };
     for (source, query) in [
         ("doi", doi.as_ref()),
+        ("crossref-doi", doi.as_ref()),
         ("arxiv", arxiv.as_ref()),
         ("title-author", local.get("title")),
     ] {
@@ -470,10 +488,12 @@ mod tests {
                 "doi",
                 "doi",
                 "doi",
+                "crossref-doi",
                 "title-author",
                 "title-author",
                 "arxiv",
                 "doi",
+                "crossref-doi",
                 "title-author"
             ]
         );
@@ -493,6 +513,20 @@ mod tests {
             .unwrap();
         assert_eq!(result.verdict.differences, ["year"]);
         assert_eq!(requests.lock().unwrap().len(), 1);
+        let crossref = Router::new().route("/crossref-doi", get(|| async {
+            r#"{"message":{"title":["An example"],"DOI":"10.1/test","issued":{"date-parts":[[2024]]}}}"#
+        }));
+        let socket = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = socket.local_addr().unwrap();
+        let exact = tokio::spawn(async move { axum::serve(socket, crossref).await.unwrap() });
+        let result = verify_entry(library.get("correct").unwrap(), None, |source, _| {
+            client.get(format!("http://{address}/{source}"))
+        })
+        .await
+        .unwrap();
+        assert_eq!(result.verdict.tier, Tier::Consistent);
+        assert_eq!(result.verdict.source, "crossref-doi");
+        exact.abort();
         server.abort();
     }
 
