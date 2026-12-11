@@ -49,7 +49,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { HomeDock } from "@/components/library/HomeDock";
-import { HOME_CARD_SURFACE } from "@/components/library/home-chrome";
+import {
+  HOME_CARD_SURFACE,
+  HOME_HEADER_GRID_MAC,
+  HOME_HEADER_GRID_WINDOW_CONTROLS,
+} from "@/components/library/home-chrome";
 import { AppLogo } from "@/components/layout/AppLogo";
 import { markBootStage } from "@/lib/boot-telemetry";
 import { useOverlayScrollbar } from "@/hooks/use-overlay-scrollbar";
@@ -86,7 +90,7 @@ import { notifyError, toast } from "@/lib/toast";
 import { useFilesStore } from "@/store/files";
 import { useHomeViewStore } from "@/store/home-view";
 import { useSettingsStore } from "@/store/settings";
-import { cn, isMac } from "@/lib/utils";
+import { cn, isLinux, isMac, isWindows } from "@/lib/utils";
 import { useFullscreen } from "@/lib/use-fullscreen";
 import {
   recycleProject,
@@ -585,16 +589,20 @@ export function Library() {
   };
 
   if (page !== "library") return null;
+  const drawsWindowControls = isWindows || isLinux;
   const renderHeaderActions = () => (
     <div
       data-tauri-drag-region
       data-testid="library-header-actions"
-      className="col-start-3 flex h-[42px] min-w-0 items-center justify-end gap-1 pr-3 sm:pr-4"
+      className={cn(
+        "col-start-3 flex h-[42px] min-w-0 items-center justify-end",
+        drawsWindowControls ? "gap-0.5 pr-0" : "gap-1 pr-3 sm:pr-4",
+      )}
     >
       {projects.length > 0 ? (
         <>
-          <BulkDeleteSlot projects={projects} />
-          <OpenFolderButton className="size-8 rounded-[6px]" />
+          <BulkDeleteSlot projects={projects} className="shrink-0" />
+          <OpenFolderButton className="size-8 shrink-0 rounded-[6px]" />
           <ProjectImportMenu
             align="end"
             triggerTooltip={t(($) => $.library.home.import)}
@@ -605,7 +613,7 @@ export function Library() {
                 size="icon"
                 disabled={busy}
                 aria-label={t(($) => $.library.home.import)}
-                className="size-8 rounded-[6px] p-0 text-muted-foreground hover:bg-[var(--nav-track)] hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
+                className="size-8 shrink-0 rounded-[6px] p-0 text-muted-foreground hover:bg-[var(--nav-track)] hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
               >
                 {busy ? (
                   <Spinner />
@@ -1076,7 +1084,10 @@ export function Library() {
         <header
           data-tauri-drag-region
           data-testid="library-header"
-          className="grid h-[42px] shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,30rem)_minmax(0,1fr)] items-center gap-x-3 bg-[var(--workspace-shell)] lg:grid-cols-[minmax(0,1fr)_minmax(0,36rem)_minmax(0,1fr)]"
+          className={cn(
+            "grid h-[42px] shrink-0 items-center gap-x-2 bg-[var(--workspace-shell)]",
+            drawsWindowControls ? HOME_HEADER_GRID_WINDOW_CONTROLS : HOME_HEADER_GRID_MAC,
+          )}
         >
           <div
             data-tauri-drag-region
