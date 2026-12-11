@@ -1,3 +1,5 @@
+pub mod batch;
+
 const UA: &str = "Simpleafy/0.2 (https://github.com/AllenYolk/simpleafy; citation lookup)";
 const MAX_RESPONSE_BYTES: usize = 2 * 1024 * 1024;
 
@@ -57,6 +59,12 @@ async fn response_json(response: reqwest::Response) -> Result<serde_json::Value,
         .map_err(|error| format!("The citation service returned invalid JSON: {error}"))
 }
 
+fn doi_request(client: &reqwest::Client, doi: &str) -> reqwest::RequestBuilder {
+    client
+        .get(format!("https://doi.org/{doi}"))
+        .header("Accept", "application/x-bibtex")
+}
+
 pub async fn fetch_doi_bibtex(doi: &str) -> Result<String, String> {
     let doi = doi
         .trim()
@@ -67,10 +75,7 @@ pub async fn fetch_doi_bibtex(doi: &str) -> Result<String, String> {
     if doi.is_empty() || !doi.starts_with("10.") {
         return Err("Not a valid DOI.".to_string());
     }
-    let url = format!("https://doi.org/{doi}");
-    let resp = client()?
-        .get(&url)
-        .header("Accept", "application/x-bibtex")
+    let resp = doi_request(&client()?, doi)
         .send()
         .await
         .map_err(|e| format!("lookup failed: {e}"))?
@@ -182,15 +187,19 @@ fn ascii_page_ranges(entry: &str) -> String {
     out
 }
 
+fn arxiv_request(client: &reqwest::Client, id: &str) -> reqwest::RequestBuilder {
+    let url = "https://export.arxiv.org/api/query";
+    client
+        .get(url)
+        .query(&[("id_list", id), ("max_results", "1")])
+}
+
 pub async fn fetch_arxiv(id: &str) -> Result<String, String> {
     let id = id.trim().trim_start_matches("arXiv:").trim();
     if id.is_empty() {
         return Err("Not a valid arXiv id.".to_string());
     }
-    let url = "https://export.arxiv.org/api/query";
-    let resp = client()?
-        .get(url)
-        .query(&[("id_list", id), ("max_results", "1")])
+    let resp = arxiv_request(&client()?, id)
         .send()
         .await
         .map_err(|e| format!("lookup failed: {e}"))?
@@ -199,18 +208,20 @@ pub async fn fetch_arxiv(id: &str) -> Result<String, String> {
     response_text(resp).await
 }
 
+fn crossref_request(client: &reqwest::Client, q: &str) -> reqwest::RequestBuilder {
+    client.get("https://api.crossref.org/works").query(&[
+        ("query.bibliographic", q),
+        ("rows", "8"),
+        ("select", "DOI,title,author,issued,container-title,type"),
+    ])
+}
+
 pub async fn crossref_search(query: &str) -> Result<String, String> {
     let q = query.trim();
     if q.is_empty() {
         return Ok(String::new());
     }
-    let resp = client()?
-        .get("https://api.crossref.org/works")
-        .query(&[
-            ("query.bibliographic", q),
-            ("rows", "8"),
-            ("select", "DOI,title,author,issued,container-title,type"),
-        ])
+    let resp = crossref_request(&client()?, q)
         .send()
         .await
         .map_err(|e| format!("search failed: {e}"))?

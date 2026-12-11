@@ -341,7 +341,7 @@ cargo run -p simpleafy-cli --bin simpleafy -- lint
 ```
 
 `simpleafy` works on the current directory unless you pass `-C <path>`. It has
-four subcommands: `compile`, `check`, `lint` and `mcp`. Output is
+five subcommands: `compile`, `check`, `lint`, `mcp` and `verify-bib`. Output is
 human-readable by default; `--json` switches to structured output. A compile
 kills its compiler after 300 seconds unless you pass `--timeout <seconds>`.
 While TeX packages download, that time counts from the last download line, up

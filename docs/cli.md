@@ -9,8 +9,8 @@ Every command can print one JSON result (`--json`) with stable error codes
 and exit codes, which makes it easy to script and easy for coding agents
 to use.
 
-The command has four subcommands: `simpleafy compile`, `simpleafy check`,
-`simpleafy lint` and `simpleafy mcp`. Everything the app does on its own
+The command has five subcommands: `simpleafy compile`, `simpleafy check`,
+`simpleafy lint`, `simpleafy verify-bib` and `simpleafy mcp`. Everything the app does on its own
 (checkpoints, templates, project settings, the literature and citation
 lookups) stays in the app.
 
@@ -44,6 +44,18 @@ simpleafy mcp        # an MCP server for your AI client
 ```
 
 `-C <folder>` runs any command against another project folder.
+
+## Verify a bibliography
+
+`simpleafy verify-bib references.bib --json` checks existing entries in file order.
+It sends identifiers and titles to DOI.org, arXiv and Crossref. Author matching
+happens locally. The command leaves the file untouched. Each result in
+`entries` includes its key, content hash, tier, source, authoritative fields,
+differing fields and any reason the record could not be verified.
+The tiers are `consistent`, `fieldMismatch`, `notFound` and `unverified`.
+A completed batch exits 0 even when individual entries need attention.
+An unreadable or malformed library produces a project error. Resolved records
+are cached under the Simpleafy data directory by entry content and source.
 
 ## Builds match the app
 

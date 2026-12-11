@@ -71,13 +71,17 @@ fn project(directory: &std::path::Path) {
 }
 
 #[test]
-fn the_cli_offers_only_check_lint_mcp_and_compile() {
+fn the_cli_lists_the_supported_commands() {
     let output = run(&["--help"], None);
     assert!(output.status.success());
     let help = String::from_utf8(output.stdout).unwrap();
     let mut commands = listed_commands(&help);
     commands.sort();
-    assert_eq!(commands, ["check", "compile", "lint", "mcp"], "{help}");
+    assert_eq!(
+        commands,
+        ["check", "compile", "lint", "mcp", "verify-bib"],
+        "{help}"
+    );
 }
 
 #[test]
