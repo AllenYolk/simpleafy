@@ -149,17 +149,24 @@ function EditorTabItem({
           {...reorderItem(editorTabKey(tab))}
           data-active-tab={active ? "" : undefined}
           className={cn(
-            "group flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs",
+            "group flex h-[26px] shrink-0 items-center gap-[6px] rounded-[7px] px-[9px] text-[12px] whitespace-nowrap transition-colors",
             active || dragging
-              ? "bg-muted text-foreground"
-              : "text-muted-foreground hover:bg-accent"
+              ? "bg-[#F1F3F6] font-medium text-[#18191D] shadow-[0_0.5px_1px_rgba(15,23,42,0.04)] dark:bg-[#23262E] dark:text-[#ECEEF2] dark:shadow-[inset_0_0.5px_0_rgba(255,255,255,0.07)]"
+              : "font-[450] text-[#5F6572] hover:bg-[var(--nav-track)] hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2]"
           )}
         >
           <button
             type="button"
             onClick={onActivate}
-            className="flex items-center gap-1.5"
+            className="flex items-center gap-[6px]"
           >
+            {active && (
+              <span
+                aria-hidden
+                data-testid="editor-tab-active-dot"
+                className="size-[5px] shrink-0 rounded-full bg-[var(--signal)]"
+              />
+            )}
             {children}
           </button>
           <button
@@ -169,9 +176,14 @@ function EditorTabItem({
               e.stopPropagation();
               closeEditorTab(tab);
             }}
-            className="ml-0.5 cursor-pointer rounded p-0.5 hover:bg-accent"
+            className={cn(
+              "ml-[1px] inline-flex size-4 cursor-pointer items-center justify-center rounded text-[#5F6572] transition-opacity hover:bg-[var(--nav-track)] hover:opacity-100 focus-visible:opacity-100 dark:text-[#9DA3B0]",
+              active
+                ? "opacity-70"
+                : "opacity-0 group-hover:opacity-70 group-focus-within:opacity-70",
+            )}
           >
-            <X className="size-3" />
+            <X className="size-[11px]" />
           </button>
         </div>
       </ContextMenuTrigger>
@@ -307,7 +319,7 @@ export function EditorTabStrip({ diffFocused }: Readonly<{ diffFocused: boolean 
     <div
       {...reorder.strip}
       ref={attachStrip}
-      className={cn("relative flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-2 no-scrollbar", SIDEWAYS_FADE)}
+      className={cn("relative flex min-w-0 flex-1 items-center gap-[3px] overflow-x-auto no-scrollbar", SIDEWAYS_FADE)}
     >
       {tabs.length === 0 && (
         <span className="px-2 text-xs text-muted-foreground">
@@ -326,7 +338,7 @@ export function CloseAssistantTabsButton() {
   if (count === 0) return null;
   const label = t(($) => $.editor.shell.closeAssistantTabsCount, { count });
   return (
-    <div className="flex shrink-0 items-center gap-1 border-l border-border pl-1 pr-2">
+    <div className="flex shrink-0 items-center gap-1 pl-1">
       <Tooltip label={label} side="bottom">
         <button
           type="button"

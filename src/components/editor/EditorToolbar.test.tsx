@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
+import { history, undo, redo } from "@codemirror/commands";
 import { LATEX_ENGINE } from "@/lib/document-engine";
 import { useFilesStore } from "@/store/files";
 import { setEditorView } from "./cm/controller";
@@ -56,7 +57,13 @@ const SNAPSHOT = {
   selectionWords: null,
 };
 
-describe("EditorToolbar", () => {
+function openInsertMenu() {
+  const trigger = screen.getByTestId("editor-insert-trigger");
+  fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+  fireEvent.click(trigger);
+}
+
+describe("EditorToolbar (#222 consolidated header tools)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     collectProjectInfoMock.mockResolvedValue(SNAPSHOT);
@@ -66,62 +73,75 @@ describe("EditorToolbar", () => {
 
   afterEach(() => vi.restoreAllMocks());
 
-  it("keeps only Undo and Redo on the left and right-aligns tools, overflow and SyncTeX on one row", () => {
+  it("renders + Insert chip, Find button, and Forward Sync button in one compact tool group", () => {
     render(<EditorToolbar />);
+    expect(screen.getByTestId("editor-header-tools")).toBeInTheDocument();
     expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
-      "Undo", "Redo", "Cite from project", "Insert figure", "Insert table", "Insert symbol",
-      "More formatting options", "Go to PDF (SyncTeX)",
-    ]);
-    const left = screen.getByTestId("editor-toolbar-left");
-    expect(within(left).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
-      "Undo",
-      "Redo",
-    ]);
-    const actions = screen.getByTestId("editor-toolbar-actions");
-    expect(actions.className.split(/\s+/u)).toContain("justify-end");
-    expect(actions.className.split(/\s+/u)).toContain("ml-auto");
-    expect(within(actions).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
-      "Cite from project",
-      "Insert figure",
-      "Insert table",
-      "Insert symbol",
-      "More formatting options",
-    ]);
-    const trailing = screen.getByTestId("editor-toolbar-trailing");
-    expect(within(trailing).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Insert",
+      "Find",
       "Go to PDF (SyncTeX)",
     ]);
-    expect(screen.queryByTestId("editor-breadcrumbs")).toBeNull();
-    fireEvent.click(screen.getByLabelText("More formatting options"));
-    for (const label of ["LaTeX packages", "Find"]) {
-      expect(screen.getByRole("menuitem", { name: label })).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("editor-find-button"));
+    expect(actions.find).toHaveBeenCalledOnce();
+  });
+
+  it("hosts citation, figure, table, symbol, LaTeX packages, and Project info inside + Insert dropdown", () => {
+    render(<EditorToolbar />);
+    openInsertMenu();
+    expect(screen.getByRole("menuitem", { name: "Insert figure" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "LaTeX packages" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Project info")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "LaTeX packages" }));
+    expect(actions.packages).toHaveBeenCalledOnce();
+  });
+
+  it("inserts into the preserved CodeMirror selection and restores editor focus without stealing selection", () => {
+    const view = new EditorView({
+      state: EditorState.create({
+        doc: "Before After",
+        selection: { anchor: 7 },
+        extensions: [history()],
+      }),
+      parent: document.body,
+    });
+    const focusSpy = vi.spyOn(view, "focus");
+    setEditorView(view);
+    try {
+      render(<EditorToolbar />);
+      const trigger = screen.getByTestId("editor-insert-trigger");
+      expect(fireEvent.mouseDown(trigger)).toBe(false);
+      openInsertMenu();
+      fireEvent.click(screen.getByLabelText("Insert table"));
+      fireEvent.click(screen.getByRole("button", { name: /2.*2/u }));
+      expect(view.state.doc.toString()).toContain("\\begin{table}");
+      expect(view.state.doc.toString().startsWith("Before ")).toBe(true);
+      expect(focusSpy).toHaveBeenCalled();
+
+      // CodeMirror undo/redo history remains intact via command path
+      expect(undo(view)).toBe(true);
+      expect(view.state.doc.toString()).toBe("Before After");
+      expect(redo(view)).toBe(true);
+      expect(view.state.doc.toString()).toContain("\\begin{table}");
+    } finally {
+      setEditorView(null);
+      view.destroy();
     }
-    for (const removed of [
-      "Heading level", "Bold", "Italic", "Underline", "Inline code", "Insert link",
-      "Insert cross-reference", "Insert footnote", "Insert blockquote", "Insert list",
-      "Align environment", "Equation environment", "Fraction", "Code intelligence",
-      "Document insights", "Document settings",
-    ]) {
-      expect(screen.queryByRole("menuitem", { name: removed })).toBeNull();
-    }
-    expect(screen.queryByRole("menuitemcheckbox", { name: "Fast math" })).toBeNull();
+  });
+
+  it("hides write-only insert items when readOnly is true while keeping document actions", () => {
+    render(<EditorToolbar readOnly />);
+    openInsertMenu();
+    expect(screen.queryByRole("menuitem", { name: "Insert figure" })).toBeNull();
+    expect(screen.getByRole("menuitem", { name: "LaTeX packages" })).toBeInTheDocument();
     expect(screen.getByLabelText("Project info")).toBeInTheDocument();
   });
 
-  it.each([
-    ["Find", actions.find], ["LaTeX packages", actions.packages],
-  ])("runs %s from overflow", (label, action) => {
-    render(<EditorToolbar />);
-    fireEvent.click(screen.getByLabelText("More formatting options"));
-    fireEvent.click(screen.getByRole("menuitem", { name: label }));
-    expect(action).toHaveBeenCalledOnce();
-  });
-
-  it("counts the document only when the panel is opened", async () => {
+  it("counts the document only when the Project info panel is opened", async () => {
     render(<EditorToolbar />);
     expect(collectProjectInfoMock).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByLabelText("More formatting options"));
+    openInsertMenu();
     fireEvent.click(screen.getByLabelText("Project info"));
 
     expect(collectProjectInfoMock).toHaveBeenCalledOnce();
@@ -131,7 +151,7 @@ describe("EditorToolbar", () => {
 
   it("breaks the word total down into text, headers, and outside-text rows", async () => {
     render(<EditorToolbar />);
-    fireEvent.click(screen.getByLabelText("More formatting options"));
+    openInsertMenu();
     fireEvent.click(screen.getByLabelText("Project info"));
 
     expect(await screen.findByText("11,960")).toBeInTheDocument();
@@ -143,14 +163,14 @@ describe("EditorToolbar", () => {
   it("adds a Selection row only when the editor has a selection", async () => {
     collectProjectInfoMock.mockResolvedValue({ ...SNAPSHOT, selectionWords: 12 });
     const { unmount } = render(<EditorToolbar />);
-    fireEvent.click(screen.getByLabelText("More formatting options"));
+    openInsertMenu();
     fireEvent.click(screen.getByLabelText("Project info"));
     expect(await screen.findByText("Selection")).toBeInTheDocument();
     unmount();
 
     collectProjectInfoMock.mockResolvedValue(SNAPSHOT);
     render(<EditorToolbar />);
-    fireEvent.click(screen.getByLabelText("More formatting options"));
+    openInsertMenu();
     fireEvent.click(screen.getByLabelText("Project info"));
     await waitFor(() => expect(screen.getByText("Words")).toBeInTheDocument());
     expect(screen.queryByText("Selection")).not.toBeInTheDocument();
@@ -160,43 +180,19 @@ describe("EditorToolbar", () => {
     collectProjectInfoMock.mockRejectedValue(new Error("count failed"));
     render(<EditorToolbar />);
 
-    fireEvent.click(screen.getByLabelText("More formatting options"));
+    openInsertMenu();
     fireEvent.click(screen.getByLabelText("Project info"));
 
     await waitFor(() => expect(screen.getByText("Words")).toBeInTheDocument());
     expect(screen.getAllByText("0").length).toBeGreaterThan(1);
-  });
-
-  it("embeds clickable LaTeX section navigation inside the single toolbar row without repeating the filename", () => {
-    const doc = ["\\section{Introduction}", "Body text.", "\\subsection{Scope}", "More text."].join("\n");
-    const view = new EditorView({
-      state: EditorState.create({ doc, selection: { anchor: doc.indexOf("More") } }),
-      parent: document.body,
-    });
-    setEditorView(view);
-    try {
-      render(<EditorToolbar />);
-      const toolbar = screen.getByTestId("editor-toolbar");
-      const nav = within(toolbar).getByTestId("editor-breadcrumbs");
-      expect(within(nav).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-        "Introduction",
-        "Scope",
-      ]);
-      expect(nav).not.toHaveTextContent("main.tex");
-      fireEvent.click(within(nav).getByRole("button", { name: "Introduction" }));
-      expect(view.state.selection.main.head).toBe(doc.indexOf("Introduction"));
-    } finally {
-      setEditorView(null);
-      view.destroy();
-    }
   });
 });
 
 describe("EditorToolbar focus", () => {
   it("keeps the caret where it was when a toolbar button is pressed", () => {
     const onClick = vi.fn();
-    const probeTitle = "Undo probe";
-    const probeChild = "undo";
+    const probeTitle = "Search probe";
+    const probeChild = "find";
     render(
       <IconBtn onClick={onClick} title={probeTitle}>
         <span>{probeChild}</span>
@@ -210,11 +206,4 @@ describe("EditorToolbar focus", () => {
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
-
-  it("labels the toolbar so focus assertions can scope to it", () => {
-    render(<EditorToolbar />);
-    expect(screen.getByTestId("editor-toolbar")).toBeInTheDocument();
-  });
-
 });
-

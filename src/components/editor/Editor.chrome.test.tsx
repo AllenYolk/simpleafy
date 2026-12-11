@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -26,11 +26,11 @@ vi.mock("./ProofreadingNotifications", () => ({
   ProofreadingNotifications: () => null,
 }));
 vi.mock("@/components/layout/WorkspaceControls", () => ({
-  SidebarCollapseToggle: () => null,
+  SidebarCollapseToggle: () => <button type="button" data-testid="mock-sidebar-toggle" />,
 }));
 vi.mock("@/components/layout/pane-reorder", () => ({
   PANE_BAR_CLASS: "",
-  PaneDragGrip: () => null,
+  PaneDragGrip: () => <span data-testid="mock-pane-grip" />,
   usePaneBar: () => ({}),
 }));
 vi.mock("@simpleafy/preview", () => ({
@@ -42,6 +42,9 @@ vi.mock("@simpleafy/preview", () => ({
 }));
 vi.mock("@/components/editor/project-info-data", () => ({
   collectProjectInfo: vi.fn(),
+}));
+vi.mock("./diff/DiffView", () => ({
+  DiffView: () => <div data-testid="mock-diff-view" />,
 }));
 
 import { Editor } from "./Editor";
@@ -63,7 +66,7 @@ function mountEditor(doc: string, head: number) {
   setEditorView(view);
 }
 
-describe("Editor chrome layout", () => {
+describe("Editor chrome layout (#222)", () => {
   beforeEach(() => {
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1200);
     useZenStore.getState().end();
@@ -92,42 +95,49 @@ describe("Editor chrome layout", () => {
     vi.restoreAllMocks();
   });
 
-  it("removes the redundant filename row for a root-level LaTeX file", () => {
+  it("consolidates source files into a single 40px header with pill tabs, + Insert, Find, Forward Sync and no second toolbar row", () => {
     render(<Editor />);
-    expect(screen.getByText("main.tex")).toBeInTheDocument();
-    expect(screen.getByTestId("editor-toolbar")).toBeInTheDocument();
+    const header = screen.getByTestId("editor-card-header");
+    expect(header).toHaveClass("h-[40px]", "bg-[var(--surface-card)]");
+    expect(screen.queryByTestId("editor-toolbar")).toBeNull();
     expect(screen.queryByTestId("editor-breadcrumbs")).toBeNull();
+    expect(screen.queryByTestId("editor-settings-button")).toBeNull();
+
+    expect(screen.getByText("main.tex")).toBeInTheDocument();
+    expect(screen.getByTestId("editor-tab-active-dot")).toHaveClass("size-[5px]", "bg-[var(--signal)]");
+    expect(screen.getByTestId("editor-insert-trigger")).toBeInTheDocument();
+    expect(screen.getByTestId("editor-find-button")).toBeInTheDocument();
+    expect(screen.getByTestId("editor-forward-sync-button")).toBeInTheDocument();
   });
 
-  it("keeps section navigation inside the single toolbar row rather than adding a second row", () => {
-    const doc = ["\\section{Methods}", "Body."].join("\n");
-    mountEditor(doc, doc.indexOf("Body"));
-    render(<Editor />);
-    const toolbar = screen.getByTestId("editor-toolbar");
-    const breadcrumbs = screen.getAllByTestId("editor-breadcrumbs");
-    expect(breadcrumbs).toHaveLength(1);
-    expect(toolbar).toContainElement(breadcrumbs[0]);
-    expect(within(breadcrumbs[0]).getByRole("button", { name: "Methods" })).toBeInTheDocument();
-    expect(breadcrumbs[0]).not.toHaveTextContent("main.tex");
-    expect(screen.queryByTestId("outline-rail")).toBeNull();
-  });
-
-  it("shows only the nested directory prefix inside the toolbar for a file in a subdirectory", () => {
+  it("keeps a single 40px header without source-only tools for non-source files, diffs, and empty state", () => {
     useFilesStore.setState({
-      activePath: "chapters/methods.tex",
-      openTabs: ["chapters/methods.tex"],
-      tabOrder: { "chapters/methods.tex": 1 },
-      files: { "chapters/methods.tex": { content: "", dirty: false } },
+      activePath: "figure.png",
+      openTabs: ["figure.png"],
+      tabOrder: { "figure.png": 1 },
+      files: {},
     });
-    render(<Editor />);
-    const toolbar = screen.getByTestId("editor-toolbar");
-    const breadcrumbs = within(toolbar).getByTestId("editor-breadcrumbs");
-    expect(breadcrumbs).toHaveTextContent("chapters/");
-    expect(breadcrumbs).not.toHaveTextContent("methods.tex");
-    expect(screen.getByText("methods.tex")).toBeInTheDocument();
+    const view1 = render(<Editor />);
+    expect(screen.getByTestId("editor-card-header")).toHaveClass("h-[40px]");
+    expect(screen.queryByTestId("editor-toolbar")).toBeNull();
+    expect(screen.queryByTestId("editor-header-tools")).toBeNull();
+    view1.unmount();
+
+    useFilesStore.setState({
+      activePath: null,
+      openTabs: [],
+      tabOrder: {},
+      files: {},
+    });
+    const view2 = render(<Editor />);
+    expect(screen.getByTestId("editor-card-header")).toHaveClass("h-[40px]");
+    expect(screen.getByTestId("mock-sidebar-toggle")).toBeInTheDocument();
+    expect(screen.getByTestId("mock-pane-grip")).toBeInTheDocument();
+    expect(screen.queryByTestId("editor-header-tools")).toBeNull();
+    view2.unmount();
   });
 
-  it("hides the tab strip, toolbar and breadcrumbs in Zen mode", () => {
+  it("hides the single header and tools in Zen mode", () => {
     const doc = ["\\section{Methods}", "Body."].join("\n");
     mountEditor(doc, doc.indexOf("Body"));
     useZenStore.getState().begin({
@@ -144,8 +154,8 @@ describe("Editor chrome layout", () => {
       fullscreen: "none",
     });
     render(<Editor />);
+    expect(screen.queryByTestId("editor-card-header")).toBeNull();
     expect(screen.queryByTestId("editor-toolbar")).toBeNull();
-    expect(screen.queryByTestId("editor-breadcrumbs")).toBeNull();
     expect(screen.queryByText("main.tex")).toBeNull();
   });
 });

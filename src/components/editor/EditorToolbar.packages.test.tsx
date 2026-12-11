@@ -36,10 +36,16 @@ afterEach(() => {
 });
 
 describe("EditorToolbar packages button", () => {
+  const openInsert = () => {
+    const trigger = screen.getByTestId("editor-insert-trigger");
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+    fireEvent.click(trigger);
+  };
+
   it("opens the LaTeX package browser for a LaTeX project", () => {
     useFilesStore.setState({ engine: { ...LATEX_ENGINE, id: "latexmk" }, engineLoaded: true });
     render(<EditorToolbar />);
-    fireEvent.click(screen.getByRole("button", { name: en.toolbar.moreOptions }));
+    openInsert();
     fireEvent.click(screen.getByRole("menuitem", { name: en.toolbar.latexPackages }));
     expect(opener.openLatexPackages).toHaveBeenCalledOnce();
   });
@@ -47,12 +53,12 @@ describe("EditorToolbar packages button", () => {
   it("is hidden until a LaTeX engine is loaded", () => {
     useFilesStore.setState({ engine: { ...LATEX_ENGINE, source_format: "unknown" }, engineLoaded: true });
     const { unmount } = render(<EditorToolbar />);
-    fireEvent.click(screen.getByRole("button", { name: en.toolbar.moreOptions }));
+    openInsert();
     expect(screen.queryByRole("menuitem", { name: en.toolbar.latexPackages })).not.toBeInTheDocument();
     unmount();
     useFilesStore.setState({ engine: LATEX_ENGINE, engineLoaded: false });
     render(<EditorToolbar />);
-    fireEvent.click(screen.getByRole("button", { name: en.toolbar.moreOptions }));
+    openInsert();
     expect(screen.queryByRole("menuitem", { name: en.toolbar.latexPackages })).not.toBeInTheDocument();
   });
 });

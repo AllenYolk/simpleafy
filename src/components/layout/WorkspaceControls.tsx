@@ -36,14 +36,6 @@ import { cn } from "@/lib/utils";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
 import { builtInKey } from "@/lib/built-in-keys";
 
-const ctrlBtn = (active: boolean) =>
-  cn(
-    "flex size-7 shrink-0 items-center justify-center rounded-md transition-colors",
-    active
-      ? "bg-primary/10 text-foreground"
-      : "text-muted-foreground hover:bg-accent hover:text-foreground",
-  );
-
 const dockBtn = (active: boolean) =>
   cn(
     "size-[26px] rounded-[7px] text-[#5F6572] hover:bg-[var(--nav-track)] hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2] [&_svg]:size-[14.5px]",
@@ -218,9 +210,9 @@ export function SidebarCollapseToggle() {
         aria-label={label}
         aria-keyshortcuts={ariaKeyShortcuts(keys)}
         onClick={toggleTree}
-        className={ctrlBtn(false)}
+        className="flex size-[26px] shrink-0 items-center justify-center rounded-[6px] text-[#5F6572] transition-colors hover:bg-[var(--nav-track)] hover:text-[#18191D] focus-visible:bg-focus focus-visible:text-focus-foreground dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2]"
       >
-        {showTree ? <PanelLeftClose className="size-4" /> : <PanelLeft className="size-4" />}
+        {showTree ? <PanelLeftClose className="size-[14px]" /> : <PanelLeft className="size-[14px]" />}
       </button>
     </Tooltip>
   );
