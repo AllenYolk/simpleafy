@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="src-tauri/icons/app-icon.png" alt="The Simpleafy app icon" width="112" height="112" />
+</p>
+
 # Simpleafy
 
 [![CI](https://github.com/AllenYolk/simpleafy/actions/workflows/ci.yml/badge.svg)](https://github.com/AllenYolk/simpleafy/actions/workflows/ci.yml)
@@ -7,6 +11,16 @@
 **A local-first LaTeX workspace for research writing, built around scoped AI editing.**
 
 Simpleafy is a focused desktop LaTeX workspace for macOS (Apple Silicon). Your manuscript stays in plain files and Git on your own disk, with no Simpleafy account, no hosted lock-in, and no telemetry. When you bring an AI coding agent into a paper, you declare the **scope** it is allowed to touch. Edits outside that scope are automatically reverted and reported at the end of the turn, and in-scope edits are reviewed per structural LaTeX change unit.
+
+---
+
+## Screenshots
+
+The project library on the home screen, and a project with the editor and the PDF preview:
+
+| Project library | Editor and preview |
+| --- | --- |
+| ![The project library](docs/screenshots/library.png) | ![A project with the editor and the PDF preview](docs/screenshots/workspace.png) |
 
 ---
 

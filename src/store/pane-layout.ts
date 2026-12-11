@@ -77,8 +77,11 @@ function split(id: string, direction: SplitDirection, children: readonly PaneNod
   return { id, direction, children, sizes };
 }
 
-const DOCUMENT_SPLIT = split("document", "row", [leaf("editor"), leaf("pdf")], [50, 50]);
-const BAND_SPLIT = split("horizontal", "row", [leaf("sidebar"), DOCUMENT_SPLIT, leaf("assistant")], [20, 52, 28]);
+// The assistant starts stacked under the preview, inside the preview's own
+// column, so opening it never takes a new column away from the editor.
+const PREVIEW_SPLIT = split("preview", "column", [leaf("pdf"), leaf("assistant")], [55, 45]);
+const DOCUMENT_SPLIT = split("document", "row", [leaf("editor"), PREVIEW_SPLIT], [50, 50]);
+const BAND_SPLIT = split("horizontal", "row", [leaf("sidebar"), DOCUMENT_SPLIT], [20, 80]);
 export const DEFAULT_PANE_LAYOUT: PaneSplit = split("vertical", "column", [BAND_SPLIT, leaf("terminal")], [72, 28]);
 
 export function isLeaf(node: PaneNode): node is PaneLeaf {
@@ -389,7 +392,7 @@ const MISSING_SPOTS: Readonly<Record<PaneId, readonly (readonly [PaneId | "docum
   editor: [["pdf", "left"], ["sidebar", "right"], ["assistant", "left"]],
   pdf: [["editor", "right"], ["assistant", "left"], ["sidebar", "right"]],
   sidebar: [["document", "left"], ["assistant", "left"]],
-  assistant: [["document", "right"], ["sidebar", "right"]],
+  assistant: [["pdf", "bottom"], ["document", "right"], ["sidebar", "right"]],
   terminal: [],
 };
 

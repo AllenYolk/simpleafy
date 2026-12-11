@@ -39,7 +39,7 @@ afterEach(() => {
 
 describe("saved layouts", () => {
   it("saves the arrangement, the sizes on screen and the open panes, and applies them in another project", () => {
-    usePaneLayoutStore.getState().move("assistant", { kind: "pane", pane: "pdf", side: "bottom" });
+    usePaneLayoutStore.getState().move("terminal", { kind: "edge", side: "top" });
     reportSplitSizes("horizontal", { sidebar: 35, editorpdf: 65 });
     useSettingsStore.setState({ terminalOpen: true });
     expect(useSavedLayoutsStore.getState().save("  Writing  ")).toEqual({ saved: true });
@@ -97,7 +97,7 @@ describe("saved layouts", () => {
 
   it(`keeps at most ${SAVED_LAYOUT_LIMIT} layouts but still replaces one by name`, () => {
     const store = useSavedLayoutsStore.getState();
-    const resize = (step: number) => reportSplitSizes("horizontal", { sidebar: 10 + 2 * step, editorpdf: 70 - 2 * step, assistant: 20 });
+    const resize = (step: number) => reportSplitSizes("horizontal", { sidebar: 10 + 2 * step, editorpdf: 90 - 2 * step });
     for (let index = 0; index < SAVED_LAYOUT_LIMIT; index += 1) {
       resize(index);
       expect(store.save(`Layout ${index}`)).toEqual({ saved: true });
@@ -111,24 +111,24 @@ describe("saved layouts", () => {
 
   it("refuses to save the layout on screen again under another name", () => {
     const store = useSavedLayoutsStore.getState();
-    reportSplitSizes("horizontal", { sidebar: 20, editorpdf: 52, assistant: 28 });
+    reportSplitSizes("horizontal", { sidebar: 20, editorpdf: 80 });
     expect(store.save("Bringa")).toEqual({ saved: true });
     expect(store.save("Poke")).toEqual({ saved: false, reason: "duplicate", name: "Bringa" });
     expect(store.save("bringa")).toEqual({ saved: true });
     expect(names()).toEqual(["bringa"]);
 
-    reportSplitSizes("horizontal", { sidebar: 20.5, editorpdf: 51.5, assistant: 28 });
+    reportSplitSizes("horizontal", { sidebar: 20.5, editorpdf: 79.5 });
     expect(store.save("Poke")).toEqual({ saved: false, reason: "duplicate", name: "bringa" });
-    reportSplitSizes("horizontal", { sidebar: 30, editorpdf: 42, assistant: 28 });
+    reportSplitSizes("horizontal", { sidebar: 30, editorpdf: 70 });
     expect(store.save("Poke")).toEqual({ saved: true });
     expect(names()).toEqual(["bringa", "Poke"]);
   });
 
   it("marks one saved layout as the one on screen, preferring the one last used", () => {
     const store = useSavedLayoutsStore.getState();
-    reportSplitSizes("horizontal", { sidebar: 20, editorpdf: 52, assistant: 28 });
+    reportSplitSizes("horizontal", { sidebar: 20, editorpdf: 80 });
     store.save("Narrow tree");
-    reportSplitSizes("horizontal", { sidebar: 40, editorpdf: 32, assistant: 28 });
+    reportSplitSizes("horizontal", { sidebar: 40, editorpdf: 60 });
     store.save("Wide tree");
     const [narrow, wide] = useSavedLayoutsStore.getState().layouts as [SavedLayout, SavedLayout];
     const shown = () => {
@@ -139,7 +139,7 @@ describe("saved layouts", () => {
     store.apply(narrow.id);
     expect(shown()).toBe("Narrow tree");
     useSavedLayoutsStore.setState({ activeId: null });
-    reportSplitSizes("horizontal", { sidebar: 40, editorpdf: 32, assistant: 28 });
+    reportSplitSizes("horizontal", { sidebar: 40, editorpdf: 60 });
     expect(shown()).toBe("Wide tree");
     store.remove(wide.id);
     expect(useSavedLayoutsStore.getState().activeId).toBeNull();
@@ -234,6 +234,9 @@ describe("saved layouts", () => {
     const fresh = await import("./saved-layouts");
     const [loaded] = fresh.useSavedLayoutsStore.getState().layouts;
     expect(loaded).toBeDefined();
-    expect(layoutKey(loaded?.tree ?? DEFAULT_PANE_LAYOUT)).toBe(layoutKey(DEFAULT_PANE_LAYOUT));
+    // The sidebar comes back to the left, but the rest of a saved arrangement is
+    // kept as the user left it, so an old layout is never rewritten into the new default.
+    expect(layoutKey(loaded?.tree ?? DEFAULT_PANE_LAYOUT)).toBe("column(row(sidebar,row(editor,pdf),assistant),terminal)");
+    expect(layoutKey(loaded?.tree ?? DEFAULT_PANE_LAYOUT)).not.toBe(layoutKey(DEFAULT_PANE_LAYOUT));
   });
 });

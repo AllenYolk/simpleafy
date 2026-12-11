@@ -5,6 +5,8 @@ just a text box: the editor receives syntax, diagnostics, symbol, reference,
 and completion data from the active document engine and the shared project
 analysis services.
 
+![A project with the editor and the PDF preview](screenshots/workspace.png)
+
 ## Core capabilities
 
 These nine capabilities are the editor support contract. The stable IDs and

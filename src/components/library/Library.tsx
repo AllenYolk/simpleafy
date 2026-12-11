@@ -88,7 +88,8 @@ import { notifyError, toast } from "@/lib/toast";
 import { useFilesStore } from "@/store/files";
 import { useHomeViewStore } from "@/store/home-view";
 import { useSettingsStore } from "@/store/settings";
-import { cn, isLinux, isWindows } from "@/lib/utils";
+import { cn, isLinux, isMac, isWindows } from "@/lib/utils";
+import { useFullscreen } from "@/lib/use-fullscreen";
 import {
   recycleProject,
   duplicateProject,
@@ -233,6 +234,7 @@ export function Library() {
   const toggleFav = useFavoritesStore((s) => s.toggle);
   const setNewProjectOpen = useSettingsStore((s) => s.setNewProjectOpen);
   const dockPlacement = useSettingsStore((s) => s.dockPlacement);
+  const fullscreen = useFullscreen();
   const metaByProject = useManuscriptMetaStore((s) => s.byProject);
   const venues = useDeadlinesStore((s) => s.venues);
   const openDeadlinesCatalog = useDeadlinesStore((s) => s.openView);
@@ -1090,16 +1092,23 @@ export function Library() {
         >
           <div
             data-tauri-drag-region
-            className="flex h-14 min-w-0 items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6 lg:px-8"
+            className={cn(
+              // The project toolbar draws the same brand from the same inset, so
+              // the two pages line up when the window switches between them.
+              "flex h-12 min-w-0 items-center justify-between gap-3 pr-4 sm:gap-4 sm:pr-6 lg:pr-8",
+              // macOS overlays the traffic lights on the window, so the brand has
+              // to start right of them unless the window is fullscreen.
+              isMac && !fullscreen ? "pl-[84px] sm:pl-[84px] lg:pl-[84px]" : "pl-4 sm:pl-6 lg:pl-8",
+            )}
           >
             {projects.length > 0 ? (
               <div
                 data-tauri-drag-region
                 data-tour="home-brand"
-                className="flex shrink-0 items-center gap-2"
+                className="flex shrink-0 items-center gap-1.5"
               >
-                <AppLogo monochrome className="size-5 shrink-0 text-foreground" />
-                <h1 className="hidden text-base font-semibold tracking-tight text-foreground sm:inline">Simpleafy</h1>
+                <AppLogo className="size-5 shrink-0" />
+                <h1 className="hidden text-sm font-semibold tracking-tight text-foreground sm:inline">Simpleafy</h1>
               </div>
             ) : (
               <span data-tauri-drag-region />

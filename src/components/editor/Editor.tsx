@@ -3,7 +3,7 @@ import { lazy } from "@/lib/preloadable";
 import { useTranslation } from "react-i18next";
 import { Group, Panel, Separator, type GroupImperativeHandle } from "react-resizable-panels";
 import { registerEditorMutationOwner } from "@/lib/editor-mutation-lease";
-import { FileText, Settings2 } from "lucide-react";
+import { FileText } from "lucide-react";
 import { CodeMirrorEditor } from "./CodeMirrorEditor";
 import { EditorContextMenu } from "./EditorContextMenu";
 import { EditorToolbar } from "./EditorToolbar";
@@ -12,7 +12,6 @@ import { SelectionActionMenu } from "./SelectionActionMenu";
 import { DiffView } from "./diff/DiffView";
 import { SidebarCollapseToggle } from "@/components/layout/WorkspaceControls";
 import { PANE_BAR_CLASS, PaneDragGrip, usePaneBar } from "@/components/layout/pane-reorder";
-import { Tooltip } from "@/components/ui/tooltip";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { getEditorView, wrapSelection } from "./cm/controller";
 import { useFilesStore } from "@/store/files";
@@ -21,7 +20,6 @@ import { inWidgetControl } from "@/lib/field-history";
 import { ChangedOnDiskBanner } from "./ChangedOnDiskBanner";
 import { CloseAssistantTabsButton, EditorTabStrip } from "./EditorTabStrip";
 import { useDiffStore, diffKey } from "@/store/diff";
-import { useSettingsStore } from "@/store/settings";
 import { useZenStore } from "@/store/zen";
 import { isImagePath } from "@/lib/image-mime";
 import { basename } from "@/lib/path-utils";
@@ -311,19 +309,7 @@ export function Editor() {
           </div>
           <PaneDragGrip pane="editor" />
           <EditorTabStrip diffFocused={diffFocused} />
-          <div className="flex shrink-0 items-center gap-1 border-l border-border pl-1 pr-2">
-            <CloseAssistantTabsButton />
-            <Tooltip label={t(($) => $.editor.shell.editorSettings)} side="bottom">
-              <button
-                type="button"
-                aria-label={t(($) => $.editor.shell.editorSettings)}
-                onClick={() => useSettingsStore.getState().openSettingsAt("appearance", "editor")}
-                className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
-              >
-                <Settings2 className="size-4" aria-hidden />
-              </button>
-            </Tooltip>
-          </div>
+          <CloseAssistantTabsButton />
         </div>
       )}
       {!diffFocused ? <ProofreadingNotifications path={activePath} surface="source" /> : null}
