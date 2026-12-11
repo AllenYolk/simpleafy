@@ -346,7 +346,8 @@ describe("reading a saved layout", () => {
     });
     const layout = parsePaneLayout(raw);
     expect(key(layout)).toBe(DEFAULT_KEY);
-    expect(layout).toBe(DEFAULT_PANE_LAYOUT);
+    // Reading never hands back the default object in place of what was stored.
+    expect(layout).not.toBe(DEFAULT_PANE_LAYOUT);
 
     const partial = parsePaneLayout(
       JSON.stringify({ direction: "column", children: [{ pane: "assistant" }, { pane: "terminal" }], sizes: [60, 40] }),
@@ -513,6 +514,45 @@ describe("pane layout store", () => {
       "column(row(sidebar,row(editor,pdf),assistant),terminal)",
     );
     expect(localStorage.getItem(PANE_LAYOUT_KEY)).not.toBeNull();
+  });
+
+  it("keeps a saved layout that matches the default shape, with its sizes, ids and key", async () => {
+    const saved = {
+      version: 2,
+      root: {
+        id: "s1",
+        direction: "column",
+        sizes: [61.5, 38.5],
+        children: [
+          {
+            id: "s2",
+            direction: "row",
+            sizes: [18.25, 81.75],
+            children: [
+              { pane: "sidebar" },
+              {
+                id: "s3",
+                direction: "row",
+                sizes: [63.4, 36.6],
+                children: [
+                  { pane: "editor" },
+                  { id: "s4", direction: "column", sizes: [71.2, 28.8], children: [{ pane: "pdf" }, { pane: "assistant" }] },
+                ],
+              },
+            ],
+          },
+          { pane: "terminal" },
+        ],
+      },
+    };
+    localStorage.setItem(PANE_LAYOUT_KEY, JSON.stringify(saved));
+    vi.resetModules();
+    const fresh = await import("./pane-layout");
+    const layout = fresh.usePaneLayoutStore.getState().layout;
+    expect(fresh.layoutKey(layout)).toBe(DEFAULT_KEY);
+    expect(layout).toEqual(saved.root);
+    expect(splitsOf(layout).map((node) => node.id)).toEqual(["s1", "s2", "s3", "s4"]);
+    expect(localStorage.getItem(PANE_LAYOUT_KEY)).toBe(JSON.stringify(saved));
   });
 
   it("starts from the default when there is nothing to read", async () => {
