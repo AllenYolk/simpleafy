@@ -18,9 +18,13 @@ function splashMark(saved: string | null) {
   run.textContent = script.textContent;
   document.body.append(run);
   return {
-    fill: document.querySelector(".simpleafy-splash-fill path")?.getAttribute("fill"),
-    ink: document.querySelectorAll(".simpleafy-splash-fill path")[1]?.getAttribute("fill"),
-    stops: [...document.querySelectorAll(".simpleafy-splash-fill stop")].map((stop) => [
+    tile: document.querySelector('.simpleafy-splash-fill [data-role="tile"]')?.getAttribute("fill"),
+    inks: [...document.querySelectorAll('.simpleafy-splash-fill [data-role^="ink"]')].map((element) =>
+      element.getAttribute("fill") === "none"
+        ? element.getAttribute("stroke")
+        : element.getAttribute("fill"),
+    ),
+    stops: [...document.querySelectorAll("#simpleafy-splash-mark stop")].map((stop) => [
       stop.getAttribute("offset"),
       stop.getAttribute("stop-color"),
     ]),
@@ -59,22 +63,23 @@ describe("index.html body", () => {
 describe("index.html splash mark", () => {
   it("draws the mark in the colours of every app icon", () => {
     for (const icon of APP_ICONS) {
-      expect(splashMark(icon.id), icon.id).toEqual({
-        fill: "url(#simpleafy-splash-mark)",
-        ink: icon.ink,
-        stops: icon.accent.map((colour, index) => [String(index / (icon.accent.length - 1)), colour]),
-      });
+      const mark = splashMark(icon.id);
+      expect(mark.tile, icon.id).toBe("url(#simpleafy-splash-mark)");
+      expect(mark.inks, icon.id).toEqual(Array(6).fill(icon.ink));
+      expect(mark.stops, icon.id).toEqual(
+        icon.accent.map((colour, index) => [String(index / (icon.accent.length - 1)), colour]),
+      );
     }
   });
 
   it("keeps the classic mark when no icon is saved or the saved one is unknown", () => {
     for (const saved of [null, "Classic", "constructor", ""]) {
       expect(splashMark(saved), String(saved)).toEqual({
-        fill: "url(#simpleafy-splash-mark)",
-        ink: "#01325D",
+        tile: "url(#simpleafy-splash-mark)",
+        inks: Array(6).fill("#14292B"),
         stops: [
-          ["0", "#63AAEA"],
-          ["1", "#94CBC5"],
+          ["0", "#EDF3F0"],
+          ["1", "#DCE9E3"],
         ],
       });
     }
@@ -85,11 +90,11 @@ describe("index.html splash mark", () => {
       throw new Error("storage blocked");
     });
     expect(splashMark(null)).toEqual({
-      fill: "url(#simpleafy-splash-mark)",
-      ink: "#01325D",
+      tile: "url(#simpleafy-splash-mark)",
+      inks: Array(6).fill("#14292B"),
       stops: [
-        ["0", "#63AAEA"],
-        ["1", "#94CBC5"],
+        ["0", "#EDF3F0"],
+        ["1", "#DCE9E3"],
       ],
     });
   });

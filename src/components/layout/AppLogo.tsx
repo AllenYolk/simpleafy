@@ -2,13 +2,31 @@ import { useId } from "react";
 import { cn } from "@/lib/utils";
 import { appIconAccent, appIconInk, useSettingsStore } from "@/store/settings";
 
-/** The braces of the app mark, traced from the bundled icon. */
-const BRACES =
-  "M6.98 1.00 L6.27 1.09 L5.74 1.25 L4.81 1.75 L4.09 2.46 L3.69 3.21 L3.59 3.27 L3.38 4.01 L3.25 4.82 L3.25 5.72 L3.50 8.08 L3.44 9.14 L3.22 9.89 L2.91 10.42 L2.44 10.88 L1.98 11.13 L1.98 11.19 L2.17 11.16 L2.57 10.88 L2.91 10.57 L3.16 10.14 L3.22 10.07 L3.28 10.14 L2.88 10.73 L2.32 11.16 L1.42 11.56 L1.30 11.75 L1.23 11.75 L1.26 11.60 L1.42 11.44 L1.33 11.38 L1.11 11.63 L1.08 11.91 L1.51 12.50 L1.64 12.50 L1.70 12.59 L2.26 12.84 L2.97 13.43 L3.07 13.71 L3.19 13.80 L3.28 14.02 L3.47 14.98 L3.47 15.95 L3.25 17.78 L3.25 18.96 L3.44 19.99 L3.87 20.92 L3.97 21.32 L4.09 21.38 L4.37 21.82 L4.68 22.10 L5.40 22.56 L5.93 22.72 L6.02 22.81 L6.58 22.94 L7.35 22.97 L7.79 22.91 L8.13 22.60 L8.13 22.41 L8.04 22.35 L8.07 21.94 L8.01 21.82 L7.70 21.60 L6.92 21.57 L6.58 21.48 L6.17 21.26 L5.83 20.95 L5.61 20.64 L5.33 19.92 L5.27 19.18 L5.33 19.12 L5.37 18.18 L5.52 17.66 L5.55 15.88 L5.49 15.82 L5.43 14.92 L5.21 14.08 L4.87 13.40 L4.43 12.84 L3.97 12.44 L3.25 12.03 L3.31 11.94 L3.81 11.75 L3.97 11.60 L4.25 11.47 L4.56 11.19 L4.87 10.85 L5.40 9.86 L5.55 9.02 L5.52 8.77 L5.58 8.74 L5.49 8.49 L5.58 8.30 L5.52 8.24 L5.46 6.56 L5.40 6.53 L5.27 5.35 L5.46 4.05 L5.55 3.92 L5.58 3.67 L5.96 3.08 L6.45 2.62 L6.98 2.43 L7.70 2.34 L8.07 2.12 L8.07 2.03 L7.94 1.93 L8.10 1.71 L8.10 1.40 L8.01 1.22 L7.63 1.00 Z M16.46 1.00 L16.09 1.12 L15.90 1.44 L15.93 1.75 L16.15 1.96 L16.12 2.18 L16.58 2.34 L16.71 2.31 L17.30 2.43 L17.83 2.68 L17.92 2.86 L18.20 3.05 L18.45 3.49 L18.60 3.61 L18.76 4.54 L18.76 5.23 L18.54 7.06 L18.51 8.12 L18.63 9.20 L18.98 10.01 L18.94 10.20 L19.04 10.26 L19.04 10.51 L19.69 11.35 L19.81 11.38 L19.97 11.56 L20.13 11.60 L20.25 11.75 L20.78 11.94 L20.75 12.03 L20.28 12.25 L19.78 12.62 L19.35 13.09 L18.94 13.74 L18.67 14.55 L18.54 15.36 L18.54 16.16 L18.73 17.69 L18.79 18.93 L18.60 20.14 L18.45 20.55 L18.17 20.89 L18.17 20.98 L18.63 20.36 L18.76 20.05 L18.82 20.11 L18.73 20.39 L18.39 21.01 L17.83 21.54 L17.33 21.73 L16.40 21.79 L16.15 22.07 L16.06 22.01 L16.06 21.82 L15.99 21.82 L15.93 21.97 L15.93 22.47 L16.18 22.84 L17.11 23.00 L17.98 22.84 L18.91 22.47 L19.57 21.91 L19.66 21.91 L20.25 21.23 L20.69 20.30 L20.84 19.36 L20.78 17.87 L20.62 16.60 L20.65 16.32 L20.59 16.29 L20.62 15.54 L20.69 15.51 L20.69 15.05 L20.84 14.30 L21.21 13.43 L21.59 13.03 L21.93 12.78 L22.49 12.59 L22.83 12.37 L22.92 12.25 L22.86 12.16 L22.92 11.63 L22.70 11.38 L22.08 11.16 L21.43 10.76 L20.96 10.20 L20.69 9.58 L20.53 8.86 L20.53 7.62 L20.75 5.88 L20.75 4.73 L20.56 3.73 L20.19 2.83 L19.81 2.31 L19.47 1.96 L18.48 1.34 L17.45 1.03 Z";
-
-/** The S of the app mark, traced from the bundled icon. */
-const GLYPH =
-  "M11.95 5.41 L11.15 5.54 L10.46 5.75 L9.84 6.06 L9.37 6.41 L8.97 6.84 L8.66 7.31 L8.44 7.81 L8.32 8.33 L8.32 9.33 L8.47 9.89 L8.75 10.45 L9.13 10.94 L10.12 11.78 L11.36 12.53 L12.42 13.06 L13.23 13.58 L13.97 14.30 L14.28 14.80 L14.44 15.23 L14.50 15.60 L14.44 16.47 L14.07 17.28 L13.60 17.75 L13.01 18.09 L12.39 18.28 L11.89 18.34 L11.24 18.31 L10.62 18.18 L10.12 17.97 L9.62 17.53 L9.59 17.34 L10.00 17.06 L10.24 16.60 L10.18 15.98 L9.81 15.48 L9.37 15.29 L8.88 15.29 L8.54 15.42 L8.22 15.67 L7.98 16.16 L7.98 16.69 L8.22 17.31 L8.47 17.62 L8.94 18.03 L9.72 18.46 L10.37 18.68 L11.33 18.84 L12.08 18.84 L13.23 18.65 L14.07 18.34 L14.72 17.97 L15.34 17.41 L15.71 16.88 L15.99 16.26 L16.15 15.32 L16.12 14.64 L15.96 14.02 L15.71 13.52 L15.25 12.90 L14.72 12.40 L14.00 11.91 L11.89 10.79 L10.93 10.20 L10.46 9.76 L10.03 9.11 L9.87 8.64 L9.84 7.96 L10.12 7.09 L10.77 6.38 L11.43 6.03 L12.05 5.88 L12.85 5.88 L13.48 6.03 L13.85 6.22 L14.35 6.66 L13.97 6.97 L13.72 7.46 L13.76 8.02 L13.91 8.30 L14.25 8.61 L14.59 8.74 L15.12 8.74 L15.50 8.55 L15.78 8.27 L15.96 7.74 L15.90 7.28 L15.65 6.78 L15.03 6.16 L14.38 5.79 L13.41 5.47 L13.04 5.41 Z";
+/**
+ * The app mark: the tile of the bundled icon with the glasses, the leaf and the
+ * page on it, in the coordinates of the 1024 px master. The viewBox is the tile,
+ * so the mark fills its box. Only the tile's gradient and the ink follow the
+ * chosen app icon; the leaf, the title bar and the page are the icon's own.
+ */
+const TILE = { x: 100, y: 100, size: 824, radius: 185.4 };
+const PAGE = { x: 262, y: 372, width: 500, height: 620, radius: 18 };
+const LENS = { y: 234, width: 228, height: 196, radius: 52, stroke: 44, left: 220, right: 576 };
+const TILT = -4;
+const BRIDGE = "M448 286 Q512 248 576 286";
+const BRIDGE_CLIP = { x: 448, y: 154, width: 128, height: 356 };
+const LEAF = "M0 0 C-49.6 -24 -41.6 -78.4 0 -104 C41.6 -78.4 49.6 -24 0 0 Z";
+const LEAF_AT = { x: 781.6, y: 230.9, tilt: 20 };
+const LEAF_CLIP =
+  "M0 0 H1024 V1024 H0 Z M628 234 H752 A52 52 0 0 1 804 286 V378 A52 52 0 0 1 752 430 H628 A52 52 0 0 1 576 378 V286 A52 52 0 0 1 628 234 Z";
+const BAR = { x: 308, y: 500, width: 212.2, height: 38 };
+const LINES = [
+  { y: 596, width: 408 },
+  { y: 702, width: 408 },
+  { y: 808, width: 236.6 },
+];
+const LINE_HEIGHT = 34;
+const LEAF_GREEN = "#43A047";
+const TITLE_RED = "#E4503A";
 
 export function AppLogo({
   className,
@@ -16,26 +34,146 @@ export function AppLogo({
 }: Readonly<{ className?: string; monochrome?: boolean }>) {
   const accent = useSettingsStore((state) => appIconAccent(state.appIcon));
   const ink = useSettingsStore((state) => appIconInk(state.appIcon));
-  const gradient = `mark-${useId()}`;
-  const blended = !monochrome && accent.length > 1;
+  const uid = `mark-${useId()}`;
+  const gradient = `${uid}-tile`;
+  const sheet = `${uid}-sheet`;
+  const shadow = `${uid}-shadow`;
+  const clip = `${uid}-clip`;
+  const leafClip = `${uid}-leaf`;
+  const bridgeClip = `${uid}-bridge`;
+  const tone = (colour: string, opacity?: number) =>
+    monochrome ? { fill: "currentColor", fillOpacity: opacity } : { fill: colour };
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
+      viewBox="100 100 824 824"
       className={cn("block", className)}
       aria-hidden="true"
     >
-      <path d={BRACES} fill={monochrome ? "currentColor" : blended ? `url(#${gradient})` : accent[0]} />
-      <path d={GLYPH} fill={monochrome ? "currentColor" : ink} />
-      {blended ? (
-        <defs>
-          <linearGradient gradientUnits="userSpaceOnUse" id={gradient} x1="12" y1="1" x2="12" y2="23">
+      <defs>
+        {monochrome ? null : (
+          <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
             {accent.map((colour, index) => (
               <stop key={colour} offset={index / (accent.length - 1)} stopColor={colour} />
             ))}
           </linearGradient>
-        </defs>
-      ) : null}
+        )}
+        {monochrome ? null : (
+          <linearGradient id={sheet} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#FFFFFF" />
+            <stop offset="1" stopColor="#F7F5F0" />
+          </linearGradient>
+        )}
+        {monochrome ? null : (
+          <filter id={shadow} x="-30%" y="-30%" width="160%" height="170%" colorInterpolationFilters="sRGB">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="12" />
+            <feOffset dy="14" />
+            <feComponentTransfer>
+              <feFuncA type="linear" slope="0.22" />
+            </feComponentTransfer>
+            <feMerge>
+              <feMergeNode />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        )}
+        <clipPath id={clip}>
+          <rect x={TILE.x} y={TILE.y} width={TILE.size} height={TILE.size} rx={TILE.radius} />
+        </clipPath>
+        <clipPath id={leafClip}>
+          <path clipRule="evenodd" transform={`rotate(${TILT} 512 332)`} d={LEAF_CLIP} />
+        </clipPath>
+        <clipPath id={bridgeClip}>
+          <rect x={BRIDGE_CLIP.x} y={BRIDGE_CLIP.y} width={BRIDGE_CLIP.width} height={BRIDGE_CLIP.height} />
+        </clipPath>
+      </defs>
+      <rect
+        data-role="tile"
+        x={TILE.x}
+        y={TILE.y}
+        width={TILE.size}
+        height={TILE.size}
+        rx={TILE.radius}
+        {...tone(monochrome ? "currentColor" : `url(#${gradient})`, 0.14)}
+      />
+      <g clipPath={`url(#${clip})`}>
+        <rect
+          data-role="page"
+          x={PAGE.x}
+          y={PAGE.y}
+          width={PAGE.width}
+          height={PAGE.height}
+          rx={PAGE.radius}
+          filter={monochrome ? undefined : `url(#${shadow})`}
+          {...tone(monochrome ? "currentColor" : `url(#${sheet})`, 0.26)}
+        />
+        <rect
+          data-role="bar"
+          x={BAR.x}
+          y={BAR.y}
+          width={BAR.width}
+          height={BAR.height}
+          rx={BAR.height / 2}
+          {...tone(TITLE_RED, 0.55)}
+        />
+        {LINES.map((line) => (
+          <rect
+            key={line.y}
+            data-role="ink-fill"
+            x={PAGE.x + 46}
+            y={line.y}
+            width={line.width}
+            height={LINE_HEIGHT}
+            rx={LINE_HEIGHT / 2}
+            {...tone(ink, monochrome ? 0.55 : 0.82)}
+          />
+        ))}
+        <g clipPath={`url(#${leafClip})`}>
+          <path
+            data-role="leaf"
+            transform={`translate(${LEAF_AT.x} ${LEAF_AT.y}) rotate(${LEAF_AT.tilt})`}
+            d={LEAF}
+            {...tone(LEAF_GREEN)}
+          />
+        </g>
+        <g transform={`rotate(${TILT} 512 332)`}>
+          {[LENS.left, LENS.right].map((x) => (
+            <rect
+              key={x}
+              data-role="lens"
+              x={x}
+              y={LENS.y}
+              width={LENS.width}
+              height={LENS.height}
+              rx={LENS.radius}
+              {...tone("#FFFFFF", monochrome ? 0.1 : 0.25)}
+            />
+          ))}
+          <path
+            data-role="ink-stroke"
+            clipPath={`url(#${bridgeClip})`}
+            d={BRIDGE}
+            fill="none"
+            stroke={monochrome ? "currentColor" : ink}
+            strokeWidth={LENS.stroke}
+            strokeLinecap="round"
+          />
+          {[LENS.left, LENS.right].map((x) => (
+            <rect
+              key={x}
+              data-role="ink-stroke"
+              x={x}
+              y={LENS.y}
+              width={LENS.width}
+              height={LENS.height}
+              rx={LENS.radius}
+              fill="none"
+              stroke={monochrome ? "currentColor" : ink}
+              strokeWidth={LENS.stroke}
+            />
+          ))}
+        </g>
+      </g>
     </svg>
   );
 }

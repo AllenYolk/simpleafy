@@ -557,19 +557,21 @@ mod tests {
 
     #[test]
     fn the_blue_icon_has_a_blue_tile_and_every_other_icon_a_light_one() {
+        // (40, 40) is bare tile: above the left lens and left of the page.
         let blue = decode_png(AppIconVariant::Blue.png()).unwrap();
-        let [red, green, blue_channel, _] = pixel(&blue, 256, 480);
+        let [red, green, blue_channel, _] = pixel(&blue, 40, 40);
         assert!(
-            red.abs_diff(47) <= 2 && green.abs_diff(111) <= 2 && blue_channel.abs_diff(219) <= 2
+            red < 120 && green < 180 && blue_channel > 200,
+            "blue tile is {red},{green},{blue_channel}"
         );
         for variant in AppIconVariant::ALL
             .iter()
             .filter(|variant| **variant != AppIconVariant::Blue)
         {
             let image = decode_png(variant.png()).unwrap();
-            let [red, green, blue_channel, _] = pixel(&image, 256, 480);
+            let [red, green, blue_channel, _] = pixel(&image, 40, 40);
             assert!(
-                red >= 225 && green >= 225 && blue_channel >= 225,
+                red >= 200 && green >= 200 && blue_channel >= 200,
                 "{variant:?} tile is {red},{green},{blue_channel}"
             );
         }

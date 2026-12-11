@@ -57,8 +57,7 @@ body {
   height: 100%;
 }
 
-.simpleafy-splash-track path {
-  fill: currentColor;
+.simpleafy-splash-track {
   opacity: 0.18;
 }
 
