@@ -1666,7 +1666,18 @@ function TreeRow({
   );
 
   return (
-    <div data-row-window-item className="h-8">
+    <div data-row-window-item className="relative h-8">
+      {depth > 0
+        ? Array.from({ length: depth }, (_, level) => level * 14 + 13).map((left) => (
+            <span
+              key={`indent-${left}`}
+              aria-hidden
+              data-tree-indent-guide
+              style={{ left: `${left}px` }}
+              className="pointer-events-none absolute inset-y-0 border-l border-[var(--surface-card-border)]"
+            />
+          ))
+        : null}
       {isRenaming ? (
         <RenameEntryInput
           value={ctx.renameValue}

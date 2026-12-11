@@ -989,6 +989,7 @@ export function SourceControl() {
             setSectionOpen((value) => ({ ...value, staged: open }))
           }
           actions={sectionActions("staged")}
+          indentGuide
         >
           {staged.length ? (
             <ChangeRows
@@ -1022,6 +1023,7 @@ export function SourceControl() {
             setSectionOpen((value) => ({ ...value, changes: open }))
           }
           actions={sectionActions("changes")}
+          indentGuide
         >
           {changes.length ? (
             <ChangeRows
@@ -1053,27 +1055,28 @@ export function SourceControl() {
           onOpenChange={(open) =>
             setSectionOpen((value) => ({ ...value, graph: open }))
           }
+          indentGuide
         >
           {snapshot?.commits.length ? (
             <ol className="relative py-1">
               {snapshot.commits.length > 1 ? (
                 <span
                   aria-hidden
-                  className="absolute bottom-5 left-[18px] top-5 w-px bg-primary/40"
+                  className="absolute bottom-5 left-[12px] top-5 w-px bg-primary/40"
                 />
               ) : null}
               {snapshot.commits.map((commit) => (
                 <li
                   key={commit.oid}
-                  className="group relative flex gap-2 px-3 py-1.5 pl-9 hover:bg-accent/60"
+                  className="group relative flex gap-2 rounded-[6px] py-1.5 pl-7 pr-2 hover:bg-[var(--nav-track)]"
                 >
                   <span
                     aria-hidden
-                    className="absolute left-[14px] top-3 size-2.5 rounded-full border-2 border-[var(--workspace-shell)] bg-primary"
+                    className="absolute left-[8px] top-3 size-2.5 rounded-full border-2 border-[var(--workspace-shell)] bg-primary"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1">
-                      <span className="truncate text-xs font-medium">
+                      <span className="truncate text-[12.5px] font-medium text-foreground">
                         {commit.message.split("\n", 1)[0]}
                       </span>
                       {commit.refs?.map((ref) => (
@@ -1403,7 +1406,7 @@ const ChangeRow = memo(function ChangeRow({
     <div
       data-row-window-item
       data-hot-row={rowKeyOf(change)}
-      className="group flex h-9 w-full items-center gap-1 pl-4 pr-2 hover:bg-accent/60 focus-within:bg-accent/60"
+      className="group flex h-9 w-full items-center gap-1 rounded-[6px] px-2 hover:bg-[var(--nav-track)] focus-within:bg-[var(--nav-track)]"
     >
       <button
         type="button"
@@ -1414,7 +1417,7 @@ const ChangeRow = memo(function ChangeRow({
       >
         <FileIcon name={name} className="size-4 shrink-0" />
         <span className="min-w-0">
-          <span className="block truncate text-xs font-medium">{name}</span>
+          <span className="block truncate text-[12.5px] font-medium text-foreground">{name}</span>
           {directory ? (
             <span className="block truncate text-[0.625rem] text-muted-foreground">
               {directory}

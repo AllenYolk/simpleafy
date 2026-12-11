@@ -377,6 +377,10 @@ describe("FileTree in an opened folder", () => {
     const intro = screen.getByRole("treeitem", { name: /intro\.tex/ });
     expect(intro.querySelector("svg.lucide-star")).not.toBeInTheDocument();
     expect(intro.querySelector("svg.lucide-folder")).not.toBeInTheDocument();
+    expect(main.parentElement?.querySelectorAll("[data-tree-indent-guide]")).toHaveLength(0);
+    const introGuides = intro.parentElement?.querySelectorAll("[data-tree-indent-guide]") ?? [];
+    expect(introGuides).toHaveLength(1);
+    expect(introGuides[0]).toHaveClass("border-l");
   });
 
   it("marks a linked bibliography as read-only and offers only Open", () => {

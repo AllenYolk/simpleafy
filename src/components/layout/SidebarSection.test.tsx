@@ -27,6 +27,16 @@ describe("SidebarSection", () => {
     fireEvent.mouseEnter(label);
     expect(await screen.findByRole("tooltip")).toHaveTextContent(REFS_PATH);
   });
+  it("renders a vertical indent guide aligned under the collapse chevron when indentGuide is enabled (#247)", () => {
+    render(
+      <SidebarSection id="changes" title={TITLE} open onOpenChange={vi.fn()} indentGuide>
+        <div />
+      </SidebarSection>,
+    );
+    const content = document.getElementById("changes-content");
+    expect(content).toHaveAttribute("data-indent-guide", "true");
+    expect(content).toHaveClass("ml-[11.5px]", "border-l", "pl-2");
+  });
 });
 
 describe("SidebarPanelHeader", () => {
@@ -53,7 +63,7 @@ describe("SidebarPanelHeader", () => {
     expect(configure.parentElement).toBe(title.closest("header"));
   });
 
-  it("uses the same title style as the Explorer sections", () => {
+  it("uses the same compact secondary title style as the Explorer sections", () => {
     render(
       <>
         <SidebarPanelHeader icon={FlaskConical} title={SEARCH} />
@@ -65,7 +75,7 @@ describe("SidebarPanelHeader", () => {
 
     const panelTitle = screen.getByRole("heading", { name: SEARCH }).className;
     const sectionButton = screen.getByRole("button", { name: TITLE });
-    for (const token of ["text-[11.5px]", "font-semibold", "tracking-[0.01em]"]) {
+    for (const token of ["text-[11px]", "font-semibold", "tracking-[0.02em]", "text-muted-foreground"]) {
       expect(panelTitle).toContain(token);
       expect(sectionButton).toHaveClass(token);
     }

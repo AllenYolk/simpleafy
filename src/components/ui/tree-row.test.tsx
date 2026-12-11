@@ -40,4 +40,22 @@ describe("TreeRow", () => {
     expect(row).toHaveAttribute("data-tooltip", HELP);
     expect(row).not.toHaveAttribute("title");
   });
+
+  it("draws vertical indent guides for nested floating rows (#247)", () => {
+    const { container } = render(
+      <>
+        <TreeRow variant="floating" depth={0} onSelect={vi.fn()} label={INTRO} />
+        <TreeRow variant="floating" depth={2} onSelect={vi.fn()} label={DETAIL} />
+      </>,
+    );
+    const [root, nested] = Array.from(container.children) as HTMLElement[];
+    expect(root.querySelectorAll("[data-tree-indent-guide]")).toHaveLength(0);
+    expect(root).toHaveClass("text-[12.5px]");
+    const guides = nested.querySelectorAll("[data-tree-indent-guide]");
+    expect(guides).toHaveLength(2);
+    expect(nested).toHaveClass("text-[12px]");
+    for (const guide of guides) {
+      expect(guide).toHaveClass("border-l");
+    }
+  });
 });

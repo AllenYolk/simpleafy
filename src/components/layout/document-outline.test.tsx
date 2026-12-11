@@ -215,7 +215,7 @@ describe("DocumentOutline", () => {
       .toBeInTheDocument();
     expect(
       screen.getByText("LaTeX systems vs. alternatives").closest("button"),
-    ).toHaveClass("text-[11.8px]");
+    ).toHaveClass("text-[12px]");
   });
 
   it("expands project macros from the indexed texts instead of every keystroke", () => {
@@ -252,6 +252,10 @@ describe("DocumentOutline", () => {
     const indent = (element: Element | null | undefined) =>
       Number.parseFloat((element as HTMLElement | null)?.style.paddingLeft ?? "0");
     expect(indent(child)).toBeGreaterThan(indent(parent));
+    expect(parent?.querySelectorAll("[data-tree-indent-guide]")).toHaveLength(0);
+    const guides = child?.querySelectorAll("[data-tree-indent-guide]") ?? [];
+    expect(guides).toHaveLength(1);
+    expect(guides[0]).toHaveClass("border-l");
   });
 
   it("navigates through the shared project navigation, not a timed jump", () => {
