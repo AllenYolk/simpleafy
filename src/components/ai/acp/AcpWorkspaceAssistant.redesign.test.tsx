@@ -85,5 +85,13 @@ describe("Agent panel card Direction A redesign (#225)", () => {
     const controls = screen.getByTestId("acp-composer-controls");
     expect(shell).toContainElement(controls);
     expect(controls).toHaveClass("[container-name:ai-composer]", "[container-type:inline-size]");
+
+    // Regression: ComposerHighlight overlay and Textarea must share identical font size, line height, and padding
+    const highlight = screen.getByTestId("ai-composer-highlight");
+    const textarea = screen.getByRole("combobox");
+    for (const cls of ["px-[2px]", "py-[1px]", "text-[12px]", "leading-[1.4]"]) {
+      expect(highlight).toHaveClass(cls);
+      expect(textarea).toHaveClass(cls);
+    }
   });
 });

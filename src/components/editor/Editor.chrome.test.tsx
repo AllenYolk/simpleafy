@@ -137,6 +137,22 @@ describe("Editor chrome layout (#222)", () => {
     view2.unmount();
   });
 
+  it("keeps the + Insert menu available on .bib and plain text source files (#222)", () => {
+    for (const path of ["refs.bib", "notes.txt"]) {
+      useFilesStore.setState({
+        activePath: path,
+        openTabs: [path],
+        tabOrder: { [path]: 1 },
+        files: { [path]: { content: "hello", dirty: false } },
+      });
+      const view = render(<Editor />);
+      expect(screen.getByTestId("editor-card-header")).toHaveClass("h-[40px]");
+      expect(screen.getByTestId("editor-insert-trigger")).toBeInTheDocument();
+      expect(screen.getByTestId("editor-find-button")).toBeInTheDocument();
+      view.unmount();
+    }
+  });
+
   it("hides the single header and tools in Zen mode", () => {
     const doc = ["\\section{Methods}", "Body."].join("\n");
     mountEditor(doc, doc.indexOf("Body"));

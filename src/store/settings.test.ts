@@ -368,12 +368,12 @@ describe("useSettingsStore reset", () => {
     expect(useSettingsStore.getState().editorCursorWidth).toBe(3);
     expect(localStorage.getItem("simpleafy.editor.cursorWidth")).toBe("3");
     settings.setEditorCursorWidth(7);
-    expect(useSettingsStore.getState().editorCursorWidth).toBe(1);
+    expect(useSettingsStore.getState().editorCursorWidth).toBe(1.75);
     settings.setEditorCursorWidth(2);
     expect(sectionDiffersFromDefaults("appearance", useSettingsStore.getState())).toBe(true);
     settings.resetToDefaults();
-    expect(useSettingsStore.getState().editorCursorWidth).toBe(1);
-    expect(localStorage.getItem("simpleafy.editor.cursorWidth")).toBe("1");
+    expect(useSettingsStore.getState().editorCursorWidth).toBe(1.75);
+    expect(localStorage.getItem("simpleafy.editor.cursorWidth")).toBe("1.75");
   });
 
   it("keeps the dragged message box height out of Appearance's changed mark and reset", () => {
@@ -645,7 +645,7 @@ describe("editor appearance migration", () => {
     const migrated = await import("./settings");
     expect(migrated.useSettingsStore.getState()).toMatchObject({
       editorCustomLineHeight: EDITOR_LINE_HEIGHTS.normal,
-      editorCursorWidth: 1,
+      editorCursorWidth: 1.75,
       editorCursorHeight: "text",
     });
   });
