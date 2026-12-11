@@ -6,11 +6,14 @@ import {
   AlertTriangle,
   Check,
   ChevronRight,
+  Columns2,
+  FileText,
   Focus,
   GitFork,
   History,
   PencilLine,
   Save,
+  SquarePen,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -58,24 +61,27 @@ import { E2E_HOOKS } from "@/lib/e2e-flags";
 import { i18n } from "@/i18n";
 import { Spinner } from "@/components/ui/spinner";
 
-const VIEW_OPTIONS: { mode: ViewMode; label: string }[] = [
+const VIEW_OPTIONS: { mode: ViewMode; label: string; icon: typeof Columns2 }[] = [
   {
     mode: "editor",
     get label() {
       return i18n.t(($) => $.shell.toolbar.views.editor);
     },
+    icon: SquarePen,
   },
   {
     mode: "split",
     get label() {
       return i18n.t(($) => $.shell.toolbar.views.split);
     },
+    icon: Columns2,
   },
   {
     mode: "pdf",
     get label() {
       return i18n.t(($) => $.shell.toolbar.views.pdf);
     },
+    icon: FileText,
   },
 ];
 
@@ -243,7 +249,7 @@ function ViewModeSwitch({
       data-testid="view-mode-switch"
       className="inline-flex items-center gap-[2px] rounded-[8px] bg-[var(--nav-track)] p-[2px]"
     >
-      {VIEW_OPTIONS.map(({ mode, label }) => {
+      {VIEW_OPTIONS.map(({ mode, label, icon: Icon }) => {
         const active = viewMode === mode;
         const keys = mode === toggleTarget ? togglePreviewKey : undefined;
         return (
@@ -255,13 +261,13 @@ function ViewModeSwitch({
               aria-pressed={active}
               onClick={() => setViewMode(mode)}
               className={cn(
-                "inline-flex h-6 items-center justify-center whitespace-nowrap rounded-[6px] px-[11px] text-[11.5px] font-medium transition-colors",
+                "inline-flex h-6 w-7 items-center justify-center rounded-[6px] transition-colors",
                 active
                   ? "bg-[var(--nav-item-active)] text-[#18191D] shadow-[var(--nav-item-active-shadow)] dark:text-[#ECEEF2]"
                   : "text-[#5F6572] hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2]",
               )}
             >
-              <span>{label}</span>
+              <Icon className="size-3.5" aria-hidden />
             </button>
           </Tooltip>
         );

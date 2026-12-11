@@ -783,6 +783,12 @@ select:focus-visible {
   box-shadow: inset 0 0 0 1px var(--ring);
 }
 
+[data-chat-composer] textarea:focus,
+[data-chat-composer] textarea:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
 /* Zoomed past 100%, WebKit reports a textarea's placeholder as wider than the
    box, so a textarea that scrolls vertically drew a horizontal scrollbar under
    it. Textareas wrap long words, so hiding horizontal overflow clips nothing. */

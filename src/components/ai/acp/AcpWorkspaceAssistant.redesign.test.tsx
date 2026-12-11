@@ -78,7 +78,12 @@ describe("Agent panel card Direction A redesign (#225)", () => {
       </ThemeProvider>,
     );
     const shell = screen.getByTestId("chat-composer-shell");
-    expect(shell).toHaveClass("rounded-[10px]", "bg-[var(--composer-surface)]");
+    expect(shell).toHaveClass(
+      "rounded-[10px]",
+      "bg-[var(--composer-surface)]",
+      "focus-within:border-[rgba(15,23,42,0.22)]",
+      "dark:focus-within:border-[rgba(255,255,255,0.22)]",
+    );
     const scopeBar = screen.getByTestId("acp-scope-bar");
     expect(shell).toContainElement(scopeBar);
 
@@ -86,12 +91,22 @@ describe("Agent panel card Direction A redesign (#225)", () => {
     expect(shell).toContainElement(controls);
     expect(controls).toHaveClass("[container-name:ai-composer]", "[container-type:inline-size]");
 
-    // Regression: ComposerHighlight overlay and Textarea must share identical font size, line height, and padding
+    // Regression: ComposerHighlight overlay and Textarea must share identical font size, line height, and padding,
+    // while the inner textarea suppresses native outline / focus rings so focus feedback stays on the outer shell (#240).
     const highlight = screen.getByTestId("ai-composer-highlight");
     const textarea = screen.getByRole("combobox");
     for (const cls of ["px-[2px]", "py-[1px]", "text-[12px]", "leading-[1.4]"]) {
       expect(highlight).toHaveClass(cls);
       expect(textarea).toHaveClass(cls);
     }
+    expect(textarea).toHaveClass(
+      "border-0",
+      "outline-none",
+      "ring-0",
+      "shadow-none",
+      "focus-visible:outline-none",
+      "focus-visible:ring-0",
+      "focus-visible:shadow-none",
+    );
   });
 });
