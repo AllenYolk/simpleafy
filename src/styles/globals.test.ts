@@ -114,6 +114,40 @@ describe("app font", () => {
   });
 });
 
+describe("Direction A dual-layer surface tokens", () => {
+  it("defines exact Layer 0 and Layer 1 semantic tokens for light and dark defaults", () => {
+    expect(styles).toContain("--workspace-shell: #ECEEF2;");
+    expect(styles).toContain("--surface-card: #FFFFFF;");
+    expect(styles).toContain("--surface-card-border: rgba(15, 23, 42, 0.085);");
+    expect(styles).toContain("--nav-track: rgba(15, 23, 42, 0.055);");
+    expect(styles).toContain("--nav-rail-active: #FFFFFF;");
+    expect(styles).toContain("--nav-item-active: #FFFFFF;");
+    expect(styles).toContain("--pdf-well: #F2F4F7;");
+    expect(styles).toContain("--pdf-page-border: rgba(15, 23, 42, 0.07);");
+    expect(styles).toContain("--composer-surface: #F6F7FA;");
+    expect(styles).toContain("--signal: #355E85;");
+
+    expect(styles).toContain("--workspace-shell: #0D0E12;");
+    expect(styles).toContain("--surface-card: #15171C;");
+    expect(styles).toContain("--surface-card-border: rgba(255, 255, 255, 0.085);");
+    expect(styles).toContain("--nav-track: rgba(255, 255, 255, 0.055);");
+    expect(styles).toContain("--nav-rail-active: #1D2028;");
+    expect(styles).toContain("--nav-item-active: #1C1F26;");
+    expect(styles).toContain("--pdf-well: #101216;");
+    expect(styles).toContain("--pdf-dark-page: #1D1F25;");
+    expect(styles).toContain("--pdf-dark-text: #ECEEF2;");
+    expect(styles).toContain("--pdf-page-border: rgba(255, 255, 255, 0.09);");
+    expect(styles).toContain("--composer-surface: #1B1E25;");
+    expect(styles).toContain("--signal: #8DB4DC;");
+  });
+
+  it("drops floating card chrome in Zen mode and fullscreen", () => {
+    expect(styles).toContain(".workspace-card {");
+    expect(styles).toContain('[data-zen="true"] .workspace-card');
+    expect(styles).toContain(".workspace-card:fullscreen");
+  });
+});
+
 describe("Zen mode editor width", () => {
   it("never narrows the editor to a centered column", () => {
     expect(styles).not.toMatch(/\[data-zen[^\]]*\][^{]*\.cm-(scroller|content)[^{]*\{[^}]*(padding-inline|max-width)/u);

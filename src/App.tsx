@@ -865,7 +865,7 @@ function AppContent() {
       <div
         data-sidebar-open={showTree ? "true" : "false"}
         data-zen={zen ? "true" : undefined}
-        className="flex h-full flex-col"
+        className="flex h-full flex-col bg-[var(--workspace-shell)]"
       >
         <div className="contents" inert={coversProject(homePage) || undefined}>
           <div hidden={zen} className={zen ? undefined : "contents"}>
@@ -890,7 +890,12 @@ function AppContent() {
         <Contained resetKey={projectId}>
           <ShellCommandsBanner />
         </Contained>
-        <div className="relative z-0 flex min-h-0 flex-1 overflow-hidden">
+        <div
+          data-testid="workspace-shell-body"
+          className={`workspace-shell-body relative z-0 flex min-h-0 flex-1 overflow-hidden bg-[var(--workspace-shell)] ${
+            zen ? "p-0" : showTree ? "pt-0 pr-2 pb-2 pl-1.5" : "pt-0 px-2 pb-2"
+          }`}
+        >
           <PaneReorderProvider rootRef={paneRootElement} visiblePanes={visiblePanes}>
           <ErrorBoundary resetKey={projectId} fallback={<PanelLayoutError />}>
             <ErrorBoundary resetKey={`${projectId}:${paneEpoch}`} onError={recoverPaneLayout} fallback={<PanelLayoutRecovery />}>

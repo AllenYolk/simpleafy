@@ -8,8 +8,20 @@
 :root,
 .light {
   --radius: 0.625rem;
-  --pdf-dark-page: oklch(0.205 0 0);
-  --pdf-dark-text: oklch(0.922 0 0);
+  --workspace-shell: #ECEEF2;
+  --surface-card: #FFFFFF;
+  --surface-card-border: rgba(15, 23, 42, 0.085);
+  --surface-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.035);
+  --nav-track: rgba(15, 23, 42, 0.055);
+  --nav-rail-active: #FFFFFF;
+  --nav-item-active: #FFFFFF;
+  --nav-item-active-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 0 0 0.5px rgba(15, 23, 42, 0.05);
+  --pdf-well: #F2F4F7;
+  --pdf-dark-page: #1D1F25;
+  --pdf-dark-text: #ECEEF2;
+  --pdf-page-border: rgba(15, 23, 42, 0.07);
+  --composer-surface: #F6F7FA;
+  --channel-pill: rgba(15, 23, 42, 0.13);
   --neutral-900: #171717;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -18,7 +30,7 @@
   --popover: oklch(0.985 0 0);
   --popover-foreground: oklch(0.145 0 0);
   --primary: oklch(0.205 0 0);
-  --signal: #365f86;
+  --signal: #355E85;
   --scope-boundary-muted: color-mix(in srgb, var(--foreground) 22%, transparent);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.95 0 0);
@@ -78,6 +90,18 @@
 }
 
 .dark {
+  --workspace-shell: #0D0E12;
+  --surface-card: #15171C;
+  --surface-card-border: rgba(255, 255, 255, 0.085);
+  --surface-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 8px 24px rgba(0, 0, 0, 0.30);
+  --nav-track: rgba(255, 255, 255, 0.055);
+  --nav-rail-active: #1D2028;
+  --nav-item-active: #1C1F26;
+  --nav-item-active-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 0.5px 0 rgba(255, 255, 255, 0.06);
+  --pdf-well: #101216;
+  --pdf-page-border: rgba(255, 255, 255, 0.09);
+  --composer-surface: #1B1E25;
+  --channel-pill: rgba(255, 255, 255, 0.14);
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -85,7 +109,7 @@
   --popover: #121212;
   --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.922 0 0);
-  --signal: #98b5d4;
+  --signal: #8DB4DC;
   --scope-boundary-muted: color-mix(in srgb, var(--foreground) 28%, transparent);
   --primary-foreground: oklch(0.205 0 0);
   --secondary: oklch(0.269 0 0);
@@ -115,8 +139,8 @@
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --home-background: oklch(0.155 0.004 266);
-  --pdf-dark-page: var(--card);
-  --pdf-dark-text: var(--card-foreground);
+  --pdf-dark-page: #1D1F25;
+  --pdf-dark-text: #ECEEF2;
 
   --cm-comment: #8b949e;
   --cm-keyword: #ff7b72;
@@ -467,8 +491,15 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-workspace-shell: var(--workspace-shell);
+  --color-surface-card: var(--surface-card);
+  --color-nav-track: var(--nav-track);
+  --color-nav-rail-active: var(--nav-rail-active);
+  --color-nav-item-active: var(--nav-item-active);
+  --color-pdf-well: var(--pdf-well);
   --color-pdf-dark-page: var(--pdf-dark-page);
   --color-pdf-dark-text: var(--pdf-dark-text);
+  --color-composer-surface: var(--composer-surface);
 
   --radius-sm: 0.375rem;
   --radius-md: calc(var(--radius) - 2px);
@@ -810,6 +841,39 @@ svg.animate-spin {
 .resize-handle-row,
 .resize-handle-row * {
   cursor: row-resize !important;
+}
+
+.workspace-card {
+  border-radius: 11px;
+  border: 0.5px solid var(--surface-card-border);
+  background: var(--surface-card);
+  box-shadow: var(--surface-card-shadow);
+  overflow: hidden;
+}
+
+[data-zen="true"] .workspace-card,
+.workspace-card:fullscreen,
+.workspace-card:has(:fullscreen) {
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.workspace-shell-body:has(:fullscreen) {
+  padding: 0;
+}
+
+[data-pane-bar] [data-pane-drag-grip] {
+  opacity: 0.28;
+  transition: opacity 150ms ease;
+}
+
+[data-pane-bar]:hover [data-pane-drag-grip],
+[data-pane-bar]:focus-within [data-pane-drag-grip],
+[data-pane-bar][data-pane-dragging="true"] [data-pane-drag-grip],
+[data-pane-drag-grip]:hover,
+[data-pane-drag-grip]:focus-visible {
+  opacity: 1;
 }
 
 .diagram-resize-control.left:not(.top):not(.bottom),

@@ -100,6 +100,27 @@ describe("theme customization schema", () => {
       .toThrow("larger than 128 KiB");
   });
 
+  it("supports importing, exporting, and applying Direction A surface tokens with user override priority", () => {
+    const imported = parseThemeCustomizationImport(
+      JSON.stringify({
+        cssVars: {
+          light: { "workspace-shell": "#e5e7eb", "surface-card": "#fcfcfd", signal: "#1e40af" },
+          dark: { card: "#20232a", "surface-card": "#181a20", "pdf-well": "#0e1015" },
+        },
+      }),
+    );
+    expect(imported.skippedTokens).toEqual([]);
+    applyThemeCustomization("dark", imported.customization);
+    expect(document.documentElement.style.getPropertyValue("--surface-card")).toBe("#181a20");
+    expect(document.documentElement.style.getPropertyValue("--pdf-well")).toBe("#0e1015");
+    expect(document.documentElement.style.getPropertyValue("--card")).toBe("#20232a");
+
+    applyThemeCustomization("light", imported.customization);
+    expect(document.documentElement.style.getPropertyValue("--workspace-shell")).toBe("#e5e7eb");
+    expect(document.documentElement.style.getPropertyValue("--surface-card")).toBe("#fcfcfd");
+    expect(document.documentElement.style.getPropertyValue("--signal")).toBe("#1e40af");
+  });
+
   it("carries a theme's dark PDF page colors per mode", () => {
     const imported = parseThemeCustomizationImport(
       JSON.stringify({
