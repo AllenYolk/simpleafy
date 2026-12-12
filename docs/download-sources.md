@@ -28,8 +28,8 @@ overrides it when set.
 
 ## TeX package repository
 
-When you add a package in Settings > Engines > LaTeX, or a compile installs a
-missing one, tlmgr downloads it from a TeX Live repository.
+When you add a package in Settings → Engines → TeX environment → Manage packages,
+or a compile installs a missing one, tlmgr downloads it from a TeX Live repository.
 
 - Nearest CTAN mirror, the default, uses
   `https://mirror.ctan.org/systems/texlive/tlnet`. That address sends each

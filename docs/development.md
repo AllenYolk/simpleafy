@@ -632,5 +632,5 @@ archive, and the error tells people to update.
    ```
 
 After the update, a managed TinyTeX from an older tag shows an Update button in
-Settings > Engines > LaTeX.
+Settings → Engines → TeX environment → Manage distributions.
 

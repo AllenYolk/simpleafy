@@ -77,7 +77,7 @@ compiler is substituted. Your explicit latexmk / TeX distribution selection is u
 - The app and the CLI never build the same project at once. The second one
   waits for the first, up to the timeout.
 - latexmk projects use the TeX distribution you picked under Settings ›
-  Engines › LaTeX › Manage TeX distributions.
+  Engines › TeX environment › Manage distributions.
 - A failed build keeps the last good PDF.
 - `-o <file or folder>` copies the PDF somewhere else after a good build.
 - Unlike the app, `simpleafy compile` always blocks LaTeX shell commands,

@@ -11,6 +11,24 @@ There are two engines, and both of them are LaTeX:
 you install yourself. A project picks one in the compile menu, and the choice
 is stored in `project.json`.
 
+## Settings → Engines
+
+Choose the default for **new projects** here. Use the **Compile** menu to
+change the current project. If latexmk becomes unavailable, its saved selection
+stays visible. Setting up TeX leaves the default unchanged.
+
+- **TeX environment** shows the active distribution and checks LuaLaTeX for
+  accessible export. Open **Manage distributions** to change the selection
+  or maintain TinyTeX. You can leave the page during installation and return
+  from the latexmk row to check progress or retry a failed download.
+- **TeX environment → Manage packages** searches the active distribution's
+  packages. Tectonic manages its own bundle.
+- **LaTeX tools → latexdiff** controls how Diff PDF marks text and equations.
+  The project's engine compiles the resulting source.
+
+Resetting Engines restores the new-project default and latexdiff preferences.
+It leaves project settings, the selected distribution and installed packages intact.
+
 ## LaTeX
 
 - Default engine: bundled Tectonic sidecar.
@@ -125,7 +143,7 @@ MiKTeX, or TinyTeX) via `latexmk` while preserving Simpleafy's artifact layout.
   remain in the TinyTeX tier. The same ordered list feeds tool lookup, Settings,
   and the compile child's `PATH`. The app also reads the login shell's `PATH`
   and, on Windows, the `Path` values in the registry.
-- Settings > Engines > LaTeX marks the distribution `latexmk` runs from as
+- **TeX environment → Manage distributions** marks the distribution `latexmk` runs from as
   **In use**. **Use for compiles** saves another distribution's folder as
   `tex_distribution` in `config.json`, which `simpleafy` also reads, and that
   folder goes first while it still holds TeX tools. **Automatic** clears the
@@ -261,8 +279,8 @@ MiKTeX, or TinyTeX) via `latexmk` while preserving Simpleafy's artifact layout.
 - latexmk runs the *real* main document with `-jobname=_simpleafy_entry`, so all
   artifact paths (PDF, log, SyncTeX) match the Tectonic layout and the preview,
   log pane, and SyncTeX work unchanged.
-- TinyTeX can be installed on demand (Settings → Engines → Manage TeX
-  distributions, or the engine-picker modal). The installer checks free disk
+- TinyTeX can be installed on demand (Settings → Engines → TeX environment
+  or the engine-picker modal). The installer checks free disk
   space first, reports phased progress (download / unpack / packages), resumes
   interrupted downloads across launches, and intercepts app quit while
   running. A download can be cancelled. It tries the pinned GitHub asset, then
