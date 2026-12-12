@@ -78,6 +78,14 @@ or a Flatpak work as well as the others. On macOS you can also copy the
 sign-in from a browser where you're already signed in; that isn't available
 on Windows or Linux.
 
+## MiniMax (China)
+
+Open **Settings > Writing AI > Providers and keys > MiniMax (China)** and
+save a China region API key. Simpleafy uses the MiniMax Messages endpoint
+for selection rewrites and inline completions. M3 is the default. M3.1 Flash
+and M4 use low thinking effort, with up to 2,048 tokens per inline completion
+including thinking.
+
 ## Provider adapter model
 
 AI providers implement the common provider interface in

@@ -44,6 +44,7 @@ vi.mock("@lobehub/icons", () => {
     Groq: stub(),
     OpenRouter: stub(),
     DeepSeek: stub(),
+    Minimax: stub(),
     Mistral: stub(),
     Grok: stub(),
     Ollama: stub(),

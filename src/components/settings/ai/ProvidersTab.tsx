@@ -338,6 +338,7 @@ const BUILT_IN_PROVIDER_IDS = [
   "deepseek",
   "google",
   "groq",
+  "minimax-cn",
   "mistral",
   "ollama",
   "openai",

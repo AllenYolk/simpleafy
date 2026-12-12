@@ -2,6 +2,7 @@ import {
   effectiveProviderKeys,
   hasConfiguredProvider,
   isProviderConfigured,
+  pickActiveProvider,
 } from "@simpleafy/ai-core";
 import { requestedGhostCompletion, type GhostRequest } from "@simpleafy/editor";
 import { i18n } from "@/i18n";
@@ -64,6 +65,13 @@ export async function requestAiCompletion({ before, after, signal, onText }: Gho
     const config = await getConfigCached();
     if (signal.aborted || !hasConfiguredProvider(config)) return;
     const files = useFilesStore.getState();
+    const route = chosenModel(config);
+    const { providerId, modelId } = route
+      ? { providerId: route.provider_id, modelId: route.model_id }
+      : pickActiveProvider(config);
+    // Mandatory thinking counts against the completion limit before the first text delta.
+    const needsThinking = providerId === "minimax-cn" &&
+      (modelId === "MiniMax-M4" || modelId === "MiniMax-M3.1-Flash");
     let text = "";
     await streamViaBackend(
       {
@@ -72,7 +80,7 @@ export async function requestAiCompletion({ before, after, signal, onText }: Gho
           { role: "user", content: [{ type: "text", text: `<document>\n${before}<cursor/>${after}\n</document>` }] },
         ],
         temperature: 0.2,
-        max_tokens: MAX_TOKENS,
+        max_tokens: needsThinking ? 2048 : MAX_TOKENS,
         effort: "none",
         reasoning_summary: false,
         timeout_ms: TIMEOUT_MS,
@@ -83,7 +91,7 @@ export async function requestAiCompletion({ before, after, signal, onText }: Gho
         onText(unfenced(text));
       },
       signal,
-      chosenModel(config),
+      route,
     );
     lastFailure = null;
   } catch (error) {

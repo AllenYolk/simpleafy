@@ -55,6 +55,19 @@ describe("requestAiCompletion", () => {
     expect(route).toBeUndefined();
   });
 
+  it("reserves room for MiniMax thinking and only inserts text deltas", async () => {
+    getConfigCached.mockResolvedValue({ ai_provider: "minimax-cn", ai_model: "MiniMax-M3", ai_keys: { "minimax-cn": "cn" } });
+    streamViaBackend.mockImplementation(async (_, emit) => {
+      emit({ kind: "reasoningDelta", text: "plan" });
+      emit({ kind: "textDelta", text: " result" });
+    });
+    expect(await ask()).toEqual([" result"]);
+    expect(streamViaBackend.mock.calls[0][0].max_tokens).toBe(64);
+    useSettingsStore.setState({ aiCompletionProvider: "minimax-cn", aiCompletionModel: "MiniMax-M4" });
+    expect(await ask()).toEqual([" result"]);
+    expect(streamViaBackend.mock.calls[1][0].max_tokens).toBe(2048);
+  });
+
   it("uses the chosen model while its provider is set up", async () => {
     streams("x");
     useSettingsStore.setState({ aiCompletionProvider: "openai", aiCompletionModel: "gpt-5-nano" });

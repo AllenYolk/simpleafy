@@ -245,6 +245,46 @@ fn responses_api_uses_input_images_and_renames_the_token_limit() {
 }
 
 #[test]
+fn minimax_cn_uses_its_own_messages_endpoint_and_key_for_writing() {
+    use crate::provider::{resolve, resolve_specific, ProviderConfig};
+    let cfg = ProviderConfig {
+        provider: "minimax-cn".into(),
+        keys: [
+            ("minimax-cn".into(), "cn-key".into()),
+            ("anthropic".into(), "other".into()),
+        ]
+        .into(),
+        ..Default::default()
+    };
+    let active = resolve(&cfg).unwrap();
+    let request = request_builder(&reqwest::Client::new(), &active, true)
+        .build()
+        .unwrap();
+    assert_eq!(
+        request.url().as_str(),
+        "https://api.minimax.cn/anthropic/v1/messages"
+    );
+    assert_eq!(request.headers()["authorization"], "Bearer cn-key");
+    assert!(!request.headers().contains_key("x-api-key"));
+    let mut prompt = CompletionRequest::prompt("rewrite", "draft");
+    let body = wire_body(&active, &prompt).unwrap();
+    assert_eq!(body["model"], "MiniMax-M3");
+    assert_eq!(body["messages"][0]["content"][0]["text"], "draft");
+    assert!(body.get("thinking").is_none());
+    assert!(body.get("cache_control").is_none());
+
+    prompt.effort = Some(Effort::Off);
+    prompt.max_tokens = Some(2048);
+    for model in ["MiniMax-M4", "MiniMax-M3.1-Flash"] {
+        let other = resolve_specific(&cfg, "minimax-cn", model).unwrap();
+        let body = wire_body(&other, &prompt).unwrap();
+        assert_eq!(body["thinking"]["type"], "adaptive");
+        assert_eq!(body["output_config"]["effort"], "low");
+        assert_eq!(body["max_tokens"], 2048);
+    }
+}
+
+#[test]
 fn official_openai_requests_use_the_responses_endpoint() {
     let client = reqwest::Client::new();
     let request = request_builder(&client, &openai_responses(), true)

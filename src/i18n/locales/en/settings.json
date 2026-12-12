@@ -308,6 +308,7 @@
         "deepseek": "DeepSeek V4 models.",
         "google": "Gemini models from Google AI Studio.",
         "groq": "Very fast open-model inference.",
+        "minimax-cn": "MiniMax models with a China region API key.",
         "mistral": "Mistral & Codestral models.",
         "ollama": "Runs models on your machine. No key needed - install Ollama and pull a model.",
         "openai": "GPT models.",

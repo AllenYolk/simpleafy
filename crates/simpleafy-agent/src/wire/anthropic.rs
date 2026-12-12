@@ -217,7 +217,15 @@ pub(crate) fn anthropic_body(resolved: &Resolved, req: &CompletionRequest) -> Re
     if let Some(effort) = effort.filter(|effort| *effort != Effort::Off) {
         body.insert("output_config".into(), json!({ "effort": effort.as_str() }));
     }
-    body.insert("cache_control".into(), ephemeral());
+    if resolved.provider_id == "minimax-cn" {
+        // These models require thinking and otherwise default to maximum effort.
+        if matches!(model, "MiniMax-M4" | "MiniMax-M3.1-Flash") {
+            body.insert("thinking".into(), json!({ "type": "adaptive" }));
+            body.insert("output_config".into(), json!({ "effort": "low" }));
+        }
+    } else {
+        body.insert("cache_control".into(), ephemeral());
+    }
     if let Some(container) = &req.anthropic_container {
         body.insert("container".into(), json!(container));
     }
