@@ -30,7 +30,6 @@ import { Spinner } from "@/components/ui/spinner";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Button } from "@/components/ui/button";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import type { SettingsSearchRowHit } from "./settings-search";
 
 const ENGINE_CHOICES: DefaultLatexEngine[] = ["tectonic", "latexmk"];
@@ -55,7 +54,7 @@ export function EngineSection({
 }: Readonly<{
   searchTarget?: SettingsSearchRowHit | null;
   scrollRef?: RefObject<HTMLDivElement | null>;
-}> = {}) {
+}>) {
   const { t } = useTranslation(["common", "settings"]);
   const [page, setPage] = useState<EnginePage>("overview");
   const previous = useRef<EnginePage>("overview");
@@ -136,12 +135,7 @@ export function EngineSection({
               </SectionHeading>
               <p className="text-xs text-muted-foreground">{t(($) => $.settings.engine.defaultEngine.hint)}</p>
             </div>
-            <RadioGroup
-              aria-labelledby="engine-heading"
-              value={defaultLatexEngine}
-              onValueChange={(value) => setDefaultLatexEngine(value as DefaultLatexEngine)}
-              className="gap-0 divide-y rounded-lg border bg-background"
-            >
+            <div role="radiogroup" aria-labelledby="engine-heading" className="divide-y rounded-lg border bg-background">
               {ENGINE_CHOICES.map((choice) => {
                 const system = choice === "latexmk";
                 const name = t(($) => $.settings.engine.choices[choice].name);
@@ -152,13 +146,19 @@ export function EngineSection({
                     className="flex min-w-0 flex-col items-start gap-2 px-3 py-2 @lg:flex-row @lg:items-center @lg:gap-3"
                   >
                     <div className="flex min-h-8 items-center gap-2 @lg:mr-auto">
-                      <RadioGroupItem
-                        id={choice}
-                        value={choice}
-                        disabled={system && (!info || missing)}
-                        aria-describedby={`${choice}-status`}
-                      />
-                      <label htmlFor={choice} className="cursor-pointer text-sm font-medium">{name}</label>
+                      <label className="-ml-1 flex items-center gap-2 rounded px-1 py-1 text-sm font-medium has-[:focus-visible]:bg-focus has-[:focus-visible]:text-focus-foreground">
+                        <input
+                          type="radio"
+                          name="default-latex-engine"
+                          value={choice}
+                          checked={defaultLatexEngine === choice}
+                          onChange={() => setDefaultLatexEngine(choice)}
+                          disabled={system && (!info || missing)}
+                          aria-describedby={`${choice}-status`}
+                          className="size-4 cursor-pointer accent-primary disabled:cursor-not-allowed"
+                        />
+                        {name}
+                      </label>
                       {system && (
                         <Tooltip wide label={t(($) => $.settings.engine.choices.latexmk.detail)}>
                           <button type="button" aria-label={t(($) => $.settings.engine.choices.latexmk.detail)} className="rounded p-1 text-muted-foreground">
@@ -185,7 +185,7 @@ export function EngineSection({
                   </div>
                 );
               })}
-            </RadioGroup>
+            </div>
           </section>
           <section className="space-y-2">
             <SectionHeading>{t(($) => $.settings.engine.tools)}</SectionHeading>
@@ -226,7 +226,7 @@ function TexEnvironment({
   const displayPath = useDisplayPath();
   const {
     info, installing, removing, cancellingInstall, installPhase, progress, installError,
-    partialDownloadBytes, refresh, refreshPackages, install, cancelInstall, remove, packageOperations,
+    partialDownloadBytes, refresh, install, cancelInstall, remove, packageOperations, busyPkg,
   } = useEngineStore();
   const [distros, setDistros] = useState<TexDistribution[] | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -257,13 +257,12 @@ function TexEnvironment({
   const managed = distros?.some((distro) => distro.kind === "simpleafy-tinytex");
   const needsSetup = !!info && !latexmkUsable(info);
   const showManagement = expanded || needsSetup || installing || !!installError;
-  const busy = installing || removing || packageOperations > 0;
+  const busy = installing || removing || packageOperations > 0 || !!busyPkg;
   const canCancelInstall = installing && installPhase !== "packages";
   const applyTexChoice = async (save: () => Promise<unknown>, context: string) => {
     try {
       await save();
       await refresh();
-      await refreshPackages();
     } catch (error) {
       notifyError(context, error);
     }
@@ -282,7 +281,14 @@ function TexEnvironment({
     await applyTexChoice(() => setCustomTexFolder(folder), "choose tex folder");
   };
 
-  if (packages) return <TexPackagesSection />;
+  if (packages) {
+    return (
+      <TexPackagesSection
+        key={info?.tlmgr ?? info?.system_package_manager}
+        distribution={active?.tlmgr === info?.tlmgr ? active?.label : undefined}
+      />
+    );
+  }
 
   const action = installing
     ? installPhaseLabel(installPhase, progress)
@@ -300,7 +306,7 @@ function TexEnvironment({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-medium">
               <HardDrive className="size-4 shrink-0 text-muted-foreground" />
-              {active?.label ?? (distros === null && !installing
+              {active?.label ?? (distros === null
                 ? t(($) => $.settings.engine.checking)
                 : t(($) => $.settings.engine.distributions.noActive))}
               {active && (

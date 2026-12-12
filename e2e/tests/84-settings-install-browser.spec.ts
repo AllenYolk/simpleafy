@@ -306,6 +306,13 @@ for (const browserType of [chromium, webkit]) {
       const page = await browser.newPage({ viewport: { width: 1200, height: 950 } });
       await setup(page);
       await page.getByTestId("settings-section-engine").click();
+      const tectonic = page.getByRole("radio", { name: "Tectonic" });
+      const latexmk = page.getByRole("radio", { name: "latexmk" });
+      await expect(latexmk).toBeEnabled();
+      await tectonic.press("ArrowDown");
+      await expect(latexmk).toBeChecked();
+      await latexmk.press("ArrowUp");
+      await expect(tectonic).toBeChecked();
       await page.getByRole("button", { name: "TeX environment…" }).click();
       await page.getByRole("button", { name: "Manage packages…" }).click();
       const packages = page.getByRole("region", { name: "LaTeX packages" });

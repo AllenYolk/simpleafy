@@ -151,7 +151,7 @@
     "missing_files_count": "Choose between one and eight missing LaTeX files.",
     "invalid_package_file": "Simpleafy can't look up {{file}} as a LaTeX package file.",
     "package_no_provider": "TeX Live has no package that provides {{file}}. If this file belongs to your university or publisher template, add it to the project from the original template.",
-    "package_several_providers": "Several TeX Live packages provide {{file}}: {{packages}}. Search for them in Settings > Engines > TeX environment and install the one your template needs.",
+    "package_several_providers": "Several TeX Live packages provide {{file}}: {{packages}}. Search for them in Settings > Engines > TeX environment > Manage packages and install the one your template needs.",
     "package_install_had_no_effect": "The package installed, but {{files}} still can't be found. Install it with your TeX distribution's own package manager, then compile again.",
     "explain": {
       "font_metrics_missing": "LaTeX can't find the font files for {{font}}. Install the package that provides them, or use a font your TeX distribution has.",

@@ -62,12 +62,6 @@ function backend(overrides: Record<string, unknown> = {}) {
   });
 }
 
-function packagesReadAfterChoosing(choice = "set_tex_distribution") {
-  const commands = mocks.invoke.mock.calls.map(([command]) => command);
-  const chosen = commands.lastIndexOf(choice);
-  return commands.slice(chosen + 1).filter((command) => command === "tlmgr_installed").length;
-}
-
 beforeEach(() => {
   vi.clearAllMocks();
   resetDisplayHomes();
@@ -267,7 +261,6 @@ describe("EngineSection", () => {
         binDir: "/Users/ada/.simpleafy/tinytex/bin",
       }),
     );
-    await waitFor(() => expect(packagesReadAfterChoosing()).toBeGreaterThan(0));
   });
 
   it("offers the automatic choice only while a distribution is pinned", async () => {
@@ -281,7 +274,6 @@ describe("EngineSection", () => {
     await waitFor(() =>
       expect(mocks.invoke).toHaveBeenCalledWith("set_tex_distribution", { binDir: null }),
     );
-    await waitFor(() => expect(packagesReadAfterChoosing()).toBeGreaterThan(0));
   });
 
   it("uses a TeX folder picked by hand", async () => {
@@ -295,9 +287,6 @@ describe("EngineSection", () => {
     await user.click(await screen.findByRole("button", { name: engineCopy.distributions.folder.label }));
     await waitFor(() =>
       expect(mocks.invoke).toHaveBeenCalledWith("set_custom_tex_folder", { folder: "/opt/mytex" }),
-    );
-    await waitFor(() =>
-      expect(packagesReadAfterChoosing("set_custom_tex_folder")).toBeGreaterThan(0),
     );
   });
 

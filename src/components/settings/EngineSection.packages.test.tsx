@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -72,6 +73,7 @@ beforeEach(() => {
     userInstalled: [],
     systemInstalled: [],
     busyPkg: null,
+    packageNotice: null,
     loaded: true,
     installing: false,
     packageError: null,
@@ -90,7 +92,7 @@ it("uses the TeX Live package owning tikz.sty when the Settings Add button is cl
   const owner = "pgf";
   openPackages();
   fireEvent.change(screen.getByPlaceholderText(enSettings.engine.packages.filterPlaceholder), { target: { value: "tikz" } });
-  fireEvent.click(screen.getByRole("button", { name: enCommon.actions.add }));
+  fireEvent.click(await screen.findByRole("button", { name: enCommon.actions.add }));
   await waitFor(() => expect(mocks.invoke.mock.calls.some(([cmd]) => cmd === "tlmgr_install")).toBe(true));
   const actual = mocks.invoke.mock.calls.find(([cmd]) => cmd === "tlmgr_install");
   expect(actual).toEqual(["tlmgr_install", { packages: [owner] }]);
@@ -107,7 +109,7 @@ it("searches TeX Live for packages beyond the suggested list", async () => {
   fireEvent.change(screen.getByPlaceholderText(enSettings.engine.packages.filterPlaceholder), { target: { value: "classicthesis" } });
   fireEvent.click(screen.getByRole("button", { name: enSettings.engine.packages.search }));
   await screen.findByText("classicthesis");
-  fireEvent.click(screen.getByRole("button", { name: enCommon.actions.add }));
+  fireEvent.click(await screen.findByRole("button", { name: enCommon.actions.add }));
   await waitFor(() =>
     expect(mocks.invoke).toHaveBeenCalledWith("tlmgr_install", { packages: ["classicthesis"] }),
   );
@@ -138,7 +140,7 @@ it("shows where a personal-tree installation landed", async () => {
   });
   openPackages();
   fireEvent.change(screen.getByPlaceholderText(enSettings.engine.packages.filterPlaceholder), { target: { value: "tikz" } });
-  fireEvent.click(screen.getByRole("button", { name: enCommon.actions.add }));
+  fireEvent.click(await screen.findByRole("button", { name: enCommon.actions.add }));
   expect(
     await screen.findByText(/personal tree at \/Users\/t\/Library\/texmf/, undefined, {
       timeout: 12000,
@@ -204,7 +206,7 @@ it("marks a package installed in both trees and removes the personal copy first"
   );
 });
 
-it("disables package changes when the detected distribution has no tlmgr", async () => {
+it("omits unavailable package actions when the distribution has no tlmgr", async () => {
   const noManager = { ...engine, tlmgr: null };
   mocks.invoke.mockImplementation(async (command: string) =>
     command === "latex_engine_info" ? noManager : [],
@@ -212,8 +214,8 @@ it("disables package changes when the detected distribution has no tlmgr", async
   useEngineStore.setState({ info: noManager });
   openPackages();
   fireEvent.change(screen.getByPlaceholderText(enSettings.engine.packages.filterPlaceholder), { target: { value: "tikz" } });
-  expect(screen.getByRole("button", { name: enCommon.actions.add })).toBeDisabled();
-  expect(screen.getByRole("button", { name: enSettings.engine.packages.search })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: enCommon.actions.add })).toBeNull();
+  expect(screen.queryByRole("button", { name: enSettings.engine.packages.search })).toBeNull();
 });
 
 it("points a distro TeX at its own package manager", async () => {
@@ -224,9 +226,10 @@ it("points a distro TeX at its own package manager", async () => {
   useEngineStore.setState({ info: distro });
   const { rerender } = openPackages();
   expect(
-    screen.getByText(enSettings.engine.packages.intro.systemManagedTinytex.replace("{{manager}}", "apt")),
+    screen.getByText(enSettings.engine.packages.intro.systemManaged.replace("{{manager}}", "apt")),
   ).toBeInTheDocument();
   expect(screen.queryByText(enSettings.engine.packages.intro.unavailable)).toBeNull();
+  expect(screen.queryByRole("button", { name: enCommon.actions.add })).toBeNull();
   useEngineStore.setState({ info: { ...distro, system_package_manager: "dnf", tex_complete: true } });
   rerender(<EngineSection />);
   expect(
@@ -237,12 +240,12 @@ it("points a distro TeX at its own package manager", async () => {
 it("keeps installer details visible after the toast and supports retry", async () => {
   openPackages();
   fireEvent.change(screen.getByPlaceholderText(enSettings.engine.packages.filterPlaceholder), { target: { value: "tikz" } });
-  fireEvent.click(screen.getByRole("button", { name: enCommon.actions.add }));
+  fireEvent.click(await screen.findByRole("button", { name: enCommon.actions.add }));
   expect(await screen.findByRole("alert")).toHaveTextContent(detail);
   mocks.invoke.mockImplementation(async (command: string) =>
     command === "tlmgr_installed" ? ["pgf", "dependency"] : null,
   );
-  fireEvent.click(screen.getByRole("button", { name: enCommon.actions.add }));
+  fireEvent.click(await screen.findByRole("button", { name: enCommon.actions.add }));
   await screen.findByRole("button", { name: enCommon.actions.remove });
   expect(useEngineStore.getState().installed).toEqual(["pgf", "dependency"]);
   expect(screen.queryByRole("alert")).toBeNull();
@@ -291,4 +294,95 @@ it("does not let an older package-list read hide a newer install error", async (
     name: "pgf",
     detail,
   });
+});
+
+it("opens installed packages on demand, refreshes the list and searches by keyboard", async () => {
+  const user = userEvent.setup();
+  const packages = enSettings.engine.packages;
+  let installed = ["local-only", "amsmath"];
+  mocks.invoke.mockImplementation(async (command: string, args?: { userTree?: boolean }) => {
+    if (command === "latex_engine_info") return engine;
+    if (command === "tex_distributions") return [{ active: true, label: "TeX Live 2026", tlmgr: engine.tlmgr }];
+    if (command === "tlmgr_installed") return args?.userTree ? installed : [];
+    if (command === "tlmgr_search") return [{ name: "fresh", description: "Updated" }];
+    return null;
+  });
+  openPackages();
+  await screen.findByText("TeX Live 2026");
+  await screen.findByText(packages.suggested);
+  expect(screen.queryByText("local-only")).toBeNull();
+  expect(screen.queryByText("amsmath")).toBeNull();
+  await user.click(screen.getByRole("button", { name: /Installed packages/ }));
+  expect(screen.getByText("local-only")).toBeVisible();
+  installed = ["fresh"];
+  await user.click(screen.getByRole("button", { name: packages.refreshInstalled }));
+  expect(await screen.findByText("fresh")).toBeVisible();
+  expect(screen.queryByText("local-only")).toBeNull();
+  await user.type(screen.getByLabelText(packages.filterAriaLabel), "fresh{Enter}");
+  expect(await screen.findByText("Updated")).toBeVisible();
+  expect(screen.getByText(packages.tree.user)).toBeVisible();
+  expect(screen.getByRole("button", { name: enCommon.actions.remove })).toHaveAccessibleDescription("fresh");
+});
+
+it("explains a missing environment and returns to its setup controls", async () => {
+  const info = { ...engine, kind: "none" as const, tlmgr: null, latexmk: null, lualatex: null };
+  useEngineStore.setState({ info });
+  mocks.invoke.mockImplementation(async (command: string) => command === "latex_engine_info" ? info : []);
+  openPackages();
+  expect(screen.getByText(enSettings.engine.packages.intro.noEnvironment)).toBeVisible();
+  expect(screen.queryByRole("button", { name: enCommon.actions.add })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Back to TeX environment" }));
+  expect(screen.getByRole("button", { name: enSettings.engine.packages.open })).toHaveFocus();
+  expect(await screen.findByText(enSettings.engine.tinytex.download)).toBeVisible();
+});
+
+it("separates an unreadable tree, an empty installed list and an empty repository search", async () => {
+  let fail = true;
+  mocks.invoke.mockImplementation(async (cmd: string, args?: { userTree?: boolean }) => {
+    if (cmd === "latex_engine_info") return engine;
+    if (cmd === "tlmgr_installed" && args?.userTree && fail) throw new Error("Tree unreadable");
+    return [];
+  });
+  openPackages();
+  expect(screen.getByText(enSettings.engine.packages.loading)).toBeVisible();
+  expect(await screen.findByRole("alert")).toHaveTextContent("Tree unreadable");
+  expect(screen.queryByRole("button", { name: enCommon.actions.add })).toBeNull();
+  fail = false;
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: enSettings.engine.packages.refreshInstalled }));
+  await user.click(screen.getByRole("button", { name: /Installed packages/ }));
+  expect(await screen.findByText(enSettings.engine.packages.emptyInstalled)).toBeVisible();
+  fail = true;
+  await user.click(screen.getByRole("button", { name: enSettings.engine.packages.refreshInstalled }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Tree unreadable");
+  expect(screen.queryByText(enSettings.engine.packages.emptyInstalled)).toBeNull();
+  fail = false;
+  await user.click(screen.getByRole("button", { name: enSettings.engine.packages.refreshInstalled }));
+  await user.type(screen.getByLabelText(enSettings.engine.packages.filterAriaLabel), "missing{Enter}");
+  expect(await screen.findByText(enSettings.engine.packages.emptySearch)).toBeVisible();
+});
+
+it("drops results, notices and late replies when the active distribution changes", async () => {
+  let finish!: (rows: unknown[]) => void;
+  const pending = new Promise<unknown[]>((resolve) => { finish = resolve; });
+  let info = engine;
+  mocks.invoke.mockImplementation(async (cmd: string) => {
+    if (cmd === "latex_engine_info") return info;
+    if (cmd === "tlmgr_search") return pending;
+    if (cmd === "tlmgr_installed" && info === engine) return ["pgf"];
+    return [];
+  });
+  useEngineStore.setState({ packageNotice: "Old tree" });
+  openPackages();
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText(enSettings.engine.packages.filterAriaLabel), "tikz{Enter}");
+  expect(screen.getByText(enSettings.engine.packages.searching)).toBeVisible();
+  info = { ...engine, tlmgr: "/new/tlmgr" };
+  await act(async () => useEngineStore.getState().refresh());
+  await act(async () => finish([{ name: "stale-result", description: "Old" }]));
+  expect(screen.queryByText("stale-result")).toBeNull();
+  expect(screen.queryByText("Old tree")).toBeNull();
+  expect(screen.queryByText(enSettings.engine.packages.tree.both)).toBeNull();
+  expect(screen.getByLabelText(enSettings.engine.packages.filterAriaLabel)).toHaveValue("");
+  expect(useEngineStore.getState().installed).toEqual([]);
 });

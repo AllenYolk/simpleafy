@@ -1234,14 +1234,14 @@
         "withDetail": "{{message}} {{detail}}"
       },
       "filterAriaLabel": "Find LaTeX packages",
-      "filterPlaceholder": "Filter packages…",
+      "filterPlaceholder": "Find a package…",
       "heading": "Packages",
       "includedIn": "Included in {{package}}. Removing it also removes the other files in that package.",
       "intro": {
-        "available": "These packages are for projects using latexmk (system TeX). Tectonic uses its own package bundle.",
-        "systemManaged": "This TeX Live came with your Linux distribution, so add packages with {{manager}}. Simpleafy can't change it.",
-        "systemManagedTinytex": "This TeX Live came with your Linux distribution, so add packages with {{manager}}. To let Simpleafy manage packages, download TinyTeX above.",
-        "unavailable": "Package management requires TeX Live or TinyTeX. For MiKTeX, use MiKTeX Console."
+        "available": "Installs use your personal tree if the system tree is read-only. Tectonic uses its own bundle.",
+        "systemManaged": "Use {{manager}} to install packages for this system-managed distribution.",
+        "unavailable": "Package management requires TeX Live or TinyTeX. For MiKTeX, use MiKTeX Console.",
+        "noEnvironment": "Return to TeX environment to install TinyTeX or choose a distribution."
       },
       "refreshInstalled": "Refresh installed packages",
       "resultsCapped": "{{total}} TeX Live results. Use a more specific search to narrow this list.",
@@ -1249,13 +1249,20 @@
       "results_other": "{{count}} TeX Live results.",
       "search": "Search TeX Live",
       "searching": "Searching…",
-      "suggested": "Suggested packages. Search TeX Live for more.",
+      "suggested": "Suggested packages",
       "tree": {
-        "both": "in both trees",
-        "system": "in the system tree",
-        "user": "in your personal tree"
+        "user": "Installed · User",
+        "system": "Installed · System",
+        "both": "Installed · User and system"
       },
-      "open": "Manage packages…"
+      "open": "Manage packages…",
+      "matches": "Matching packages",
+      "installed": "Installed packages",
+      "loading": "Checking installed packages…",
+      "working": "Updating {{name}}…",
+      "allSuggested": "All suggested packages are installed.",
+      "emptyInstalled": "No installed packages found.",
+      "owner": "Included in {{package}}."
     },
     "sectionName": "Engines",
     "tagging": {
