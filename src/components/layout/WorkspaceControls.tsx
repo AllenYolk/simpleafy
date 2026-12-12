@@ -35,17 +35,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
-import { builtInKey } from "@/lib/built-in-keys";
 
 const dockBtn = (active: boolean) =>
   cn(
     "size-[26px] rounded-[7px] text-[#5F6572] hover:bg-[var(--nav-track)] hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2] [&_svg]:size-[14.5px]",
     active && "bg-[var(--nav-item-active)] text-[#18191D] shadow-[var(--nav-item-active-shadow)] hover:bg-[var(--nav-item-active)] dark:text-[#ECEEF2]",
   );
-
-const RAIL_TAB_KEYS: Readonly<Record<string, () => string>> = {
-  refs: () => builtInKey("findReferences"),
-};
 
 const S1_RAIL_TAB_CLASS = (active: boolean) =>
   cn(
@@ -105,16 +100,14 @@ function ViewButton({
   const { t } = useTranslation(["shell"]);
   const badge = useRailBadge(tab);
   const Icon = tab.icon;
-  const keys = RAIL_TAB_KEYS[tab.id]?.();
   const name = railTabLabel(tab, ctx);
   return (
-    <Tooltip label={name} keys={keys} side="bottom" suppressed={dragging !== null} className="flex h-full min-w-[26px] flex-1">
+    <Tooltip label={name} side="bottom" suppressed={dragging !== null} className="flex h-full min-w-[26px] flex-1">
       <button
         type="button"
         {...drag}
         data-tour={`rail-${tab.id}`}
         aria-label={name}
-        aria-keyshortcuts={ariaKeyShortcuts(keys)}
         aria-current={active ? "page" : undefined}
         onClick={onSelect}
         className={S1_RAIL_TAB_CLASS(active || dragging === tab.id)}

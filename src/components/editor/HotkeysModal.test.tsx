@@ -94,7 +94,7 @@ describe("HotkeysModal", () => {
   it("lists the fixed editor keys and hides one that a bound editor key takes over", () => {
     useEditorKeymapStore.setState({ keys: { ...EDITOR_KEY_DEFAULTS, titleCase: "F12" } });
     open();
-    expect(screen.getByTestId("built-in-findReferences")).toHaveTextContent(builtIn.findReferences);
+    expect(screen.queryByTestId("built-in-findReferences")).toBeNull();
     expect(screen.getByTestId("built-in-toggleTabFocusMode")).toHaveTextContent(builtIn.toggleTabFocusMode);
     expect(screen.queryByTestId("built-in-goToDefinition")).not.toBeInTheDocument();
     expect(screen.queryByTestId("built-in-insertBlankLine")).not.toBeInTheDocument();

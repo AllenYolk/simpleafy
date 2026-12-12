@@ -488,7 +488,7 @@ export const REGISTRY: readonly ConversionRoute[] = [
     direction: "import",
     engine: "internal",
     status: "existing",
-    surface: "References panel",
+    surface: "Citations panel",
   },
   {
     id: "endnote-to-bibtex",
@@ -499,7 +499,7 @@ export const REGISTRY: readonly ConversionRoute[] = [
     direction: "import",
     engine: "internal",
     status: "existing",
-    surface: "References panel",
+    surface: "Citations panel",
   },
   {
     id: "zotero-to-bibtex",
@@ -510,7 +510,7 @@ export const REGISTRY: readonly ConversionRoute[] = [
     direction: "import",
     engine: "internal",
     status: "existing",
-    surface: "References panel",
+    surface: "Citations panel",
   },
 
   {
@@ -523,7 +523,7 @@ export const REGISTRY: readonly ConversionRoute[] = [
     engine: "internal",
     status: "available",
     gapId: "G6",
-    surface: "References panel",
+    surface: "Citations panel",
   },
 ];
 

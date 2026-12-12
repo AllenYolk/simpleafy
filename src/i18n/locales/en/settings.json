@@ -2045,7 +2045,6 @@
         "sentenceSuggestions": "Sentence suggestions (restate & options)",
         "bold": "Bold",
         "findAndReplace": "Find and replace",
-        "findReferences": "Find references",
         "goToDefinition": "Go to definition",
         "goToDefinitionWithPointer": "Go to definition with pointer",
         "indentOrAcceptAutocomplete": "Indent or accept autocomplete",

@@ -11,23 +11,13 @@
     "citations": {
       "detail": "Import a reference library or add a citation to begin.",
       "title": "No citations yet"
-    },
-    "symbols": {
-      "detail": "Headings, labels, commands, and environments appear here as the project is authored.",
-      "title": "No symbols yet"
     }
   },
   "filter": {
     "ariaLabelCitations": "Filter citations",
-    "ariaLabelResults": "Filter results",
-    "ariaLabelSymbols": "Filter symbols",
     "clear": "Clear filter",
     "noCitation": "No citation matches “{{query}}”.",
-    "noResult": "No result matches “{{query}}”.",
-    "noSymbol": "No symbol matches “{{query}}”.",
-    "placeholderCitations": "Filter keys, titles, authors…",
-    "placeholderResults": "Filter locations…",
-    "placeholderSymbols": "Filter labels and commands…"
+    "placeholderCitations": "Filter keys, titles, authors…"
   },
   "import": {
     "added_one": "{{count}} reference added to {{target}}.",
@@ -65,7 +55,7 @@
   },
   "notice": {
     "partial": "Partial results. Malformed or unreadable files may omit some occurrences.",
-    "stale": "Updating. Previous-revision citations, symbols, and ranges are hidden."
+    "stale": "Updating citations…"
   },
   "verification": {
     "frozenMessage": "The bibliography is frozen. Unfreeze it in References before editing.",
@@ -88,15 +78,11 @@
     "checked_other": "Checked {{count}} bibliography entries."
   },
   "panel": {
-    "ariaLabel": "References (Shift-F12)",
-    "clearQuery": "Clear reference query",
     "cleanLibrary": "Clean reference library",
     "importAriaLabel": "Import references",
-    "issues_one": "{{count}} reference or citation issue",
-    "issues_other": "{{count}} reference or citation issues",
-    "tabWithCount": "{{label}}, {{count}}",
-    "title": "References",
-    "viewTabs": "Reference panel view"
+    "issues_one": "{{count}} citation issue",
+    "issues_other": "{{count}} citation issues",
+    "title": "Citations"
   },
   "cleanLibrary": {
     "title": "Clean the reference library",
@@ -131,46 +117,25 @@
     "cleaned": "Library cleaned. {{kept}} of {{total}} entries kept.",
     "cleanedWithBackup": "Library cleaned. {{kept}} of {{total}} entries kept. Original files are saved in {{path}}."
   },
-  "query": {
-    "expired": {
-      "detail": "The project changed after this query. Run Find References again to use current source ranges.",
-      "title": "Reference results expired"
-    },
-    "noLocations": {
-      "detail": "The symbol exists in this revision, but it has no matching definitions or occurrences.",
-      "title": "No locations found"
-    },
-    "none": {
-      "detail": "Place the cursor on a label, citation, command, or environment and press Shift-F12.",
-      "title": "No reference query"
-    }
-  },
-  "tabs": {
-    "citations": "Citations",
-    "results": "References",
-    "symbols": "Symbols"
-  },
   "trees": {
     "citations": "Project citations",
-    "noCitations": "No bibliography entries or citation uses were found.",
-    "noSymbols": "No project-defined symbols were found.",
-    "symbols": "Project symbols"
+    "noCitations": "No bibliography entries or citation uses were found."
   },
   "unavailable": {
     "failed": {
-      "detail": "The latest project revision could not be analyzed. Source files were not changed.",
+      "detail": "Could not check citations. Your files are unchanged.",
       "title": "Project analysis failed"
     },
     "indexing": {
-      "detail": "References and citations will appear when the current project revision is ready.",
-      "title": "Indexing project intelligence"
+      "detail": "Citations will appear when indexing finishes.",
+      "title": "Indexing citations"
     },
     "noProject": {
-      "detail": "Open a document project to inspect citations, symbols, and cross-file references.",
+      "detail": "Open a project to manage citations.",
       "title": "No project open"
     },
     "offline": {
-      "detail": "References and citations cannot be checked in this workspace right now.",
+      "detail": "Citations cannot be checked in this workspace right now.",
       "title": "Analysis service unavailable"
     },
     "unsupported": {
@@ -178,7 +143,7 @@
       "title": "Project intelligence unavailable"
     },
     "waiting": {
-      "detail": "The latest project revision has not been indexed yet.",
+      "detail": "Waiting for the project index.",
       "title": "Waiting for project analysis"
     }
   },

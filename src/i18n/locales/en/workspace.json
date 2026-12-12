@@ -76,7 +76,6 @@
       "cycle": "cycle",
       "definitions_one": "{{count}} definition",
       "definitions_other": "{{count}} definitions",
-      "duplicate": "duplicate",
       "external": "external",
       "folded": "folded",
       "incomplete": "incomplete",
@@ -92,19 +91,10 @@
     "fromFile": "{{kind}} from {{file}}",
     "groups": {
       "bibliography": "Bibliography",
-      "bibtexEntries": "BibTeX entries",
-      "commands": "Commands",
-      "definitions_one": "Definition",
-      "definitions_other": "Definitions",
       "dependencies": "Links & dependencies",
       "duplicateCitations": "Duplicate citation keys",
-      "environments": "Environments",
-      "labels": "Labels & anchors",
-      "occurrences": "Occurrences",
-      "sections": "Sections",
       "unlinked": "Unlinked files",
-      "unresolvedCitations": "Unresolved citations",
-      "unresolvedDuplicate": "Unresolved & duplicate"
+      "unresolvedCitations": "Unresolved citations"
     },
     "inFile": "{{kind}} in {{file}}",
     "incompleteEntry": "Incomplete entry.",

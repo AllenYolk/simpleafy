@@ -89,7 +89,7 @@ describe("IntelligenceTree view memory", () => {
     expect(screen.getByText("Open child")).toBeInTheDocument();
     otherProject.unmount();
 
-    const otherList = render(tree("alpha", "references.symbols"));
+    const otherList = render(tree("alpha", "structure"));
     expect(screen.getByText("Open child")).toBeInTheDocument();
     otherList.unmount();
 
@@ -105,10 +105,10 @@ describe("IntelligenceTree view memory", () => {
     expect(screen.getByText("Open child")).toBeInTheDocument();
     second.unmount();
 
-    const third = render(tree(null, "references.results"));
+    const third = render(tree(null, "references.citations"));
     fireEvent.click(toggleOf("Open group", "Collapse"));
     third.unmount();
-    render(tree(null, "references.results"));
+    render(tree(null, "references.citations"));
     expect(screen.getByText("Open child")).toBeInTheDocument();
   });
 });

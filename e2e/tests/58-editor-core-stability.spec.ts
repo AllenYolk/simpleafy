@@ -1330,17 +1330,10 @@ The integrated preview renders a second page.
     tauriPage.locator('[aria-label="Project structure"]'),
   ).toContainText("Child result");
 
-  await openRailTab(tauriPage, "References & citations");
-  await tauriPage
-    .locator('[role="tab"][aria-label^="Citations"]')
-    .click();
+  await openRailTab(tauriPage, "Citations");
   await expect(
     tauriPage.locator('[aria-label="Project citations"]'),
   ).toContainText("edge-source");
-  await tauriPage.locator('[role="tab"][aria-label^="Symbols"]').click();
-  await expect(
-    tauriPage.locator('[aria-label="Project symbols"]'),
-  ).toContainText("sec:child");
 
   await typeInEditorAfter(tauriPage, "CompletionAnchor", " \\tex");
   await tauriPage.waitForFunction(

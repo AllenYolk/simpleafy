@@ -125,12 +125,12 @@ test("table import dialog previews and inserts a booktabs table", async ({ tauri
   await shot(tauriPage, "09-table-inserted-booktabs.png");
 });
 
-test("references panel cleaner shows the dry-run diff", async ({ tauriPage }) => {
+test("citations panel cleaner shows the dry-run diff", async ({ tauriPage }) => {
   test.setTimeout(180_000);
   await atLibrary(tauriPage);
   await createProject(tauriPage, "cleaner-ui");
   await writeProjectText(tauriPage, "references.bib", readFileSync(fixture("dirty.bib"), "utf8"));
-  await openRailTab(tauriPage, "References & citations");
+  await openRailTab(tauriPage, "Citations");
   await waitLong(tauriPage, `!!document.querySelector('[data-testid="clean-library-button"]')`, 20_000);
   await tauriPage.locator('[data-testid="clean-library-button"]').click();
   await waitLong(tauriPage, `!!document.querySelector('[data-testid="clean-library-dialog"]')`, 10_000);

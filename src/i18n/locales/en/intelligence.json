@@ -149,7 +149,7 @@
     "stateDuplicate": "multiple definitions",
     "stateUnresolved": "unresolved",
     "stateResolved": "resolved",
-    "ariaLabel": "{{noun}} {{key}}, {{state}}. Enter or F12 to go to definition. Shift+Enter or Shift+F12 to find references.",
-    "title": "{{noun}} “{{key}}” · {{state}}\nClick/F12: go to definition · Shift-click/Shift-F12: find references"
+    "ariaLabel": "{{noun}} {{key}}, {{state}}. Enter or F12 to go to definition.",
+    "title": "{{noun}} “{{key}}” · {{state}}\nClick/F12: go to definition"
   }
 }

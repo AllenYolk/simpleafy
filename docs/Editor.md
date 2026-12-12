@@ -143,7 +143,7 @@ readable in Git and other editors.
 | Inline text | Bold, italic, underline, and monospace text |
 | References | Links, citations, cross-references, and footnotes |
 | Blocks | Quotes, figures with captions and labels, tables, itemized and numbered lists, `equation`, `align`, and fractions |
-| Intelligence | Go to definition, find references, and project-wide rename |
+| Intelligence | Go to definition and project-wide rename |
 | Symbols | A searchable palette with 236 unique commands across 13 categories |
 | Project tools | Draw a diagram, LaTeX packages, Document insights, and Document settings |
 

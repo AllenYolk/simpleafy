@@ -37,7 +37,6 @@ const clipboard = vi.hoisted(() => ({
 
 const nav = vi.hoisted(() => ({
   goToDefinition: vi.fn(() => true),
-  findReferences: vi.fn(() => true),
   startRename: vi.fn(() => true),
   showLookupResult: vi.fn(),
   explainMissingAnalysis: vi.fn(() => true),
@@ -134,7 +133,6 @@ describe("EditorContextMenu", () => {
     vi.clearAllMocks();
     controller.getEditorView.mockReturnValue(view);
     nav.goToDefinition.mockReturnValue(true);
-    nav.findReferences.mockReturnValue(true);
     nav.startRename.mockReturnValue(true);
     projectIndex.state = { index: {} };
     fileRename.pathReferenceUnderCursor.mockReturnValue(null);
@@ -183,7 +181,6 @@ describe("EditorContextMenu", () => {
 
     expect(screen.getByText(menu.askAi)).toHaveTextContent(keyText("Mod-l"));
     expect(screen.getByText(toolbar.goToDefinition)).toHaveTextContent(keyText("F12"));
-    expect(screen.getByText(toolbar.findReferences)).toHaveTextContent(keyText("Shift-F12"));
     expect(screen.getByText(toolbar.renameSymbol)).toHaveTextContent(keyText("F2"));
     expect(screen.getByText(toolbar.goToPdf)).toBeInTheDocument();
 
@@ -263,17 +260,11 @@ describe("EditorContextMenu", () => {
 
   it("explains a missing symbol in the shared lookup notice", () => {
     nav.goToDefinition.mockReturnValue(false);
-    nav.findReferences.mockReturnValue(false);
     nav.startRename.mockReturnValue(false);
 
     openMenu(LATEX_ENGINE, true);
     fireEvent.click(screen.getByText(toolbar.goToDefinition));
     expect(nav.showLookupResult).toHaveBeenCalledWith(menu.noIndexedSymbol);
-
-    openMenu(LATEX_ENGINE, true);
-    fireEvent.click(screen.getByText(toolbar.findReferences));
-    expect(nav.showLookupResult).toHaveBeenCalledTimes(2);
-    expect(nav.showLookupResult).toHaveBeenLastCalledWith(menu.noIndexedSymbol);
 
     openMenu(LATEX_ENGINE, true);
     fireEvent.click(screen.getByText(toolbar.renameSymbol));
@@ -287,12 +278,9 @@ describe("EditorContextMenu", () => {
     openMenu(LATEX_ENGINE, true);
     fireEvent.click(screen.getByText(toolbar.goToDefinition));
     openMenu(LATEX_ENGINE, true);
-    fireEvent.click(screen.getByText(toolbar.findReferences));
-    openMenu(LATEX_ENGINE, true);
     fireEvent.click(screen.getByText(toolbar.renameSymbol));
 
     expect(nav.goToDefinition).toHaveBeenCalledWith(view);
-    expect(nav.findReferences).toHaveBeenCalledWith(view);
     expect(nav.startRename).toHaveBeenCalledWith(view);
     expect(nav.showLookupResult).not.toHaveBeenCalled();
     expect(toasts.info).not.toHaveBeenCalled();

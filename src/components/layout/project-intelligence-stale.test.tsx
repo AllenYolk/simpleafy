@@ -6,7 +6,6 @@ import { analyzeProjectFile } from "@/lib/project-intelligence/analyze-file";
 import { assembleProjectIntelligence } from "@/lib/project-intelligence/assemble";
 import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";
-import { useReferencesStore } from "@/store/references";
 import { ReferencesPanel } from "./ReferencesPanel";
 
 function staleSnapshot() {
@@ -42,7 +41,6 @@ function staleSnapshot() {
 
 afterEach(() => {
   cleanup();
-  useReferencesStore.getState().clear();
   useIndexStore.getState().reset();
   useFilesStore.setState({
     projectId: null,
@@ -54,7 +52,7 @@ afterEach(() => {
 });
 
 describe("navigation panels reject stale source ranges", () => {
-  it("does not display stale References entries while a refresh is running", () => {
+  it("does not display stale citation entries while a refresh is running", () => {
     const snapshot = staleSnapshot();
     useFilesStore.setState({
       projectId: "project",
@@ -82,7 +80,7 @@ describe("navigation panels reject stale source ranges", () => {
 
     render(<ReferencesPanel />);
     expect(
-      screen.getByText("Indexing project intelligence"),
+      screen.getByText("Indexing citations"),
     ).toBeInTheDocument();
     expect(screen.queryByText(/STALE-CITATION/u)).toBeNull();
     expect(
@@ -126,7 +124,7 @@ describe("navigation panels reject stale source ranges", () => {
 });
 
 describe("reference library import", () => {
-  it("opens from the Citations tab instead of the AI Assistant", () => {
+  it("opens from the Citations panel instead of the AI Assistant", () => {
     const snapshot = assembleProjectIntelligence({
       identity: {
         projectId: "project",

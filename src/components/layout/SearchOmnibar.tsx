@@ -4,7 +4,7 @@ import {
   Bookmark,
   FileText,
   Ghost,
-  Link2,
+  BookOpenText,
   Moon,
   NotebookText,
   Plus,
@@ -557,7 +557,7 @@ export function SearchOmnibar() {
         <Group heading={t(($) => $.shell.omnibar.groups.references)}>
           {projectId ? (
             <Row
-              icon={<Link2 className="size-4" />}
+              icon={<BookOpenText className="size-4" />}
               title={t(($) => $.shell.omnibar.openReferences)}
               hint={keyText("Enter")}
               onSelect={() => runAction(() => setRailTab("refs"))}

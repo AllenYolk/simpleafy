@@ -12,7 +12,6 @@ import {
 } from "@/lib/test-scroll-geometry";
 import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";
-import { useReferencesStore } from "@/store/references";
 import { ReferencesPanel } from "./ReferencesPanel";
 
 vi.mock("@/lib/project-intelligence/navigation", () => ({
@@ -75,7 +74,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  useReferencesStore.getState().clear();
   useIndexStore.getState().reset();
   useFilesStore.setState({
     projectId: null,
@@ -86,87 +84,52 @@ afterEach(() => {
   });
 });
 
-const tab = (name: RegExp) => screen.getByRole("tab", { name });
 const filterBox = (name: string) => screen.getByRole("searchbox", { name });
 
 describe("ReferencesPanel view memory", () => {
-  it("keeps the view and the filter after the panel is closed and reopened", async () => {
+  it("keeps the filter after the panel is closed and reopened", async () => {
     const user = userEvent.setup();
     const first = render(<ReferencesPanel />);
-    await user.click(tab(/^Symbols/u));
-    await user.type(filterBox("Filter symbols"), "sec:00");
+    await user.type(filterBox("Filter citations"), "key00");
     first.unmount();
 
     render(<ReferencesPanel />);
 
-    expect(tab(/^Symbols/u)).toHaveAttribute("aria-selected", "true");
-    expect(filterBox("Filter symbols")).toHaveValue("sec:00");
+    expect(filterBox("Filter citations")).toHaveValue("key00");
   });
 
-  it("starts another project on the default view and restores the first project's on return", async () => {
+  it("keeps filters separate across projects", async () => {
     const user = userEvent.setup();
     const first = render(<ReferencesPanel />);
-    await user.click(tab(/^Symbols/u));
-    await user.type(filterBox("Filter symbols"), "sec");
+    await user.type(filterBox("Filter citations"), "key0");
     first.unmount();
 
     show("refs-b");
     const second = render(<ReferencesPanel />);
-    expect(tab(/^Citations/u)).toHaveAttribute("aria-selected", "true");
     expect(filterBox("Filter citations")).toHaveValue("");
     await user.type(filterBox("Filter citations"), "key");
     second.unmount();
 
     show("refs-a");
     const third = render(<ReferencesPanel />);
-    expect(tab(/^Symbols/u)).toHaveAttribute("aria-selected", "true");
-    expect(filterBox("Filter symbols")).toHaveValue("sec");
+    expect(filterBox("Filter citations")).toHaveValue("key0");
     third.unmount();
 
     show("refs-b");
     render(<ReferencesPanel />);
-    expect(tab(/^Citations/u)).toHaveAttribute("aria-selected", "true");
     expect(filterBox("Filter citations")).toHaveValue("key");
   });
 
-  it("swaps in the remembered view of a project opened while the panel stays mounted", async () => {
+  it("swaps in the remembered filter of a project opened while the panel stays mounted", async () => {
     const user = userEvent.setup();
     render(<ReferencesPanel />);
-    await user.click(tab(/^Symbols/u));
-    await user.type(filterBox("Filter symbols"), "sec");
+    await user.type(filterBox("Filter citations"), "key0");
 
     show("refs-b");
-    expect(tab(/^Citations/u)).toHaveAttribute("aria-selected", "true");
     expect(filterBox("Filter citations")).toHaveValue("");
 
     show("refs-a");
-    expect(tab(/^Symbols/u)).toHaveAttribute("aria-selected", "true");
-    expect(filterBox("Filter symbols")).toHaveValue("sec");
-  });
-
-  it("does not jump back to results for a references query it already showed", async () => {
-    const user = userEvent.setup();
-    const query = {
-      projectId: "refs-a",
-      projectRevision: 1,
-      requestGeneration: 1,
-      mode: "references" as const,
-      targetId: "none",
-      title: "References to sec:000",
-    };
-    act(() => useReferencesStore.getState().show(query));
-    const first = render(<ReferencesPanel />);
-    expect(tab(/^References/u)).toHaveAttribute("aria-selected", "true");
-    await user.click(tab(/^Citations/u));
-    first.unmount();
-
-    const second = render(<ReferencesPanel />);
-    expect(tab(/^Citations/u)).toHaveAttribute("aria-selected", "true");
-    second.unmount();
-
-    act(() => useReferencesStore.getState().show({ ...query, title: "References to sec:001" }));
-    render(<ReferencesPanel />);
-    expect(tab(/^References/u)).toHaveAttribute("aria-selected", "true");
+    expect(filterBox("Filter citations")).toHaveValue("key0");
   });
 
   it("keeps the branches the reader collapsed in each list", async () => {
@@ -211,22 +174,12 @@ describe("ReferencesPanel scroll memory", () => {
     return element;
   };
 
-  it("lands exactly where the list was left, per view", async () => {
-    const user = userEvent.setup();
+  it("restores the citation list position on reopen", () => {
     const first = render(<ReferencesPanel />);
     geometry.scrollTo(scroller(), 2_800);
-    expect(screen.getByText("key098")).toBeInTheDocument();
-    await user.click(tab(/^Symbols/u));
-    expect(scroller().scrollTop).toBe(0);
-    geometry.scrollTo(scroller(), 840);
     first.unmount();
 
     render(<ReferencesPanel />);
-    expect(tab(/^Symbols/u)).toHaveAttribute("aria-selected", "true");
-    expect(scroller().scrollTop).toBe(840);
-    expect(geometry.pendingFrames()).toBe(0);
-
-    await user.click(tab(/^Citations/u));
     expect(scroller().scrollTop).toBe(2_800);
     expect(screen.getByText("key098")).toBeInTheDocument();
   });

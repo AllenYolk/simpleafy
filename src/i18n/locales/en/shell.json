@@ -341,10 +341,6 @@
       "label": "Go to definition",
       "keywords": "definition jump symbol navigate"
     },
-    "findReferences": {
-      "label": "Find references",
-      "keywords": "references usages symbol"
-    },
     "renameSymbol": {
       "label": "Rename symbol",
       "keywords": "rename symbol refactor"
@@ -823,20 +819,20 @@
     "groups": {
       "action": "Action",
       "documents": "Documents",
-      "references": "References"
+      "references": "Citations"
     },
     "label": "Search",
     "noMatches": "No matches found",
-    "openReferences": "Open references for this project",
+    "openReferences": "Open citations for this project",
     "placeholder": "Search projects, documents, or type / for commands…",
     "placeholderDocuments": "Search inside documents…",
     "placeholderProjects": "Search projects by name, engine, kind, date, or metadata…",
-    "referencesNeedProject": "Open a project first to browse its references.",
+    "referencesNeedProject": "Open a project first to browse its citations.",
     "slash": {
       "create": "open the template gallery",
       "docs": "search inside documents",
       "projects": "search your projects",
-      "refs": "open references for this project",
+      "refs": "open citations for this project",
       "settings": "open settings",
       "theme": "switch the color theme",
       "snippets": "browse and insert snippets"
@@ -944,7 +940,7 @@
     "pendingBadge_one": "{{count}} pending",
     "pendingBadge_other": "{{count}} pending",
     "preflight": "Preflight Checks",
-    "references": "References & citations",
+    "references": "Citations",
     "research": "Research workspace",
     "search": "Search Project",
     "sourceControl": "Source Control",

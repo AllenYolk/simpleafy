@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { runRefsRules } from "@simpleafy/preflight";
-import { buildSymbolNodes } from "@/components/layout/project-intelligence-view";
 import { headingTitlesByLabel, outlineSources } from "@/lib/index/outline";
 import { buildRefsContext } from "@/lib/preflight-context";
 import type { ProjectIndex, Sym } from "@/lib/index/types";
@@ -134,12 +133,6 @@ describe("side-by-side revisions", () => {
         .filter((use) => use.kind === "environment" || use.kind === "macro" || use.kind === "citation")
         .every((use) => use.resolution === "resolved"),
     ).toBe(true);
-  });
-
-  it("shows no duplicate badge in the symbols list", () => {
-    const nodes = buildSymbolNodes(project(revisions));
-    const labels = nodes.find((node) => node.id === "symbols:labels");
-    expect(labels?.children?.map((node) => node.badge)).toEqual([undefined, undefined, undefined]);
   });
 
   it("travels through the worker protocol", () => {
