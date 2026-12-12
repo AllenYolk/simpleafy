@@ -100,6 +100,18 @@ describe("theme resolution", () => {
 });
 
 describe("theme store", () => {
+  it("uses the built-in colors even when older versions saved other palettes", () => {
+    localStorage.setItem("simpleafy.appTheme.light", "atom-one-light");
+    localStorage.setItem("simpleafy.appTheme.dark", "one-dark-pro");
+    for (const mode of ["light", "dark"] as const) {
+      applyTheme(mode);
+      expect(currentTheme()).toBe(mode);
+      for (const property of ["--background", "--sidebar", "--workspace-shell", "--code-block-bg"]) {
+        expect(document.documentElement.style.getPropertyValue(property)).toBe("");
+      }
+    }
+  });
+
   it("uses a neutral primary while preserving the saved accent", () => {
     localStorage.setItem("simpleafy.accent", "#0b8842");
     applyTheme("light");

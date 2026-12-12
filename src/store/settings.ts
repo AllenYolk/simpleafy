@@ -14,7 +14,6 @@ import {
   type EditorThemeId,
 } from "@/lib/editor-themes";
 import type { Theme } from "@/lib/theme";
-import { DEFAULT_THEME_PRESET, findThemePreset, readThemePresetId, THEME_PRESET_STORAGE_KEYS } from "@/lib/theme-presets";
 import { sanitizeLintRuleNames } from "@/lib/proofreading/lint-profile";
 import { forgetRuleSuppressedHere } from "@/lib/proofreading/ignored";
 import {
@@ -1090,9 +1089,6 @@ interface SettingsState {
   removeHiddenFilePattern: (pattern: string) => void;
   accentColor: string;
   setAccentColor: (v: string) => void;
-  appThemeLight: string;
-  appThemeDark: string;
-  setAppTheme: (mode: Theme, id: string) => void;
   showTree: boolean;
   toggleTree: () => void;
   setShowTree: (v: boolean) => void;
@@ -1309,8 +1305,6 @@ const PREF_DEFAULTS = {
   terminalScrollback: 5_000 as number,
   terminalConfirmClose: true,
   accentColor: "",
-  appThemeLight: DEFAULT_THEME_PRESET,
-  appThemeDark: DEFAULT_THEME_PRESET,
   dockPlacement: "left" as DockPlacement,
   bgPattern: "dots" as BackgroundPattern,
   appIcon: "classic" as AppIconId,
@@ -1407,8 +1401,6 @@ export const SECTION_SETTINGS = {
     openInTree: "simpleafy.openInTree",
     hoverPreview: "simpleafy.hoverPreview",
     accentColor: "simpleafy.accent",
-    appThemeLight: THEME_PRESET_STORAGE_KEYS.light,
-    appThemeDark: THEME_PRESET_STORAGE_KEYS.dark,
     dockPlacement: "simpleafy.dockPlacement",
     bgPattern: "simpleafy.bgPattern",
     appIcon: "simpleafy.appIcon",
@@ -2145,13 +2137,6 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
   setAccentColor: (v) => {
     saveLs("simpleafy.accent", v);
     set({ accentColor: v });
-  },
-  appThemeLight: readThemePresetId("light"),
-  appThemeDark: readThemePresetId("dark"),
-  setAppTheme: (mode, id) => {
-    const preset = findThemePreset(mode, id).id;
-    saveLs(THEME_PRESET_STORAGE_KEYS[mode], preset);
-    set(mode === "light" ? { appThemeLight: preset } : { appThemeDark: preset });
   },
   dockPlacement: (ls("simpleafy.dockPlacement", "left") as DockPlacement) || "left",
   setDockPlacement: (v) => {

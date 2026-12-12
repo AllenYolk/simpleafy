@@ -275,6 +275,15 @@ describe("reading a settings file", () => {
     expect(useSettingsStore.getState().aiComposerHeight).toBe(300);
   });
 
+  it("keeps appearance mode but drops retired palette choices", () => {
+    const app = { theme: "dark", lightTheme: "ink", darkTheme: "darcula" };
+    const read = readSettingsFile(fileWith({ appearance: { app } }), snapshot());
+    expect(read).toMatchObject({ ok: true, ignored: [], plan: { theme: "dark", preferences: {} } });
+    const exported = buildSettingsDocument(snapshot());
+    expect(exported).not.toHaveProperty("appearance.app.lightTheme");
+    expect(exported).not.toHaveProperty("appearance.app.darkTheme");
+  });
+
   it("loads retired AI settings without applying or exporting them", () => {
     const read = readSettingsFile(fileWith({ ai: { reasoningSummaries: true, personas: [{ name: "Tutor", prompt: "Help." }] } }), snapshot());
     expect(read).toMatchObject({ ok: true, changed: [], ignored: [], plan: { config: {} } });

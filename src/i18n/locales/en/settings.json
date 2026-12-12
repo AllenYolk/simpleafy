@@ -601,13 +601,6 @@
       "theme": {
         "description": "System follows the operating system and changes when it does.",
         "label": "Appearance"
-      },
-      "themePresets": {
-        "dark": "Dark mode",
-        "description": "Choose a theme for light mode and one for dark mode. The Appearance setting above decides which one you see.",
-        "label": "Theme",
-        "light": "Light mode",
-        "sample": "Aa"
       }
     },
     "customTheme": {

@@ -152,6 +152,18 @@ describe("theme customization schema", () => {
 });
 
 describe("theme customization application", () => {
+  it("derives shell colors and font smoothing from custom surfaces", () => {
+    const style = document.documentElement.style;
+    applyThemeCustomization("light", { ...emptyThemeCustomization(), light: { background: "#1b1b1f", sidebar: "#123456" } });
+    expect(style.getPropertyValue("--workspace-shell")).toBe("#123456");
+    expect(style.getPropertyValue("--pdf-well")).toBe("#123456");
+    expect(style.getPropertyValue("--font-smoothing")).toBe("antialiased");
+    applyThemeCustomization("dark", { ...emptyThemeCustomization(), dark: { background: "#fbf7ee" } });
+    expect(style.getPropertyValue("--font-smoothing")).toBe("auto");
+    clearThemeCustomization();
+    expect(style.getPropertyValue("--font-smoothing")).toBe("");
+  });
+
   it("persists separately from the theme preference and applies the resolved mode", () => {
     const customization = writeThemeCustomization({
       ...emptyThemeCustomization(),
