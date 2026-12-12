@@ -94,8 +94,6 @@ mod project_windows;
 mod protocol;
 mod quit_gate;
 mod rag;
-#[allow(dead_code)]
-mod rollout;
 mod sandbox;
 mod search_modes;
 mod secrets;
