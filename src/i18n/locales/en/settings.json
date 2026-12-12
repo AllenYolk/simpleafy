@@ -1201,18 +1201,21 @@
     "distributions": {
       "automatic": "Automatic",
       "automaticTooltip": "Go back to letting Simpleafy pick: a full system TeX first, then TinyTeX.",
-      "chooseFolder": "Choose a TeX folder",
-      "chooseFolderHint": "If TeX is installed somewhere Simpleafy doesn't look, choose its folder here. The folder with latexmk in it works, and so does the TeX Live year folder above it, such as texlive/2026.",
       "chooseFolderTitle": "Choose the folder with your TeX install",
       "empty": "No TeX distribution detected on this machine.",
-      "heading": "Manage TeX distributions",
+      "heading": "Manage distributions",
       "inUse": "In use",
-      "inUseTooltip": "latexmk compiles run from this distribution.",
       "rowTooltip": "Bundled with {{tools}}. Simpleafy runs its TeX tools from {{binDir}}.",
       "rowTooltipNoTools": "No latexmk or tlmgr was found in this install. Simpleafy runs its TeX tools from {{binDir}}.",
-      "tinytexChooseHint": "Compiles keep using the distribution marked In use. To switch after the install, click Use for compiles on TinyTeX.",
-      "tooltip": "Everything the latexmk engine can use on this machine. TinyTeX installs with no admin rights. System installs (MacTeX, TeX Live, MiKTeX) are detected automatically.",
-      "use": "Use for compiles"
+      "tinytexChooseHint": "Your current distribution stays in use until you switch.",
+      "use": "Use for compiles",
+      "manual": "Manual",
+      "noActive": "No active TeX distribution",
+      "folder": {
+        "label": "Choose a TeX folder",
+        "hint": "Choose the folder containing latexmk or its TeX Live year folder."
+      },
+      "tools": "Tools in {{name}}"
     },
     "latexmkMissing": "Missing latexmk",
     "latexmkNeedsPerl": "Needs Perl",
@@ -1251,28 +1254,26 @@
         "both": "in both trees",
         "system": "in the system tree",
         "user": "in your personal tree"
-      }
+      },
+      "open": "Manage packages…"
     },
     "sectionName": "Engines",
     "tagging": {
-      "heading": "Tagged / accessible export",
-      "hint": {
-        "none": "Install TinyTeX under “Manage TeX distributions” above to enable tagged export.",
-        "system": "Detected on your system. Nothing to install.",
-        "tinytex": "Provided by TinyTeX (managed above)."
-      },
-      "status": {
-        "none": "No tagging engine installed",
-        "system": "Using a system LuaLaTeX / TeX Live",
-        "tinytex": "TinyTeX installed"
-      },
-      "tooltip": "The default engine (Tectonic) is fast and offline but cannot produce tagged, Section 508 / PDF-UA PDFs. That needs system LuaLaTeX, which can read local files available to your account and should be used only with trusted projects. Simpleafy can use an existing distribution or managed TinyTeX."
+      "heading": "Accessible export",
+      "available": "LuaLaTeX available",
+      "missing": "LuaLaTeX missing",
+      "hint": "Tagged PDFs require local LuaLaTeX. You can keep your project’s current engine.",
+      "tooltip": "For trusted projects only. LuaLaTeX can read files available to your account. Tectonic alone cannot produce tagged PDF/UA output."
     },
     "tinytex": {
-      "detail": "A compact TeX Live that needs no admin rights. The core download is about 250 MB. Journal templates can add packages later, up to about 1 GB in total. Installing ahead of time makes system LaTeX available when you explicitly choose it.",
+      "detail": "A compact TeX Live install. No admin rights required. Extra packages can bring the total to about 1 GB.",
       "download": "Download TinyTeX (~250 MB)",
-      "resume": "Resume download ({{size}} MB done)",
-      "update": "Update"
+      "resume": "Resume ({{size}} MB done)",
+      "update": "Update",
+      "heading": "TinyTeX",
+      "confirmTitle": "Remove TinyTeX?",
+      "confirmDescription": "This removes the copy of TinyTeX installed by Simpleafy and its packages. Projects that use it may stop compiling.",
+      "failed": "TinyTeX install failed"
     },
     "latexdiff": {
       "heading": "Diff PDF (latexdiff)",

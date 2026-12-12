@@ -53,6 +53,7 @@ const engine = {
 function openPackages() {
   const view = render(<EngineSection />);
   fireEvent.click(screen.getByRole("button", { name: /TeX environment…/ }));
+  fireEvent.click(screen.getByRole("button", { name: enSettings.engine.packages.open }));
   return view;
 }
 

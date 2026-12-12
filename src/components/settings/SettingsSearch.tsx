@@ -143,7 +143,7 @@ export function revealSettingsRow(container: HTMLElement, label: string): HTMLEl
     target.setAttribute(HIT_ATTRIBUTE, "");
     target.scrollIntoView?.({ block: "center" });
     const focusable = target.matches(FOCUSABLE) ? target : target.querySelector<HTMLElement>(FOCUSABLE);
-    focusable?.focus({ preventScroll: true });
+    (focusable ?? target).focus({ preventScroll: true });
     return target;
   }
   return null;
@@ -362,8 +362,12 @@ export function useSettingsSearch<Id extends string>({
   sectionRef.current = currentSection;
   useEffect(() => {
     if (!pendingRow) return;
+    if (pendingRow.id !== currentSection) {
+      setPendingRow(null);
+      return;
+    }
     return revealWhenShown(containerRef, pendingRow, () => sectionRef.current === pendingRow.id);
-  }, [pendingRow, containerRef]);
+  }, [pendingRow, containerRef, currentSection]);
 
   const revealRow = (id: Id, row: SettingsSearchRowHit) => {
     selectRef.current(id);

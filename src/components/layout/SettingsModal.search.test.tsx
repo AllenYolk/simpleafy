@@ -75,8 +75,17 @@ describe("Settings search", () => {
     await waitFor(() => expect(screen.getByTestId("latexdiff-markup-style")).toHaveFocus());
     await clickRow("packages", "Packages");
     await waitFor(() => expect(screen.getByLabelText("Find LaTeX packages")).toHaveFocus());
+    fireEvent.click(screen.getByRole("button", { name: "Back to TeX environment" }));
+    expect(screen.getByRole("button", { name: "Manage packages…" })).toHaveFocus();
     fireEvent.click(screen.getByRole("button", { name: "Back to Engines" }));
     expect(screen.getByRole("button", { name: "TeX environment…" })).toHaveFocus();
+  });
+
+  it("expands distribution maintenance from a search for a TeX folder", async () => {
+    renderSettings();
+    await clickRow("TeX folder", "Choose a TeX folder");
+    const body = within(screen.getByTestId("settings-body"));
+    await waitFor(() => expect(body.getByRole("button", { name: "Choose a TeX folder" })).toHaveFocus());
   });
 
   it("puts the cursor in the search field when Settings opens", async () => {

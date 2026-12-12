@@ -37,6 +37,7 @@ export function TexPackagesSection() {
   const available = !!info?.tlmgr;
 
   useEffect(() => {
+    void refreshPackages();
     if (!info?.tlmgr) setQuery("");
     requestId.current += 1;
     setResults(null);
@@ -45,7 +46,7 @@ export function TexPackagesSection() {
     return () => {
       requestId.current += 1;
     };
-  }, [info?.tlmgr]);
+  }, [info?.tlmgr, refreshPackages]);
 
   const search = async () => {
     if (!available || searching || query.trim().length < 2) return;
@@ -95,7 +96,7 @@ export function TexPackagesSection() {
   };
 
   return (
-    <section aria-label={t(($) => $.settings.engine.packages.ariaLabel)}>
+    <section data-settings-row="" aria-label={t(($) => $.settings.engine.packages.ariaLabel)}>
       <SectionHeading className="mb-2">
         {t(($) => $.settings.engine.packages.heading)}
       </SectionHeading>

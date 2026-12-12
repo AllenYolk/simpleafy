@@ -116,6 +116,7 @@ interface EngineStore {
   cancellingInstall: boolean;
   removing: boolean;
   installPhase: InstallPhase | null;
+  installError: string | null;
   progress: number | null;
   partialDownloadBytes: number;
   compileQueuedDuringInstall: boolean;
@@ -148,6 +149,7 @@ export const useEngineStore = create<EngineStore>((set, get) => ({
   cancellingInstall: false,
   removing: false,
   installPhase: null,
+  installError: null,
   progress: null,
   partialDownloadBytes: 0,
   compileQueuedDuringInstall: false,
@@ -223,7 +225,8 @@ export const useEngineStore = create<EngineStore>((set, get) => ({
     set({
       installing: true,
       installPhase: "download",
-      progress: 0,
+      progress: null,
+      installError: null,
       installWaitNoticeOpen: false,
       installWaitNoticeShown: false,
     });
@@ -264,14 +267,15 @@ export const useEngineStore = create<EngineStore>((set, get) => ({
     } catch (e) {
       const cancelled = decodeAppError(e)?.code === TINYTEX_INSTALL_CANCELLED;
       if (!cancelled) void logError("install tinytex", e);
+      const reason = cancelled ? describeError(e) : installFailureText(e);
       const state = await tinytexInstallState().catch(() => null);
       set({
+        installError: cancelled ? null : reason,
         partialDownloadBytes: state?.partial_download_bytes ?? 0,
         compileQueuedDuringInstall: false,
         compileQueuedExplicitly: false,
         installWaitNoticeOpen: false,
       });
-      const reason = cancelled ? describeError(e) : installFailureText(e);
       if (cancelled) {
         toast.infoUnique(TINYTEX_INSTALL_TOAST_KEY, reason);
       } else {
@@ -304,7 +308,7 @@ export const useEngineStore = create<EngineStore>((set, get) => ({
     try {
       await deleteTinytex();
       toast.successUnique(TINYTEX_REMOVE_TOAST_KEY, i18n.t(($) => $.core.tinytex.removed));
-      set({ installed: [], userInstalled: [], systemInstalled: [], partialDownloadBytes: 0 });
+      set({ installed: [], userInstalled: [], systemInstalled: [], partialDownloadBytes: 0, installError: null });
       void get().refresh();
     } catch (e) {
       void logError("delete tinytex", e);

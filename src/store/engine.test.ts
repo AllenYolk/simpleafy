@@ -198,6 +198,7 @@ describe("TinyTeX install and removal notices", () => {
     install.resolve(engine);
     await Promise.all([first, second]);
     expect(mocks.invoke.mock.calls.filter(([command]) => command === "install_tinytex")).toHaveLength(1);
+    expect(useEngineStore.getState().installError).toBeNull();
     expect(mocks.successUnique).toHaveBeenCalledExactlyOnceWith(
       TINYTEX_INSTALL_TOAST_KEY,
       enCore.tinytex.installed,
@@ -217,6 +218,7 @@ describe("TinyTeX install and removal notices", () => {
       "The download stopped. Progress was kept.",
       expect.objectContaining({ label: enCore.tinytex.installGuide }),
     );
+    expect(useEngineStore.getState().installError).toBe("The download stopped. Progress was kept.");
     expect(useEngineStore.getState().partialDownloadBytes).toBe(5);
     expectNoPlainToasts();
   });
@@ -291,6 +293,7 @@ describe("TinyTeX install and removal notices", () => {
     await useEngineStore.getState().install();
     expect(mocks.errorUnique).not.toHaveBeenCalled();
     expect(mocks.logError).not.toHaveBeenCalled();
+    expect(useEngineStore.getState().installError).toBeNull();
     expect(mocks.infoUnique).toHaveBeenCalledOnce();
     expect(mocks.infoUnique.mock.calls[0][0]).toBe(TINYTEX_INSTALL_TOAST_KEY);
     expect(mocks.endTinytexWait).toHaveBeenCalledOnce();
