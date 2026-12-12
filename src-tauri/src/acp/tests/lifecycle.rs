@@ -507,10 +507,9 @@ fn a_pi_session_file_outside_the_pi_folder_is_never_read() {
 
 #[test]
 fn pi_sessions_get_no_project_tool_bridges() {
-    use super::super::commands::takes_project_tools;
-    assert!(!takes_project_tools("pi"));
-    assert!(takes_project_tools("codex"));
-    assert!(takes_project_tools("antigravity"));
+    let project = "acp-pi-no-bridges";
+    let _restricted = crate::trust::testing::restrict(project);
+    super::super::commands::admit_agent_bridges(project, "pi").unwrap();
 }
 
 #[tokio::test]

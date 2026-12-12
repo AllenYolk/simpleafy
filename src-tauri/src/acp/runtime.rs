@@ -11,11 +11,9 @@ use super::{
     permission_view,
     preferences::{AcpPreferences, AgentPreferences, AgentRuntimeInfo, PREFERENCES_KEY},
     providers,
-    redact::Redactor,
     review::{self, ReviewHooks},
     skill_block::PromptSkill,
     store::Store,
-    transcript,
     types::{
         new_id, now_ms, AcpEvent, AgentDefinition, AgentStatus, Capabilities, ElicitationView,
         EventPage, PermissionRequest, SessionControls, SessionRecord, SessionSnapshot,
@@ -25,7 +23,8 @@ use super::{
 use serde::Serialize;
 use serde_json::{json, Value};
 use simpleafy_acp::{
-    AcpClient, ClientInfo, ClientOptions, IncomingRequest, InitializeError, RpcError, TurnTiming,
+    bound::bound_event, error::reads_as_auth_failure, redact::Redactor, AcpClient, ClientInfo,
+    ClientOptions, IncomingRequest, InitializeError, RpcError, TurnTiming,
 };
 use std::{
     collections::{HashMap, HashSet},
@@ -1614,7 +1613,6 @@ impl AcpRuntime {
         if let Ok(mut state) = session.state.lock() {
             state.replaying = loading;
         }
-        let before = super::options::restore_values(&record.controls);
         let result = if let Some(native) = &record.native_session_id {
             let (opened, still_resuming) = self
                 .reopen(session, &record, native, &cwd, &mcp_servers)
@@ -1625,7 +1623,10 @@ impl AcpRuntime {
             session.client.new_session(&cwd, &mcp_servers).await
         };
         match result {
-            Ok(value) => self.settle_open(session, &value, resuming, &before).await,
+            Ok(value) => {
+                self.settle_open(session, &value, resuming.then_some(&record.controls))
+                    .await
+            }
             Err(error) if error.auth_required() => {
                 if let Some(reason) = self.codex_sign_in_reason(session).await {
                     return Err(reason);
@@ -1704,8 +1705,7 @@ impl AcpRuntime {
         self: &Arc<Self>,
         session: &Arc<LiveSession>,
         value: &Value,
-        resuming: bool,
-        before: &super::options::Restore,
+        before: Option<&SessionControls>,
     ) -> Result<(), String> {
         {
             let mut state = session
@@ -1734,10 +1734,7 @@ impl AcpRuntime {
         for update in early {
             self.handle_update(session, &update)?;
         }
-        if !resuming {
-            self.apply_remembered(session).await;
-        }
-        if resuming {
+        if let Some(before) = before {
             let refresh = session.state.lock().ok().and_then(|state| {
                 let controls = &state.record.controls;
                 (!controls.legacy_models
@@ -1756,6 +1753,8 @@ impl AcpRuntime {
                     .await;
             }
             self.restore_controls(session, before).await;
+        } else {
+            self.apply_remembered(session).await;
         }
         self.leave_blocked_mode(session).await;
         Ok(())
@@ -2134,9 +2133,7 @@ impl AcpRuntime {
             .map(|text| super::codex::system_error_message(&text));
         let asks_sign_in = match &result {
             Err(error) => !cancelled && !closed && error.auth_required(),
-            Ok(_) => system_error
-                .as_deref()
-                .is_some_and(super::protocol::reads_as_auth_failure),
+            Ok(_) => system_error.as_deref().is_some_and(reads_as_auth_failure),
         };
         let sign_in_reason = if asks_sign_in {
             self.codex_sign_in_reason(session).await
@@ -2268,7 +2265,7 @@ impl AcpRuntime {
         match system_error.filter(|_| stop == "end_turn") {
             Some(error) => {
                 let error = redacted(&session.redactor, &error);
-                let status = if !closed && super::protocol::reads_as_auth_failure(&error) {
+                let status = if !closed && reads_as_auth_failure(&error) {
                     SessionStatus::AuthRequired
                 } else {
                     status
@@ -2707,8 +2704,8 @@ impl AcpRuntime {
     ) -> Result<(), String> {
         let data = match kind {
             "turn_changes" => data,
-            "elicitation" => transcript::bound_event(data),
-            _ => transcript::bound_event(session.redactor.value(&data)),
+            "elicitation" => bound_event(data),
+            _ => bound_event(session.redactor.value(&data)),
         };
         let bytes = serde_json::to_vec(&data).map_err(|e| e.to_string())?.len();
         if state.bytes + bytes > MAX_SESSION_BYTES

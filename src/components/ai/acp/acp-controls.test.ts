@@ -387,5 +387,9 @@ describe("pre-session controls", () => {
       modeId: "yolo",
     });
     expect(skipped).toEqual([]);
+    expect(planPreSessionActions(controls(codexOptions()), {
+      modeId: "agent-full-access",
+      configValues: { mode: "read-only" },
+    })).toEqual([{ kind: "mode", modeId: "agent-full-access" }]);
   });
 });

@@ -1,6 +1,5 @@
 use super::{fixture_definition, fixture_temp};
 use crate::acp::{
-    protocol::{self, Frame},
     review::{self, ReviewHooks},
     runtime::AcpRuntime,
     skill_block::PromptSkill,
@@ -8,6 +7,7 @@ use crate::acp::{
 };
 use crate::agent_turns::{TurnBegin, TurnChange, TurnChangeKind, TurnChanges, TurnUnavailable};
 use serde_json::{json, Value};
+use simpleafy_acp::transport::{read_agent_frame, Frame};
 use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
@@ -1499,7 +1499,7 @@ async fn read_all(input: Vec<u8>) -> Vec<Result<Frame, String>> {
     let mut reader = tokio::io::BufReader::new(&input[..]);
     let mut frames = Vec::new();
     loop {
-        match protocol::read_agent_frame(&mut reader).await {
+        match read_agent_frame(&mut reader).await {
             Ok(Some(frame)) => frames.push(Ok(frame)),
             Ok(None) => break,
             Err(error) => {
@@ -1789,7 +1789,7 @@ async fn the_skill_block_counts_toward_the_message_limit() {
     let skill = PromptSkill {
         id: "huge".into(),
         name: "Huge".into(),
-        block: "s".repeat(protocol::MAX_FRAME),
+        block: "s".repeat(simpleafy_acp::limits::MAX_FRAME),
         folder: None,
     };
     let error = harness

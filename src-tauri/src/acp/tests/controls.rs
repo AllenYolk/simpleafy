@@ -461,26 +461,26 @@ async fn an_agent_that_goes_into_a_blocked_mode_later_is_moved_out_of_it() {
 }
 
 #[tokio::test]
-async fn a_task_model_the_agent_lacks_is_reported_not_fatal() {
-    let (_temp, runtime, session) = runtime(Vec::new()).await;
-    let id = session.session.id.clone();
+async fn an_unavailable_model_leaves_the_session_and_preference_unchanged() {
+    let (_temp, runtime, snapshot) = runtime(Vec::new()).await;
+    let id = &snapshot.session.id;
+    let before = &snapshot.session.controls;
+    for model in ["", "ghost-model"] {
+        assert!(runtime.set_model(id, model).await.is_err());
+        assert_eq!(
+            &runtime.snapshot(id).await.unwrap().session.controls,
+            before
+        );
+    }
+    assert!(runtime
+        .agent_preferences("fixture-agent")
+        .unwrap()
+        .model
+        .is_none());
+    let changed = runtime.set_model(id, "fixture-second").await.unwrap();
     assert_eq!(
-        runtime.select_model_if_offered(&id, "").await.unwrap(),
-        crate::acp::options::ModelChoice::Kept
+        changed.session.controls.model_id.as_deref(),
+        Some("fixture-second")
     );
-    assert_eq!(
-        runtime
-            .select_model_if_offered(&id, "ghost-model")
-            .await
-            .unwrap(),
-        crate::acp::options::ModelChoice::NotOffered
-    );
-    assert_eq!(
-        runtime
-            .select_model_if_offered(&id, "fixture-second")
-            .await
-            .unwrap(),
-        crate::acp::options::ModelChoice::Selected
-    );
-    runtime.close(&id).await.unwrap();
+    runtime.close(id).await.unwrap();
 }

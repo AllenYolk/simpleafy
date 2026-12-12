@@ -5,9 +5,9 @@ use std::time::{Duration, Instant};
 
 use super::coalesce::{chunk_text, Pushed};
 use super::permission_view;
-use super::redact::Redactor;
 use super::runtime::{AcpRuntime, LiveSession, LiveState};
 use super::types::{now_ms, AvailableCommand, SessionStatus, SessionUsage, UsageCounters};
+use simpleafy_acp::redact::Redactor;
 
 const MAX_COMMANDS: usize = 128;
 const MAX_HIDDEN_TEXT: usize = 64 * 1024;

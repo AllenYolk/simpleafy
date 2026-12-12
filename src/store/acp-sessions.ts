@@ -140,7 +140,7 @@ interface AcpState {
   setSnapshot: (snapshot: AcpSnapshot) => void;
   setActive: (projectId: string, id: string | null) => void;
   setComposer: (projectId: string, patch: Partial<AcpComposer>) => void;
-  setPreSessionControl: (projectId: string, agentId: string, patch: Partial<AcpPreSessionSelection>) => void;
+  setPreSessionControl: (projectId: string, agentId: string, patch: AcpPreSessionSelection) => void;
   clearPreSessionControls: (projectId: string, agentId: string) => void;
   pendingSessionControls: Record<string, AcpPreSessionSelection>;
   ingest: (events: AcpEvent[]) => void;
@@ -512,44 +512,22 @@ export const useAcpSessionsStore = create<AcpState>((set, get) => ({
     return { activeByProject, ...withoutEvents(state, previous), ...leftQueue(state, previous) };
   }),
   setComposer: (projectId, patch) => set((state) => ({ composers: { ...state.composers, [projectId]: { ...EMPTY_COMPOSER, ...state.composers[projectId], ...patch } } })),
-  setPreSessionControl: (projectId, agentId, patch) => set((state) => {
-    const currentComposer = { ...EMPTY_COMPOSER, ...state.composers[projectId] };
-    const existing = currentComposer.preSessionControls?.[agentId] ?? {};
-    const mergedConfig = patch.configValues
-      ? { ...existing.configValues, ...patch.configValues }
-      : existing.configValues;
-    const nextSelection: AcpPreSessionSelection = {
-      ...existing,
-      ...patch,
-      ...(mergedConfig ? { configValues: mergedConfig } : {}),
-    };
-    return {
-      composers: {
-        ...state.composers,
-        [projectId]: {
-          ...currentComposer,
-          preSessionControls: {
-            ...currentComposer.preSessionControls,
-            [agentId]: nextSelection,
-          },
-        },
-      },
-    };
-  }),
-  clearPreSessionControls: (projectId, agentId) => set((state) => {
-    const currentComposer = state.composers[projectId];
-    if (!currentComposer?.preSessionControls || !(agentId in currentComposer.preSessionControls)) return state;
-    const { [agentId]: _removed, ...rest } = currentComposer.preSessionControls;
-    return {
-      composers: {
-        ...state.composers,
-        [projectId]: {
-          ...currentComposer,
-          preSessionControls: rest,
-        },
-      },
-    };
-  }),
+  setPreSessionControl: (projectId, agentId, patch) => {
+    const selections = get().composers[projectId]?.preSessionControls;
+    const existing = selections?.[agentId];
+    const configValues = patch.configValues
+      ? { ...existing?.configValues, ...patch.configValues }
+      : existing?.configValues;
+    const next = { ...existing, ...patch };
+    if (configValues) next.configValues = configValues;
+    get().setComposer(projectId, { preSessionControls: { ...selections, [agentId]: next } });
+  },
+  clearPreSessionControls: (projectId, agentId) => {
+    const selections = get().composers[projectId]?.preSessionControls;
+    if (!selections || !(agentId in selections)) return;
+    const { [agentId]: _removed, ...rest } = selections;
+    get().setComposer(projectId, { preSessionControls: rest });
+  },
   start: (projectId, agentId) => singleStart(projectId, agentId, async () => {
     const project = acpSlotProject(projectId);
     set((state) => ({ starting: { ...state.starting, [projectId]: true } }));

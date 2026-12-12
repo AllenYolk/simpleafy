@@ -1,9 +1,6 @@
-use super::{
-    catalog::Launch,
-    redact::{clear_value, Redactor},
-    types::AgentDefinition,
-};
+use super::{catalog::Launch, types::AgentDefinition};
 use serde_json::{json, Value};
+use simpleafy_acp::redact::{clear_value, Redactor};
 use std::{
     collections::BTreeMap,
     ffi::{OsStr, OsString},

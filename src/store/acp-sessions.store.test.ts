@@ -99,6 +99,22 @@ afterEach(() => {
 });
 
 describe("ACP session actions", () => {
+  it("merges pending settings per agent and clears only the connected agent", () => {
+    const store = useAcpSessionsStore.getState();
+    store.setComposer("p", { agentId: "codex" });
+    store.setPreSessionControl("p", "pi", { modelId: "other" });
+    store.setPreSessionControl("p", "codex", { configValues: { effort: "high" } });
+    store.setPreSessionControl("p", "codex", { configValues: { model: "chosen" } });
+    store.setPreSessionControl("p", "codex", { modeId: "read-only" });
+    expect(useAcpSessionsStore.getState().composers.p.preSessionControls?.codex).toEqual({
+      configValues: { effort: "high", model: "chosen" }, modeId: "read-only",
+    });
+    store.clearPreSessionControls("p", "codex");
+    expect(useAcpSessionsStore.getState().composers.p).toEqual({
+      agentId: "codex", preSessionControls: { pi: { modelId: "other" } },
+    });
+  });
+
   it("records an error per project and skips an unchanged one", () => {
     useAcpSessionsStore.getState().setError("p", "Sign in first");
     const before = useAcpSessionsStore.getState();

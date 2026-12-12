@@ -1,13 +1,8 @@
 use super::{fixture_definition, fixture_temp};
-use crate::acp::{
-    protocol::{self, Frame},
-    review::ReviewHooks,
-    runtime::AcpRuntime,
-    skill_block::PromptSkill,
-    types::*,
-};
+use crate::acp::{review::ReviewHooks, runtime::AcpRuntime, skill_block::PromptSkill, types::*};
 use crate::agent_turns::{TurnBegin, TurnChange, TurnChangeKind, TurnChanges};
 use serde_json::{json, Value};
+use simpleafy_acp::transport::{read_agent_frame, Frame};
 use std::{path::Path, sync::Arc, time::Duration};
 
 struct Harness {
@@ -248,10 +243,7 @@ fn line(value: &Value) -> Vec<u8> {
 async fn one_frame(value: &Value) -> Frame {
     let bytes = line(value);
     let mut reader = tokio::io::BufReader::new(&bytes[..]);
-    protocol::read_agent_frame(&mut reader)
-        .await
-        .unwrap()
-        .unwrap()
+    read_agent_frame(&mut reader).await.unwrap().unwrap()
 }
 
 #[tokio::test]
