@@ -809,7 +809,6 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
   const pdfIsStale = viewerDocument !== null && !pdfIsCurrent;
   const displayedBytes = viewerDocument?.bytes ?? null;
   const syncTexAvailable = canUseSyncTexForCheckpoint(displayedCheckpoint);
-  const commentable = false;
   const annotationLayerRef = useRef<HTMLDivElement>(null);
   const [annotationSlot, setAnnotationSlot] = useState<HTMLDivElement | null>(null);
   const [annotations, setAnnotations] = useState<PdfAnnotationsView | null>(null);
@@ -1330,8 +1329,6 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
         <Suspense fallback={null}>
           <PdfAnnotationsHost
             projectId={projectId}
-            annotate
-            comment={commentable}
             build={viewerDocument?.identity ?? null}
             documentReady={
               pdfLoadState.status === "ready" && pdfLoadState.documentIdentity === (viewerDocument?.identity ?? null)

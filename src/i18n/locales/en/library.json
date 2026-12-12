@@ -326,8 +326,6 @@
       "import_other": "Import {{count}} projects",
       "imported": "Imported",
       "open": "Open",
-      "openLive": "Open live",
-      "opening": "Opening",
       "ownedByYou": "Yours",
       "owner": "Owned by {{name}}",
       "archived": "Archived",

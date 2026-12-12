@@ -316,12 +316,8 @@ interface TreeCtx {
   setDragOver: (p: string | null) => void;
   onMove: (from: string, toDir: string) => void;
   git: GitDecorations;
-  peers: PeerMarks;
-  clashes: ReadonlyMap<string, string>;
   focusSibling: (path: string, step: 1 | -1) => void;
 }
-
-const NO_PEERS: PeerMarks = new Map<string, never>();
 
 export function FileTree({
   collapsed: controlledCollapsed,
@@ -350,8 +346,6 @@ export function FileTree({
   const mainExtensions = engineLoaded ? ALL_MAIN_EXTENSIONS : EMPTY_EXTENSIONS;
 
   const loading = useFilesStore((s) => s.loading);
-  const [peerMarks] = useState<PeerMarks>(NO_PEERS);
-  const clashLabels = useTreeClashLabels();
   const [expanded, setExpanded] = useState<Set<string>>(
     () => new Set(readSidebarView(projectId, "files")?.expanded),
   );
@@ -921,8 +915,6 @@ export function FileTree({
     setDragOver: updateDragOver,
     onMove: move,
     git,
-    peers: peerMarks,
-    clashes: clashLabels,
     focusSibling: (path, step) => {
       const start = flatIndex.get(path);
       if (start === undefined) return;
@@ -1642,8 +1634,6 @@ function TreeRow({
             className="size-[5.5px] shrink-0 rounded-full bg-[var(--signal)]"
           />
         )}
-        <TreeRowClash label={ctx.clashes.get(node.path)} />
-        <TreeRowPeers marks={node.isDir ? undefined : ctx.peers.get(node.path)} />
         {unreadable && (
           <span className="text-[0.6875rem] text-muted-foreground">
             {t(($) => $.workspace.files.unreadable)}
@@ -1755,19 +1745,4 @@ function FlatTreeRows({
       })}
     </div>
   );
-}
-
-// Local no-op stand-ins for the removed collaboration tree decorations.
-type PeerMarks = ReadonlyMap<string, never>;
-
-function TreeRowClash(_props: { label: string | undefined }): null {
-  return null;
-}
-
-function TreeRowPeers(_props: { marks: unknown }): null {
-  return null;
-}
-
-function useTreeClashLabels(): ReadonlyMap<string, string> {
-  return new Map();
 }
