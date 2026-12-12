@@ -35,6 +35,7 @@ vi.mock("@/store/files", () => ({
   },
 }));
 
+import { toast } from "@/lib/toast";
 import { cloudErrorCode, useCloudStore } from "./cloud";
 
 function appErr(code: string, detail?: string): string {
@@ -318,6 +319,23 @@ describe("useCloudStore", () => {
       cloudId: "remote-2",
     });
     expect(useCloudStore.getState().remote).toEqual([]);
+  });
+
+  it("reports shared bibliography conflict copies after automatic sync", async () => {
+    const state = makeState();
+    vi.mocked(toast.infoUnique).mockClear();
+    mocks.invoke.mockImplementation(async (cmd: string) => {
+      if (cmd === "cloud_sync_now") return {
+        projects: [], error: null, lastSyncedMs: 1,
+        sharedBibliography: { changed: true, suspended: false, conflicts: ["library (mini 2026-12-12).bib"] },
+      };
+      if (cmd === "cloud_state") return state;
+      if (cmd === "cloud_settings_sync") return { outcome: "current" };
+      throw new Error(`Unexpected command: ${cmd}`);
+    });
+    useCloudStore.setState({ status: "connected", state });
+    await useCloudStore.getState().syncNow(false);
+    expect(toast.infoUnique).toHaveBeenCalledWith(expect.any(String), expect.stringContaining("library (mini 2026-12-12).bib"));
   });
 
   it("preserves mid-flight pending saves and retry backoff state on transient failures", async () => {

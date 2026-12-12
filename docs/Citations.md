@@ -36,6 +36,11 @@ an entry without inserting a citation. The same dialog offers **Edit shared
 bibliography** to create or edit the shared file. Saving checks that the file
 still matches the version opened in the editor.
 
+Shared bibliography changes also follow the active S3-compatible or Dropbox
+cloud connection. Conflicting versions are preserved as named `library (...).bib`
+copies on both computers. Shared-library transfers wait for agent turns to end.
+With cloud sync disconnected, the local library remains available.
+
 ## Freezing the bibliography
 
 Choose **Freeze bibliography files** in References or the command palette.

@@ -1789,6 +1789,7 @@ impl CloudStore for DropboxStore {
     }
 
     async fn latest_cursor(&self, remote_dir: &str) -> StoreResult<Option<String>> {
+        let remote_dir = if remote_dir == "/" { "" } else { remote_dir };
         match self
             .rpc(
                 "files/list_folder/get_latest_cursor",

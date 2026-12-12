@@ -108,6 +108,7 @@ export interface SyncProjectReport {
 }
 
 export interface SyncReport {
+  sharedBibliography?: { changed: boolean; conflicts: string[]; suspended: boolean };
   projects: SyncProjectReport[];
   lastSyncedMs: number;
   error: string | null;

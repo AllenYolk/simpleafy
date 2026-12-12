@@ -660,7 +660,8 @@ async fn sync_uploads_then_downloads_what_another_computer_changed() {
     assert_eq!(reset["projects"], json!([]));
     harness.fake.with(|dropbox| {
         assert_eq!(dropbox.calls("files/list_folder/get_latest_cursor"), 1);
-        assert_eq!(dropbox.calls("files/get_metadata"), 2);
+        // Cursor reset rechecks both project manifests and the shared bibliography.
+        assert_eq!(dropbox.calls("files/get_metadata"), 3);
     });
 
     let forms = harness.fake.with(|dropbox| {
@@ -2367,4 +2368,74 @@ async fn project_a_starting_agent_while_sibling_b_syncs_does_not_advance_a_sync_
         global_before
     );
     drop(guard_alpha.lock().unwrap().take());
+}
+
+#[tokio::test]
+async fn shared_bibliography_uses_the_active_backend_and_waits_for_agent_turns() {
+    use crate::cloud::store::CloudStore;
+    let harness = Harness::new().await;
+    let path = crate::paths::simpleafy_root().unwrap().join("library.bib");
+    let original = "@misc{shared,title={Original}}";
+    std::fs::write(&path, original).unwrap();
+    assert_eq!(state().await["status"], "disconnected");
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), original);
+    assert!(sync_now(None).await.is_err());
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), original);
+    harness.connect().await;
+    let first = view(sync_now(None).await.unwrap());
+    assert!(first["error"].is_null(), "{first}");
+    assert_eq!(
+        harness.remote("/bibliography/library.bib").as_deref(),
+        Some(original)
+    );
+    let turn = crate::cloud::gate::enter_agent_turn("shared-library-command-test");
+    let changed = "@misc{shared,title={Changed}}";
+    std::fs::write(&path, changed).unwrap();
+    let held = view(sync_now(None).await.unwrap());
+    assert_eq!(held["sharedBibliography"]["suspended"], true);
+    assert_eq!(
+        harness.remote("/bibliography/library.bib").as_deref(),
+        Some(original)
+    );
+    drop(turn);
+    let finished = view(sync_now(None).await.unwrap());
+    assert!(finished["error"].is_null(), "{finished}");
+    assert_eq!(
+        harness.remote("/bibliography/library.bib").as_deref(),
+        Some(changed)
+    );
+
+    let changed = "@misc{shared,title={Updated by another machine}}";
+    harness
+        .fake
+        .with(|dropbox| dropbox.write("/bibliography/library.bib", changed.as_bytes().to_vec()));
+    let pulled = view(sync_now(None).await.unwrap());
+    assert!(pulled["error"].is_null(), "{pulled}");
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), changed);
+    harness.fake.with(|dropbox| dropbox.clear_calls());
+    let quiet = view(sync_now(None).await.unwrap());
+    assert!(quiet["error"].is_null(), "{quiet}");
+    harness
+        .fake
+        .with(|dropbox| assert_eq!(dropbox.file_calls(), 0));
+
+    cloud_disconnect().await.unwrap();
+    let bucket = FakeS3::start().await;
+    cloud_connect_credentials(
+        ProviderKind::S3,
+        bucket.config("simpleafy"),
+        KEY_ID.into(),
+        SECRET.into(),
+    )
+    .await
+    .unwrap();
+    let s3 = view(sync_now(None).await.unwrap());
+    assert!(s3["error"].is_null(), "{s3}");
+    let (remote, _) = bucket
+        .store("simpleafy")
+        .get("/bibliography/library.bib", 1024)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(remote, changed.as_bytes());
 }

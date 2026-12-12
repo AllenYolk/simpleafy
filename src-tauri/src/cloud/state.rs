@@ -191,6 +191,26 @@ pub(crate) struct SettingsState {
     pub(crate) deferred: Option<u64>,
 }
 
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub(crate) struct SharedBibliographyState {
+    #[serde(default = "dirty_by_default")]
+    pub(crate) remote_dirty: bool,
+    #[serde(default)]
+    pub(crate) base_hash: Option<String>,
+    #[serde(default)]
+    pub(crate) remote_rev: Option<String>,
+}
+
+impl Default for SharedBibliographyState {
+    fn default() -> Self {
+        Self {
+            base_hash: None,
+            remote_rev: None,
+            remote_dirty: true,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 pub(crate) struct EngineState {
     #[serde(default)]
@@ -202,7 +222,11 @@ pub(crate) struct EngineState {
     #[serde(default)]
     pub(crate) settings: SettingsState,
     #[serde(default)]
+    pub(crate) shared_bibliography: SharedBibliographyState,
+    #[serde(default)]
     pub(crate) cursor: Option<String>,
+    #[serde(default)]
+    pub(crate) cursor_scope: Option<String>,
     #[serde(default)]
     pub(crate) last_synced_ms: u64,
     #[serde(default)]
@@ -223,7 +247,9 @@ impl EngineState {
         }
         self.account = Some(account_id.to_string());
         self.cursor = None;
+        self.cursor_scope = None;
         self.settings = SettingsState::default();
+        self.shared_bibliography = SharedBibliographyState::default();
         self.quota_full = false;
         self.last_error = None;
         self.last_synced_ms = 0;

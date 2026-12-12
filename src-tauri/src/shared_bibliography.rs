@@ -5,7 +5,7 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 use simpleafy_doctools::bib_parse::parse_library;
 
-const MAX_BYTES: u64 = 16 * 1024 * 1024;
+pub(crate) const MAX_LIBRARY_BYTES: u64 = 16 * 1024 * 1024;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -60,7 +60,7 @@ fn read_at(path: &Path) -> Result<SharedBibliography, String> {
         String::from_utf8(crate::commands::read_regular_file_limited(
             path,
             "library.bib",
-            MAX_BYTES,
+            MAX_LIBRARY_BYTES,
         )?)
         .map_err(|error| error.to_string())?
     } else {
@@ -100,7 +100,7 @@ fn read_at(path: &Path) -> Result<SharedBibliography, String> {
 }
 
 fn write_at(path: &Path, content: &str, expected_hash: &str) -> Result<SharedBibliography, String> {
-    if content.len() as u64 > MAX_BYTES {
+    if content.len() as u64 > MAX_LIBRARY_BYTES {
         return Err("The shared bibliography exceeds 16 MB.".into());
     }
     parse_library(content)?;
@@ -160,8 +160,11 @@ fn copy_entry(
     for path in
         simpleafy_core::engine_spec::discover_bibliographies(root).map_err(|e| e.to_string())?
     {
-        let bytes =
-            crate::commands::read_regular_file_limited(&root.join(&path), &path, MAX_BYTES)?;
+        let bytes = crate::commands::read_regular_file_limited(
+            &root.join(&path),
+            &path,
+            MAX_LIBRARY_BYTES,
+        )?;
         let text = String::from_utf8(bytes).map_err(|e| e.to_string())?;
         let bib = parse_library(&text)?;
         if bib.get(&entry.key).is_some() {
@@ -193,7 +196,7 @@ fn copy_entry(
         String::from_utf8(crate::commands::read_regular_file_limited(
             target,
             "project bibliography",
-            MAX_BYTES,
+            MAX_LIBRARY_BYTES,
         )?)
         .map_err(|e| e.to_string())?
     } else {
@@ -285,7 +288,12 @@ mod tests {
         )
         .unwrap();
         assert_eq!(saved.entries[0].key, "stable");
-        assert!(write_at(&path, "@misc{other}", &missing.content_hash).is_err());
+        assert!(
+            write_at(&path, "@misc{other,title={Other}}", &missing.content_hash)
+                .err()
+                .unwrap()
+                .contains("changed")
+        );
         assert_eq!(read_at(&path).unwrap().content, saved.content);
     }
 
