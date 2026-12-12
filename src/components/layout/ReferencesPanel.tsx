@@ -35,7 +35,6 @@ import { useScrollTopOnChange } from "@/hooks/use-scroll-top-on-change";
 import { useSidebarViewMemory } from "@/hooks/use-sidebar-view-memory";
 import { readSidebarView } from "@/store/sidebar-view-state";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip } from "@/components/ui/tooltip";
 import { CleanLibraryDialog } from "@/components/layout/CleanLibraryDialog";
@@ -391,7 +390,6 @@ export function ReferencesPanel() {
       id: "results",
       label: t(($) => $.references.tabs.results),
       icon: ListRestart,
-      count: query ? undefined : 0,
     },
     {
       id: "citations",
@@ -604,31 +602,23 @@ export function ReferencesPanel() {
             aria-label={t(($) => $.references.panel.viewTabs)}
             fill
           >
-            {tabs.map(({ id, label, icon: Icon, count }) => (
-              <TabsTrigger
-                key={id}
-                value={id}
-                aria-label={
-                  count !== undefined && count > 0
-                    ? t(($) => $.references.panel.tabWithCount, { label, count })
-                    : label
-                }
-                onClick={() => setView(id)}
-                className="gap-1.5 px-2 [&_svg]:size-3.5 [&_svg]:shrink-0"
-              >
-                <Icon aria-hidden />
-                <span className="truncate">{label}</span>
-                {count !== undefined && count > 0 ? (
-                  <Badge
-                    aria-hidden
-                    variant="secondary"
-                    className="h-4 min-w-4 px-1 text-[0.625rem] tabular-nums"
+            {tabs.map(({ id, label, icon: Icon, count }) => {
+              const name = count !== undefined && count > 0
+                ? t(($) => $.references.panel.tabWithCount, { label, count })
+                : label;
+              return (
+                <Tooltip key={id} label={name} side="top">
+                  <TabsTrigger
+                    value={id}
+                    aria-label={name}
+                    onClick={() => setView(id)}
+                    className="h-7 w-full px-1"
                   >
-                    {count}
-                  </Badge>
-                ) : null}
-              </TabsTrigger>
-            ))}
+                    <Icon aria-hidden className="size-4" />
+                  </TabsTrigger>
+                </Tooltip>
+              );
+            })}
           </TabsList>
         </Tabs>
         <div className="relative mt-2">
