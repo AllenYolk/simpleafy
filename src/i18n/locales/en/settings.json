@@ -1280,6 +1280,31 @@
       "download": "Download TinyTeX (~250 MB)",
       "resume": "Resume download ({{size}} MB done)",
       "update": "Update"
+    },
+    "latexdiff": {
+      "heading": "Diff PDF (latexdiff)",
+      "tooltip": "Configure how Simpleafy runs latexdiff when generating PDF diffs. Triggering Diff PDF from the editor uses these defaults directly without opening a dialog.",
+      "sourceLabel": "Tool source",
+      "sourceExternal": "External latexdiff",
+      "sourceBundled": "Bundled latexdiff {{version}} (system Perl)",
+      "sourceMissing": "Unavailable (install TeX Live / MacTeX or Perl)",
+      "sourceChecking": "Checking…",
+      "markupStyleLabel": "Markup style",
+      "markupStyleHint": "Visual style for added and deleted text in Diff PDF.",
+      "markupUnderline": "Underline (blue underline / red strike)",
+      "markupChangebar": "Changebar (margin bars only)",
+      "markupCfont": "Color font (color differentiation)",
+      "mathMarkupLabel": "Equation markup granularity",
+      "mathMarkupHint": "Controls how differences inside equations are marked.",
+      "mathCoarse": "Coarse (balanced default)",
+      "mathOff": "Off (most reliable for complex equations)",
+      "mathWhole": "Whole equation",
+      "flattenLabel": "Flatten multi-file documents (--flatten)",
+      "flattenHint": "Expand \\input, \\include, and \\subfile chapters before diffing.",
+      "excludeLabel": "Exclude custom macros (--exclude-textcmd)",
+      "excludeHint": "Comma-separated macro names (ASCII letters, @, *) skipped by latexdiff.",
+      "excludePlaceholder": "e.g. todo, mycustomcmd",
+      "excludeInvalid": "Invalid macro name “{{token}}”. Only ASCII letters, @, and * are allowed."
     }
   },
   "integrations": {

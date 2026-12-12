@@ -16,6 +16,7 @@ import {
   CloudDownload,
   Copy,
   Diff,
+  FileDiff,
   FileSymlink,
   Files,
   GitBranch,
@@ -51,6 +52,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { FileIcon } from "@/components/files/fileIcon";
 import { GitStatusBadge, gitStatusMeta } from "@/components/files/gitStatus";
 import { useDiffStore } from "@/store/diff";
+import { useDiffPdfStore } from "@/store/diff-pdf";
 import { useFilesStore } from "@/store/files";
 import { useGitStatusStore } from "@/store/git-status";
 import { sameGitChanges } from "@/lib/git-changes";
@@ -1125,6 +1127,25 @@ export function SourceControl() {
                       className="flex size-6 items-center justify-center rounded text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-accent"
                     >
                       <Diff className="size-3" />
+                    </button>
+                  </Tooltip>
+                  <Tooltip label={t(($) => $.shell.sourceControl.commitDiffPdf)}>
+                    <button
+                      type="button"
+                      aria-label={t(($) => $.shell.sourceControl.commitDiffPdf)}
+                      onClick={() => {
+                        if (!projectId) return;
+                        void useDiffPdfStore.getState().generate({
+                          projectId,
+                          left: commit.parents[0]
+                            ? { kind: "git", rev: commit.parents[0], label: commit.parents[0].slice(0, 7) }
+                            : { kind: "git", rev: "EMPTY_TREE", label: "Empty" },
+                          right: { kind: "git", rev: commit.oid, label: commit.short },
+                        });
+                      }}
+                      className="flex size-6 items-center justify-center rounded text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-accent"
+                    >
+                      <FileDiff className="size-3" />
                     </button>
                   </Tooltip>
                   <button

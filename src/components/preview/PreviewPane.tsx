@@ -40,6 +40,8 @@ import { CompileOfferButton } from "./CompileOfferButton";
 import { useFilesStore } from "@/store/files";
 import { effectiveMainDocMissing, useCompileTarget } from "@/lib/tex-root";
 import { usePdfViewStore } from "@/store/pdf-view";
+import { useDiffPdfStore } from "@/store/diff-pdf";
+import { DiffPdfPreviewMode } from "./DiffPdfPreviewMode";
 import { useSettingsStore } from "@/store/settings";
 import { SidebarCollapseToggle } from "@/components/layout/WorkspaceControls";
 import { PANE_BAR_CLASS, PaneDragGrip, usePaneBar } from "@/components/layout/pane-reorder";
@@ -1358,6 +1360,8 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
     ))
   );
 
+  const diffPdfActive = useDiffPdfStore((s) => s.active && s.projectId === projectId);
+
   return (
     <div
       ref={rootRef}
@@ -1388,14 +1392,18 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
           />
         </Suspense>
       ) : null}
-      {!zen && renderPreviewToolbar()}
+      {diffPdfActive ? (
+        <DiffPdfPreviewMode />
+      ) : (
+        <>
+          {!zen && renderPreviewToolbar()}
 
-      <div
-        data-tour="project-preview-content"
-        className="relative min-h-0 flex-1 overflow-hidden"
-      >
-        {tab === "logs" ? <LogPane /> : null}
-        {renderPreviewBody()}
+          <div
+            data-tour="project-preview-content"
+            className="relative min-h-0 flex-1 overflow-hidden"
+          >
+            {tab === "logs" ? <LogPane /> : null}
+            {renderPreviewBody()}
         <div className="sr-only" aria-live="polite">
           {pdfIsStale
             ? t(($) => $.preview.a11y.stale, {
@@ -1410,6 +1418,8 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
             : ""}
         </div>
       </div>
+        </>
+      )}
 
     </div>
   );

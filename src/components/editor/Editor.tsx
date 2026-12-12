@@ -20,6 +20,7 @@ import { inWidgetControl } from "@/lib/field-history";
 import { ChangedOnDiskBanner } from "./ChangedOnDiskBanner";
 import { CloseAssistantTabsButton, EditorTabStrip } from "./EditorTabStrip";
 import { useDiffStore, diffKey } from "@/store/diff";
+import { useDiffPdfStore } from "@/store/diff-pdf";
 import { useZenStore } from "@/store/zen";
 import { isImagePath } from "@/lib/image-mime";
 import { basename } from "@/lib/path-utils";
@@ -271,7 +272,30 @@ export function Editor() {
             </div>
           }
         >
-          <DiffView />
+          <DiffView
+            renderDiffPdfAction={({ left, right }) => {
+              const currentProjectId = useFilesStore.getState().projectId;
+              if (!currentProjectId || left.kind === "disk" || right.kind === "disk") return null;
+              return (
+                <button
+                  type="button"
+                  data-testid="diff-generate-pdf-button"
+                  aria-label={t(($) => $.editor.diff.generateDiffPdfTooltip)}
+                  onClick={() =>
+                    void useDiffPdfStore.getState().generate({
+                      projectId: currentProjectId,
+                      left,
+                      right,
+                    })
+                  }
+                  className="flex h-6 items-center gap-1 rounded-md border border-border px-2 text-[0.6875rem] text-foreground hover:bg-accent"
+                >
+                  <FileText className="size-3" />
+                  <span>{t(($) => $.editor.diff.generateDiffPdf)}</span>
+                </button>
+              );
+            }}
+          />
         </ErrorBoundary>
       );
     }

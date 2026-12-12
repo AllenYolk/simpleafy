@@ -857,6 +857,50 @@ export interface GitDiffFile {
     deletions: number;
     binary: boolean;
 }
+export type LatexdiffMarkupStyle = "UNDERLINE" | "CHANGEBAR" | "CFONT";
+export type LatexdiffMathMarkup = "coarse" | "off" | "whole";
+export interface LatexdiffProbeResult {
+    available: boolean;
+    source: "external" | "bundled" | "missing";
+    latexdiffPath: string | null;
+    perlPath: string | null;
+    version: string | null;
+    message: string | null;
+}
+export type LatexdiffRevisionPayload =
+    | { kind: "worktree" }
+    | { kind: "index" }
+    | { kind: "git"; rev: string }
+    | { kind: "checkpoint"; snapshotRoot: string };
+export interface LatexdiffOptions {
+    markupStyle?: LatexdiffMarkupStyle;
+    mathMarkup?: LatexdiffMathMarkup;
+    flatten?: boolean;
+    excludeTextcmd?: string;
+    safeMode?: boolean;
+    offline?: boolean;
+}
+export interface LatexdiffGenerateRequest {
+    projectId: string;
+    mainDoc?: string | null;
+    left: LatexdiffRevisionPayload;
+    right: LatexdiffRevisionPayload;
+    options?: LatexdiffOptions;
+    unsavedFiles?: Record<string, string>;
+}
+export interface LatexdiffGenerateResult {
+    ok: boolean;
+    stage: "ok" | "probe" | "extract" | "latexdiff" | "compile" | "cancelled";
+    runId: string | null;
+    hasPdf: boolean;
+    hasDiffTex: boolean;
+    toolSource: "external" | "bundled" | "missing";
+    errorSummary: string | null;
+    log: string;
+    errors: CompileError[];
+    diagnostics: LogDiagnostic[];
+    elapsedMs: number;
+}
 export interface GitConflict {
     path: string;
     status: string;
@@ -1153,6 +1197,13 @@ export interface BackendPort {
   gitAbortMerge: (projectId: string, expectedGeneration: number) => Promise<GitWorktreeOperationResult>;
   gitShow: (projectId: string, rev: string, path: string) => Promise<string>;
   gitDiffFiles: (projectId: string, leftRev: string, rightRev: string) => Promise<GitDiffFile[]>;
+  latexdiffProbe: () => Promise<LatexdiffProbeResult>;
+  latexdiffGenerate: (request: LatexdiffGenerateRequest) => Promise<LatexdiffGenerateResult>;
+  latexdiffCancel: () => Promise<boolean>;
+  latexdiffReadPdf: (runId: string) => Promise<ArrayBuffer>;
+  latexdiffExportPdf: (runId: string, dest: string) => Promise<void>;
+  latexdiffExportTex: (runId: string, dest: string) => Promise<void>;
+  latexdiffCleanup: (runId: string) => Promise<void>;
   duplicateProject: (projectId: string, newName: string) => Promise<string>;
   clearBuildCache: (projectId: string) => Promise<void>;
   recycleProject: (projectId: string) => Promise<void>;

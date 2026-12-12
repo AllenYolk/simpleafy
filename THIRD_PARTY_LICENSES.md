@@ -24,6 +24,7 @@ cargo install cargo-about && cargo about generate about.hbs   # Rust / backend
 | Component | Purpose | License |
 |---|---|---|
 | [Tectonic](https://tectonic-typesetting.github.io/) | LaTeX compiler (sidecar) | MIT |
+| [latexdiff 1.4.0](https://github.com/ftilmann/latexdiff/releases/tag/1.4.0) | Standalone LaTeX diff generator script (`src-tauri/resources/latexdiff/latexdiff-so`, embeds `Algorithm::Diff 1.15`; uses system Perl on macOS) | GPL-3.0-or-later (`src-tauri/resources/licenses/latexdiff-GPL-3.0.txt`) |
 | [Biber 2.17](https://sourceforge.net/projects/biblatex-biber/) | Bibliography backend for biblatex (`tectonic-biber` sidecar, version-pinned to Tectonic’s biblatex). Modified: `scripts/biber/harden-biber.mjs` lists every change, and the Linux ARM64 build also carries upstream commit d9e96171. | Artistic-2.0 / GPL-1.0-or-later |
 | Libraries packed into the Linux ARM64 Biber by `scripts/biber/build-linux.sh` | Perl 5.32 and the CPAN modules in `scripts/biber/cpan-lock.txt`, btparse, libxml2, libxslt, ICU 67, OpenSSL 1.1, libgcrypt, libgpg-error, zlib, bzip2, liblzma, Berkeley DB 5.3, GDBM, libcrypt, libstdc++ | Each under its own license; see the Debian 11 package copyright files |
 

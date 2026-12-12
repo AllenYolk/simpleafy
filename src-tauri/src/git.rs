@@ -4074,6 +4074,67 @@ pub async fn git_show(project_id: String, rev: String, path: String) -> Result<S
     .map_err(|e| e.to_string())?
 }
 
+pub(crate) fn extract_revision_to_dir(
+    project_id: &str,
+    rev: &str,
+    dest: &std::path::Path,
+) -> Result<(), String> {
+    validate_diff_rev(rev)?;
+    let _worktree = crate::worktree_lock::ProjectWorktreeLock::shared(project_id)?;
+    let Some(root) = initialized_repo(project_id)? else {
+        return Err("This project does not have a Git repository.".into());
+    };
+    std::fs::create_dir_all(dest)
+        .map_err(|e| format!("Could not prepare Git extraction folder: {e}"))?;
+    if rev == "EMPTY_TREE" {
+        return Ok(());
+    }
+    let paths: Vec<String> = if rev == "INDEX" {
+        let out = run_git_read_only(&root, &["ls-files", "-z"])?;
+        if !out.status.success() {
+            return Err(out_to_string(&out));
+        }
+        out.stdout
+            .split(|&b| b == 0)
+            .filter(|s| !s.is_empty())
+            .map(|s| String::from_utf8_lossy(s).to_string())
+            .collect()
+    } else {
+        let out = run_git_read_only(&root, &["ls-tree", "-r", "--name-only", "-z", rev])?;
+        if !out.status.success() {
+            return Err(out_to_string(&out));
+        }
+        out.stdout
+            .split(|&b| b == 0)
+            .filter(|s| !s.is_empty())
+            .map(|s| String::from_utf8_lossy(s).to_string())
+            .collect()
+    };
+
+    for rel in paths {
+        if validate_repo_relative_path(&rel).is_err() || is_internal_repo_path(&rel) {
+            continue;
+        }
+        let object = if rev == "INDEX" {
+            format!(":{rel}")
+        } else {
+            format!("{rev}:{rel}")
+        };
+        let out = run_git_read_only(&root, &["show", &object])?;
+        if !out.status.success() {
+            continue;
+        }
+        let target = dest.join(&rel);
+        if let Some(parent) = target.parent() {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| format!("Could not create directory for {rel}: {e}"))?;
+        }
+        std::fs::write(&target, &out.stdout)
+            .map_err(|e| format!("Could not extract {rel}: {e}"))?;
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn git_diff_files(
     project_id: String,

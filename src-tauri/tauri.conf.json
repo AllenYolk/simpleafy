@@ -54,6 +54,7 @@
       "resources/licenses/": "resources/licenses/",
       "resources/language-servers/": "resources/language-servers/",
       "resources/skills/": "resources/skills/",
+      "resources/latexdiff/": "resources/latexdiff/",
       "resources/skills-catalog.json": "resources/skills-catalog.json"
     },
     "macOS": {

@@ -399,6 +399,56 @@ fn checkpoint_read_text_sync(
     String::from_utf8(bytes).map_err(|_| "That file is not text.".to_string())
 }
 
+pub(crate) fn extract_snapshot_to_dir(
+    project_id: &str,
+    snapshot_root: &str,
+    dest: &std::path::Path,
+) -> Result<(), String> {
+    let _worktree = crate::worktree_lock::ProjectWorktreeLock::shared(project_id)?;
+    require_active_project(project_id)?;
+    let root = parse_snapshot_root(snapshot_root)?;
+    let store = require_existing_store(project_id)?;
+    let files = store
+        .checkpoint_files(&root)
+        .map_err(|_| "Could not read files from the selected Checkpoint.".to_string())?
+        .ok_or_else(|| "The selected Checkpoint no longer exists.".to_string())?;
+    std::fs::create_dir_all(dest)
+        .map_err(|e| format!("Could not prepare checkpoint extraction folder: {e}"))?;
+    for file in files {
+        if !file.stored || file.relative_path.is_empty() {
+            continue;
+        }
+        let rel = std::path::Path::new(&file.relative_path);
+        if rel.is_absolute()
+            || rel.components().any(|c| {
+                matches!(
+                    c,
+                    std::path::Component::ParentDir
+                        | std::path::Component::RootDir
+                        | std::path::Component::Prefix(_)
+                )
+            })
+        {
+            continue;
+        }
+        let target = dest.join(rel);
+        if let Some(parent) = target.parent() {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| format!("Could not create checkpoint folder: {e}"))?;
+        }
+        let mut out = std::fs::File::create(&target).map_err(|e| {
+            format!(
+                "Could not write checkpoint file {}: {e}",
+                file.relative_path
+            )
+        })?;
+        let _ = store
+            .write_file_to(&root, &file.relative_path, &mut out)
+            .map_err(|_| format!("Could not extract checkpoint file {}.", file.relative_path))?;
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn checkpoint_read_text(
     project_id: String,

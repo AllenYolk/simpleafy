@@ -52,6 +52,7 @@ mod known_folders;
 mod language_service;
 mod latex_engine;
 mod latex_package_index;
+mod latexdiff;
 mod library_db;
 mod linked_copy;
 mod linked_registry;
@@ -927,6 +928,13 @@ pub fn run() {
             git::git_abort_merge,
             git::git_show,
             git::git_diff_files,
+            latexdiff::latexdiff_probe,
+            latexdiff::latexdiff_generate,
+            latexdiff::latexdiff_cancel,
+            latexdiff::latexdiff_read_pdf,
+            latexdiff::latexdiff_export_pdf,
+            latexdiff::latexdiff_export_tex,
+            latexdiff::latexdiff_cleanup,
             attachments::attachment_put,
             attachments::attachment_put_text,
             attachments::attachment_read,

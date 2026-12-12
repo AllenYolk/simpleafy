@@ -16,6 +16,7 @@ import {
   ChevronRight,
   Copy,
   Download,
+  FileDiff,
   FileUp,
   FolderOpen,
   GitCompare,
@@ -71,6 +72,7 @@ import { notifyError, toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { showInFileManagerLabel } from "@/lib/file-manager-label";
 import { useDiffStore } from "@/store/diff";
+import { useDiffPdfStore } from "@/store/diff-pdf";
 import { runWithEditorMutationLease, useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
 import { Spinner } from "@/components/ui/spinner";
@@ -447,6 +449,7 @@ interface TimelineEntryProps {
   onRestore: () => void;
   onCompareCurrent: () => void;
   onCompareWith: (otherSnapshotRoot: string, otherLabel: string) => void;
+  onDiffPdf: () => void;
   onDelete: () => void;
   onCopyRoot: () => void;
   onRetryFiles: () => void;
@@ -478,6 +481,7 @@ function TimelineEntry({
   onRestore,
   onCompareCurrent,
   onCompareWith,
+  onDiffPdf,
   onDelete,
   onCopyRoot,
   onRetryFiles,
@@ -583,6 +587,18 @@ function TimelineEntry({
             {t(($) => $.editor.checkpoints.entry.compare)}
           </Button>
         )}
+        <Tooltip label={t(($) => $.editor.checkpoints.entry.diffPdfFor, { version })}>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={t(($) => $.editor.checkpoints.entry.diffPdfFor, { version })}
+            disabled={busy}
+            onClick={onDiffPdf}
+          >
+            <FileDiff className="size-3.5" />
+            {t(($) => $.editor.checkpoints.entry.diffPdf)}
+          </Button>
+        </Tooltip>
         <Button
           variant="ghost"
           size="sm"
@@ -838,6 +854,7 @@ interface TimelineActions {
     otherSnapshotRoot: string,
     otherLabel: string,
   ) => void;
+  diffPdf: (checkpoint: CheckpointSummary, version: string) => void;
   remove: (checkpoint: CheckpointSummary) => void;
   copyRoot: (snapshotRoot: string) => void;
   retryFiles: (snapshotRoot: string) => void;
@@ -880,6 +897,7 @@ const TimelineRow = memo(function TimelineRow({ actions, ...entry }: Readonly<Ti
       onCompareWith={(otherRoot, otherLabel) =>
         actions.compareWith(checkpoint, version, otherRoot, otherLabel)
       }
+      onDiffPdf={() => actions.diffPdf(checkpoint, version)}
       onDelete={() => actions.remove(checkpoint)}
       onCopyRoot={() => actions.copyRoot(root)}
       onRetryFiles={() => actions.retryFiles(root)}
@@ -986,6 +1004,7 @@ export function CheckpointsPanel({
         timelineActionsRef.current?.compareCurrent(checkpoint, version),
       compareWith: (checkpoint, version, otherSnapshotRoot, otherLabel) =>
         timelineActionsRef.current?.compareWith(checkpoint, version, otherSnapshotRoot, otherLabel),
+      diffPdf: (checkpoint, version) => timelineActionsRef.current?.diffPdf(checkpoint, version),
       remove: (checkpoint) => timelineActionsRef.current?.remove(checkpoint),
       copyRoot: (snapshotRoot) => timelineActionsRef.current?.copyRoot(snapshotRoot),
       retryFiles: (snapshotRoot) => timelineActionsRef.current?.retryFiles(snapshotRoot),
@@ -1537,6 +1556,18 @@ export function CheckpointsPanel({
         right: { kind: "checkpoint", snapshotRoot: checkpoint.snapshot_root, label },
         showFileList: true,
         title: `${otherLabel} ↔ ${label}`,
+      });
+      if (source) source.close();
+      else closeVersioning();
+    },
+    diffPdf: (checkpoint, version) => {
+      if (!projectId) return;
+      const label = checkpoint.label?.trim() || version;
+      void useDiffPdfStore.getState().generate({
+        projectId,
+        left: { kind: "checkpoint", snapshotRoot: checkpoint.snapshot_root, label },
+        right: { kind: "worktree" },
+        leftLabel: label,
       });
       if (source) source.close();
       else closeVersioning();
