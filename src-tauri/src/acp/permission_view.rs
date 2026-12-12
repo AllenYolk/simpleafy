@@ -337,6 +337,25 @@ fn apply_unique_snippet(text: &str, old_snippet: &str, new_snippet: &str) -> Opt
     Some(patched)
 }
 
+pub(super) fn frozen_bibliography_target(
+    root: &Path,
+    remembered: Option<&ToolCallView>,
+    call: &Value,
+) -> Option<String> {
+    let mut view = remembered.cloned().unwrap_or_default();
+    view.apply(call);
+    if !matches!(view.kind.as_deref(), Some("edit" | "delete" | "move")) && view.diffs.is_empty() {
+        return None;
+    }
+    view.locations
+        .iter()
+        .chain(view.write_input_paths.iter())
+        .map(String::as_str)
+        .chain(view.diffs.iter().map(|diff| diff.path.as_str()))
+        .map(|path| display_path(root, path))
+        .find(|path| path.to_ascii_lowercase().ends_with(".bib"))
+}
+
 pub(super) fn scope_violation(
     root: &Path,
     scope: &crate::agent_turns::ResolvedScope,
@@ -465,6 +484,22 @@ fn slash_path(path: &Path) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn frozen_bibliography_paths_reject_writes_and_allow_reads() {
+        let root = std::path::Path::new("/paper");
+        for kind in ["edit", "delete", "move"] {
+            let call = serde_json::json!({"kind":kind,"locations":[{"path":"/paper/refs.bib"}]});
+            assert_eq!(
+                super::frozen_bibliography_target(root, None, &call).as_deref(),
+                Some("refs.bib")
+            );
+        }
+        let read = serde_json::json!({"kind":"read","locations":[{"path":"/paper/refs.bib"}]});
+        assert!(super::frozen_bibliography_target(root, None, &read).is_none());
+        let tex = serde_json::json!({"kind":"edit","locations":[{"path":"/paper/main.tex"}]});
+        assert!(super::frozen_bibliography_target(root, None, &tex).is_none());
+    }
+
     use super::*;
     use serde_json::json;
 

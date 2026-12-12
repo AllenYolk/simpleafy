@@ -1,7 +1,10 @@
+import { notifyError } from "@/lib/toast";
 import { useTranslation } from "react-i18next";
 import {
   BookPlus,
   ClipboardCheck,
+  LockKeyhole,
+  UnlockKeyhole,
   BookOpenText,
   Braces,
   Info,
@@ -58,7 +61,7 @@ import type {
   ProjectIntelligenceState,
   ProjectUse,
 } from "@/lib/project-intelligence/types";
-import { verifyProjectBibliography } from "@/lib/citation/verification";
+import { loadBibliographyFreeze, toggleBibliographyFreeze, verifyProjectBibliography } from "@/lib/citation/verification";
 import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";
 import {
@@ -331,6 +334,10 @@ export function ReferencesPanel() {
   );
   const notice = useAnalysisNotice();
   const verified = useReferencesStore(s => s.verifiedProjectId === projectId ? s.verified : undefined);
+  const bibliographyFrozen = useReferencesStore(state => state.frozenProjectId === projectId && state.bibliographyFrozen);
+  useEffect(() => {
+    if (projectId) void loadBibliographyFreeze(projectId).catch(error => notifyError("load bibliography freeze", error));
+  }, [projectId]);
   const citationNodes = useMemo(
     () => (snapshot ? buildCitationNodes(snapshot, verified) : []),
     [snapshot, verified],
@@ -523,6 +530,15 @@ export function ReferencesPanel() {
         className="flex h-full min-h-0 flex-col"
       >
         <SidebarPanelHeader icon={SearchCode} title={t(($) => $.references.panel.title)}>
+        {view === "citations" && projectId ? (
+          <Tooltip label={t(bibliographyFrozen ? ($) => $.references.verification.unfreeze : ($) => $.references.verification.freeze)} side="bottom">
+            <Button variant="ghost" size="icon" className="size-7" aria-pressed={bibliographyFrozen}
+              aria-label={t(bibliographyFrozen ? ($) => $.references.verification.unfreeze : ($) => $.references.verification.freeze)}
+              onClick={() => void toggleBibliographyFreeze(projectId)}>
+              {bibliographyFrozen ? <LockKeyhole aria-hidden className="size-3.5" /> : <UnlockKeyhole aria-hidden className="size-3.5" />}
+            </Button>
+          </Tooltip>
+        ) : null}
         {view === "citations" && projectId ? (
           <Tooltip label={t(($) => $.references.verification.action)} side="bottom">
             <Button variant="ghost" size="icon" className="size-7" aria-label={t(($) => $.references.verification.action)} onClick={() => void verifyProjectBibliography(projectId)}>

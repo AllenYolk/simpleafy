@@ -29,6 +29,9 @@ pub async fn clean_bibtex_library(
     preview_token: Option<String>,
     expected_generation: Option<u64>,
 ) -> Result<AppCleanOutcome, String> {
+    if apply {
+        crate::citation::require_writable_bibliography(&project_id, &bib_path)?;
+    }
     if !apply {
         return tauri::async_runtime::spawn_blocking(move || {
             let _lock = crate::worktree_lock::ProjectWorktreeLock::shared(&project_id)?;
@@ -49,6 +52,7 @@ pub async fn clean_bibtex_library(
         project_id.clone(),
         expected_generation,
         move |root| {
+            crate::citation::require_writable_bibliography(&backup_project_id, &bib_path)?;
             let backups = backup_location(&backup_project_id)?;
             let plan = plan_project(root, &bib_path).map_err(|error| error.message)?;
             let changed = plan.changes_files();
@@ -82,6 +86,32 @@ pub(crate) async fn clean_after_turn<R: tauri::Runtime>(
     changes: crate::agent_turns::TurnChanges,
     scope: Option<crate::agent_turns::ResolvedScope>,
 ) -> Result<crate::agent_turns::TurnChanges, String> {
+    if crate::citation::bibliography_frozen(project)? {
+        if let Some(snapshot) = changes.snapshot_id.clone() {
+            let paths = match crate::agent_turns::reconcile_frozen_bibliography(
+                app,
+                state,
+                project.to_owned(),
+                snapshot,
+            )
+            .await
+            {
+                Ok(paths) => paths,
+                Err(error) => {
+                    crate::cloud::gate::mark_reconcile_blocked(project);
+                    return Err(error);
+                }
+            };
+            if !paths.is_empty() {
+                use tauri::Emitter;
+                if let Some(label) = crate::project_windows::owner_of(project) {
+                    let _=app.emit_to(tauri::EventTarget::webview_window(label),"bibliography-cleanup-notice",
+                        serde_json::json!({"projectId":project,"notes":[format!("Changes to the frozen bibliography were rejected and restored: {}",paths.join(", "))]}));
+                }
+            }
+        }
+        return Ok(changes);
+    }
     let Some(snapshot) = changes.snapshot_id.clone() else {
         return Ok(changes);
     };

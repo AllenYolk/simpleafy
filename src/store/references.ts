@@ -24,6 +24,8 @@ export interface ReferenceQuery {
 }
 
 interface ReferencesStore {
+  frozenProjectId: string | null;
+  bibliographyFrozen: boolean;
   verifiedProjectId: string | null;
   verified: Record<string, Record<string, VerifiedEntry & { review?: { hash: string; changes: TurnChanges } }>>;
   recordReview: (project: string, path: string, entry: VerifiedEntry, changes: TurnChanges) => void;
@@ -35,6 +37,8 @@ interface ReferencesStore {
 }
 
 export const useReferencesStore = create<ReferencesStore>((set) => ({
+  frozenProjectId: null,
+  bibliographyFrozen: false,
   verifiedProjectId: null,
   verified: {},
   recordReview: (project, path, entry, changes) => set(state => {

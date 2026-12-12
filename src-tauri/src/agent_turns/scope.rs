@@ -217,10 +217,14 @@ fn reconcile(
     report
         .unresolved
         .extend(record.skipped.iter().map(|file| file.path.clone()));
+    // Bibliography reconciliation also restores filesystem protection after this scope pass.
+    let bibliography_frozen = crate::citation::bibliography_frozen(project_id)?;
     let mut whole = Vec::new();
     let mut changed = false;
     for change in &record.changes {
-        if change.build {
+        if change.build
+            || (bibliography_frozen && change.path.to_ascii_lowercase().ends_with(".bib"))
+        {
             continue;
         }
         let selection = selections.iter().find(|(index, _)| *index == change.index);

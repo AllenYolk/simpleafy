@@ -1,3 +1,4 @@
+import { useReferencesStore } from "@/store/references";
 import {
   AlignLeft,
   ArrowDownToLine,
@@ -87,7 +88,7 @@ import {
   toggleInlineEdit,
   toggleSentenceSuggestions,
 } from "@/components/editor/cm/inline-ai/openSession";
-import { verifyProjectBibliography } from "@/lib/citation/verification";
+import { toggleBibliographyFreeze, verifyProjectBibliography } from "@/lib/citation/verification";
 import { toast } from "@/lib/toast";
 import type { EditScopeKind } from "@/lib/edit-scope";
 import { openMissingCitations, openZoteroUpdates } from "@/features/zotero-actions";
@@ -351,6 +352,19 @@ export function registerPaletteCommands() {
   const latexEquation = ins("\\begin{equation}\n  \n\\end{equation}\n");
   const latexLabel = ins(String.raw`\label{}`);
   const palette: PaletteRegistrar = (cmd) => registerCommand({ ...cmd, surfaces: ["palette"] });
+  palette({
+    id: "palette.freeze-bibliography",
+    group: () => i18n.t(($) => $.shell.commandGroups.project),
+    label: ctx => {
+      const state = useReferencesStore.getState();
+      if (state.frozenProjectId !== ctx.projectId) return i18n.t(($) => $.references.verification.toggleFreeze);
+      return i18n.t(state.bibliographyFrozen ? ($) => $.references.verification.unfreeze : ($) => $.references.verification.freeze);
+    },
+    order: 122,
+    icon: () => <ShieldCheck className="size-4" />,
+    when: ctx => !!ctx.projectId,
+    run: ctx => { if (ctx.projectId) void toggleBibliographyFreeze(ctx.projectId); },
+  });
   palette({
     id: "palette.verify-bibliography",
     order: 121,

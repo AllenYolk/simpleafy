@@ -937,6 +937,8 @@ pub fn run() {
             citation::verify_project_bibliography,
             citation::update_verified_entry,
             citation::set_citation_verification_online,
+            citation::get_bibliography_frozen,
+            citation::set_bibliography_frozen,
             skills::skills_replace_with_builtin,
             literature::literature_search_all,
             acp::commands::acp_preferences,

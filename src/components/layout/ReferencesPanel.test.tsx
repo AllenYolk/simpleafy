@@ -8,10 +8,10 @@ import { assembleProjectIntelligence } from "@/lib/project-intelligence/assemble
 import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";
 import { useReferencesStore } from "@/store/references";
-import { verifyProjectBibliography } from "@/lib/citation/verification";
+import { toggleBibliographyFreeze, verifyProjectBibliography } from "@/lib/citation/verification";
 import { ReferencesPanel } from "./ReferencesPanel";
 
-vi.mock("@/lib/citation/verification", () => ({ verifyProjectBibliography: vi.fn() }));
+vi.mock("@/lib/citation/verification", () => ({ verifyProjectBibliography: vi.fn(), loadBibliographyFreeze: vi.fn(async () => false), toggleBibliographyFreeze: vi.fn() }));
 
 vi.mock("@/lib/project-intelligence/navigation", () => ({
   navigateToProjectRange: vi.fn(),
@@ -78,6 +78,16 @@ afterEach(() => {
 });
 
 describe("ReferencesPanel controls", () => {
+  it("shows the persisted freeze state and offers thaw", async () => {
+    useReferencesStore.setState({ frozenProjectId: "project", bibliographyFrozen: true });
+    render(<ReferencesPanel />);
+    const toggle=screen.getByRole("button", { name: "Unfreeze bibliography files" });
+    expect(toggle).toHaveAttribute("aria-pressed","true");
+    await userEvent.click(toggle);
+    expect(toggleBibliographyFreeze).toHaveBeenCalledWith("project");
+    useReferencesStore.setState({ frozenProjectId:null,bibliographyFrozen:false });
+  });
+
   it("starts full verification for the current project", async () => {
     render(<ReferencesPanel />);
     await userEvent.click(screen.getByRole("button", { name: "Verify bibliography" }));
