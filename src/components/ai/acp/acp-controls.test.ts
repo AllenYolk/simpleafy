@@ -235,6 +235,23 @@ describe("listbox keys", () => {
 });
 
 describe("pre-session controls", () => {
+  it("only displays Full access for a remembered project grant, never a prior session or pending request", () => {
+    const savedControls = controls(codexOptions("agent-full-access"));
+    const input = { agent: agent("codex"), savedControls };
+    const full = { value: "agent-full-access", name: "Full access" };
+    const remembered = { effort: null, mode: full, provider: null };
+    expect(resolvePreSessionControls(input).modeId).toBeNull();
+    expect(resolvePreSessionControls({ ...input, preferences: remembered }).modeId).toBe(full.value);
+    const fresh = resolvePreSessionControls({
+      ...input,
+      preferences: { ...remembered, mode: { value: "agent", name: "Auto review" } },
+      pending: { modeId: full.value },
+    });
+    const mode = groupControls(fresh).mode;
+    expect(mode && currentModeId(mode)).toBe("agent");
+    expect(planPreSessionActions(controls(claudeOptions()), { modeId: full.value })).toEqual([]);
+  });
+
   it("resolves models from catalog runtime info and applies remembered and pending selections", () => {
     const withRuntime = agent("codex", {
       runtime: {

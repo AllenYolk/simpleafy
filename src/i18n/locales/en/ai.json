@@ -636,7 +636,7 @@
       "mode": "Mode",
       "more": "More agent options",
       "blockedMode": "Off in Simpleafy",
-      "blockedModeHint": "Simpleafy keeps permission checks on, so this mode is not available."
+      "blockedModeHint": "This permission mode is unavailable in this session."
     },
     "usage": {
       "ariaLabel": "View agent usage",

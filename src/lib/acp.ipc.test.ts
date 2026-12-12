@@ -120,6 +120,7 @@ describe("CLI agent IPC", () => {
       [() => acp.acpPreferences(), "acp_preferences", undefined],
       [() => acp.acpSetPreferences(prefs), "acp_set_preferences", { prefs }],
       [() => acp.acpAgentPreferences("claude"), "acp_agent_preferences", { agentId: "claude" }],
+      [() => acp.acpAgentPreferences("codex", "paper"), "acp_agent_preferences", { agentId: "codex", projectId: "paper" }],
       [() => acp.acpSetAgentPreferences("claude", { effort: null, mode: null, provider: "openrouter" }), "acp_set_agent_preferences",
         { agentId: "claude", prefs: { effort: null, mode: null, provider: "openrouter" } }],
       [() => acp.acpProviderChoices("claude"), "acp_provider_choices", { agentId: "claude" }],

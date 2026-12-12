@@ -18,9 +18,10 @@ import {
 } from "@/lib/acp";
 import { cn } from "@/lib/utils";
 import { useAcpSessionsStore } from "@/store/acp-sessions";
+import { folderIsRestricted, useFolderAccessStore } from "@/store/folder-access";
 import {
   currentModeId, currentModelId, currentName, entryChoiceId, groupControls, groupHeadings, listboxFocusTarget,
-  modeChoices, modelChoices, type ModeControl, type ModelControl,
+  isFullAccessMode, modeChoices, modelChoices, type ModeControl, type ModelControl,
 } from "./acp-controls";
 import { canRefreshPlan, toUsageSnapshot, usageTooltip } from "./acp-usage";
 
@@ -175,24 +176,33 @@ function ModelPicker({
 function ModeSelect({
   mode,
   locked,
+  canRequestFullAccess,
   onChoose,
-}: Readonly<{ mode: ModeControl; locked: boolean; onChoose(mode: ModeControl, value: string): void }>) {
+}: Readonly<{ mode: ModeControl; locked: boolean; canRequestFullAccess: boolean; onChoose(mode: ModeControl, value: string): void }>) {
   const { t } = useTranslation(["common", "ai"]);
+  const current = currentModeId(mode);
   return (
-    <Select value={currentModeId(mode) ?? ""} disabled={locked} onValueChange={(value) => onChoose(mode, value)}>
-      <SelectTrigger aria-label={t(($) => $.ai.acp.controls.mode)} data-testid="acp-mode-picker" className={TRIGGER}>
+    <Select value={current ?? ""} disabled={locked} onValueChange={(value) => onChoose(mode, value)}>
+      <SelectTrigger
+        aria-label={t(($) => $.ai.acp.controls.mode)}
+        data-testid="acp-mode-picker"
+        className={cn(TRIGGER, isFullAccessMode(current) && "text-orange-700 dark:text-orange-400")}
+      >
         <SelectValue placeholder={t(($) => $.ai.acp.controls.mode)} />
       </SelectTrigger>
       <SelectContent className="z-[100]" align="end">
-        {modeChoices(mode).map((choice) => (
-          <SelectItem key={choice.id} value={choice.id} disabled={choice.blocked}>
-            {choice.blocked ? (
-              <Tooltip label={t(($) => $.ai.acp.controls.blockedModeHint)}>
-                <span>{choice.name} · {t(($) => $.ai.acp.controls.blockedMode)}</span>
-              </Tooltip>
-            ) : choice.name}
-          </SelectItem>
-        ))}
+        {modeChoices(mode).map((choice) => {
+          const blocked = isFullAccessMode(choice.id) ? !canRequestFullAccess : choice.blocked;
+          return (
+            <SelectItem key={choice.id} value={choice.id} disabled={blocked}>
+              {blocked ? (
+                <Tooltip label={t(($) => $.ai.acp.controls.blockedModeHint)}>
+                  <span>{choice.name} · {t(($) => $.ai.acp.controls.blockedMode)}</span>
+                </Tooltip>
+              ) : choice.name}
+            </SelectItem>
+          );
+        })}
       </SelectContent>
     </Select>
   );
@@ -283,6 +293,7 @@ export type AcpControlsProps =
 export function AcpControls(props: Readonly<AcpControlsProps>) {
   const { projectId, disabled } = props;
   const session = props.session;
+  const restricted = useFolderAccessStore((state) => folderIsRestricted(state, projectId));
   const { t } = useTranslation(["common", "ai"]);
   const [refreshing, setRefreshing] = useState(false);
   const [pending, setPending] = useState(false);
@@ -319,7 +330,7 @@ export function AcpControls(props: Readonly<AcpControlsProps>) {
       props.onChooseMode(mode, value);
       return;
     }
-    if (mode.kind === "config") setOption(mode.option, value);
+    if (mode.kind === "config" && !isFullAccessMode(value)) setOption(mode.option, value);
     else apply(() => acpSetMode(projectId, session.id, value));
   };
 
@@ -362,7 +373,15 @@ export function AcpControls(props: Readonly<AcpControlsProps>) {
           </SelectContent>
         </Select>
       )}
-      {groups.mode && <ModeSelect key={`${keyPrefix}:mode`} mode={groups.mode} locked={locked} onChoose={chooseMode} />}
+      {groups.mode && (
+        <ModeSelect
+          key={`${keyPrefix}:mode`}
+          mode={groups.mode}
+          locked={locked}
+          canRequestFullAccess={!restricted && !session?.taskId && !session?.parentSessionId}
+          onChoose={chooseMode}
+        />
+      )}
       {groups.more.length > 0 && <MoreOptions options={groups.more} locked={locked} setOption={setOption} />}
       {session && usage && (
         <UsageMeter

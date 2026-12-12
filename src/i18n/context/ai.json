@@ -45,7 +45,7 @@
       "edit": "Button on a queued message that failed to send: moves its text and files back into the message box"
     },
     "controls": {
-      "blockedMode": "Suffix on an agent mode that turns off permission checks (for example a bypass or full-access mode); Simpleafy lists it but does not allow it."
+      "blockedMode": "Suffix on an agent mode that cannot be selected in this session."
     },
     "usage": {
       "window": {
