@@ -821,7 +821,7 @@
     "copy": "Copy source",
     "compileTagged": "Compile tagged and verify",
     "compileTaggedWarning": "System LuaLaTeX can read local files. Run it only for a project you trust.",
-    "noEngine": "To produce the tagged PDF in the app, enable an engine in Settings, LaTeX Engine. Or compile the prepared source with your own pdfLaTeX or LuaLaTeX from TeX Live 2026 (or a TeX Live updated since November 2025)."
+    "noEngine": "To produce the tagged PDF in the app, set up LuaLaTeX in Settings > Engines > TeX environment. Or compile the prepared source with your own pdfLaTeX or LuaLaTeX from TeX Live 2026 (or a TeX Live updated since November 2025)."
   },
   "typstStandards": {
     "title": "PDF standards",

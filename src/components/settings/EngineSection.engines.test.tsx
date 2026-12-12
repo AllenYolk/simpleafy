@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, within, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TexDistribution } from "@/lib/tauri";
@@ -62,12 +62,6 @@ function backend(overrides: Record<string, unknown> = {}) {
   });
 }
 
-function packagesReadAfterChoosing(choice = "set_tex_distribution") {
-  const commands = mocks.invoke.mock.calls.map(([command]) => command);
-  const chosen = commands.lastIndexOf(choice);
-  return commands.slice(chosen + 1).filter((command) => command === "tlmgr_installed").length;
-}
-
 beforeEach(() => {
   vi.clearAllMocks();
   resetDisplayHomes();
@@ -82,11 +76,23 @@ beforeEach(() => {
     installing: false,
     packageError: null,
     installPhase: null,
+    installError: null,
     progress: null,
     partialDownloadBytes: 0,
   });
   useSettingsStore.setState({ defaultLatexEngine: "tectonic" });
 });
+
+function openEnvironment() {
+  render(<EngineSection />);
+  fireEvent.click(screen.getByRole("button", { name: /TeX environment…/ }));
+}
+
+function openManagement() {
+  openEnvironment();
+  const manage = screen.queryByRole("button", { name: engineCopy.distributions.heading });
+  if (manage) fireEvent.click(manage);
+}
 
 describe("EngineSection", () => {
   it("renders LaTeX engine settings directly without a single-item tab bar", () => {
@@ -102,8 +108,8 @@ describe("EngineSection", () => {
     render(<EngineSection />);
 
     expect(screen.getByText(engineCopy.defaultEngine.heading)).toBeInTheDocument();
-    expect(screen.getByText(engineCopy.choices.tectonic.detail)).toBeInTheDocument();
-    expect(screen.getByText(engineCopy.choices.latexmk.detail)).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Tectonic" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "latexmk" })).toHaveAccessibleDescription(engineCopy.available);
     expect(screen.queryByText(engineCopy.latexmkMissing)).not.toBeInTheDocument();
 
     await user.click(screen.getByText(engineCopy.choices.latexmk.name));
@@ -118,8 +124,52 @@ describe("EngineSection", () => {
     expect(await screen.findByText(engineCopy.latexmkMissing)).toBeInTheDocument();
   });
 
-  it("says when no distribution was detected", async () => {
+  it("keeps the saved choice visible if latexmk disappears", async () => {
+    const missing = { ...systemEngine, latexmk: null };
+    backend({ latex_engine_info: missing });
+    useEngineStore.setState({ info: missing });
+    useSettingsStore.setState({ defaultLatexEngine: "latexmk" });
     render(<EngineSection />);
+    const radio = screen.getByRole("radio", { name: "latexmk" });
+    expect(radio).toBeChecked();
+    expect(radio).toBeDisabled();
+    expect(screen.getByRole("button", { name: engineCopy.environment.setup })).toBeEnabled();
+    await userEvent.click(screen.getByRole("radio", { name: "Tectonic" }));
+    expect(radio).not.toBeChecked();
+    expect(radio).toBeDisabled();
+  });
+
+  it("distinguishes detection from missing TeX", async () => {
+    useEngineStore.setState({ info: null, loaded: false });
+    render(<EngineSection />);
+    const radio = screen.getByRole("radio", { name: "latexmk" });
+    expect(radio).toHaveAccessibleDescription(engineCopy.checking);
+    expect(radio).toBeDisabled();
+    await waitFor(() => expect(radio).toBeEnabled());
+    expect(radio).toHaveAccessibleDescription(engineCopy.available);
+  });
+
+  it.each(["tectonic", "latexmk"] as const)("opens both details without changing %s and restores focus and scroll", async (engine) => {
+    useSettingsStore.setState({ defaultLatexEngine: engine });
+    const user = userEvent.setup();
+    const scrollRef = { current: document.createElement("div") };
+    render(<EngineSection scrollRef={scrollRef} />);
+    for (const name of [engineCopy.environment.open, "latexdiff"]) {
+      scrollRef.current.scrollTop = 89;
+      screen.getByRole("button", { name }).focus();
+      await user.keyboard("{Enter}");
+      const back = screen.getByRole("button", { name: "Back to Engines" });
+      expect(back).toHaveFocus();
+      expect(scrollRef.current.scrollTop).toBe(0);
+      expect(useSettingsStore.getState().defaultLatexEngine).toBe(engine);
+      await user.keyboard("{Enter}");
+      expect(screen.getByRole("button", { name })).toHaveFocus();
+      expect(scrollRef.current.scrollTop).toBe(89);
+    }
+  });
+
+  it("says when no distribution was detected", async () => {
+    openManagement();
 
     expect(
       await screen.findByText(engineCopy.distributions.empty),
@@ -132,7 +182,7 @@ describe("EngineSection", () => {
 
   it("describes a detected distribution and the tools it ships", async () => {
     backend({ tex_distributions: [distro()] });
-    render(<EngineSection />);
+    openManagement();
 
     expect((await screen.findAllByText("TeX Live 2026")).length).toBeGreaterThan(0);
     expect(screen.getByText("/usr/local/texlive/2026/bin")).toBeInTheDocument();
@@ -146,7 +196,7 @@ describe("EngineSection", () => {
         distro({ label: "Bare TeX", latexmk: null, tlmgr: null, bin_dir: "/opt/tex" }),
       ],
     });
-    render(<EngineSection />);
+    openManagement();
 
     expect(await screen.findByText("Bare TeX")).toBeInTheDocument();
     expect(screen.getByText("/opt/tex")).toBeInTheDocument();
@@ -171,7 +221,7 @@ describe("EngineSection", () => {
       ],
     });
     useEngineStore.setState({ info: managed });
-    render(<EngineSection />);
+    openManagement();
 
     expect(
       await screen.findByText("~/.simpleafy/tinytex/bin/universal-darwin"),
@@ -198,9 +248,9 @@ describe("EngineSection", () => {
       latexmk: "/Users/ada/.simpleafy/tinytex/bin/latexmk",
     });
     backend({ tex_distributions: [system, managed] });
-    render(<EngineSection />);
+    openManagement();
 
-    await screen.findByText("TeX Live 2025");
+    await screen.findAllByText("TeX Live 2025");
     expect(screen.getAllByText(engineCopy.distributions.inUse)).toHaveLength(1);
     const use = screen.getAllByRole("button", { name: engineCopy.distributions.use });
     expect(use).toHaveLength(1);
@@ -211,7 +261,6 @@ describe("EngineSection", () => {
         binDir: "/Users/ada/.simpleafy/tinytex/bin",
       }),
     );
-    await waitFor(() => expect(packagesReadAfterChoosing()).toBeGreaterThan(0));
   });
 
   it("offers the automatic choice only while a distribution is pinned", async () => {
@@ -219,13 +268,12 @@ describe("EngineSection", () => {
     backend({
       tex_distributions: [distro({ label: "TeX Live 2025", active: true, preferred: true })],
     });
-    render(<EngineSection />);
+    openManagement();
 
     await user.click(await screen.findByRole("button", { name: engineCopy.distributions.automatic }));
     await waitFor(() =>
       expect(mocks.invoke).toHaveBeenCalledWith("set_tex_distribution", { binDir: null }),
     );
-    await waitFor(() => expect(packagesReadAfterChoosing()).toBeGreaterThan(0));
   });
 
   it("uses a TeX folder picked by hand", async () => {
@@ -234,23 +282,20 @@ describe("EngineSection", () => {
       pick_open_paths: ["/opt/mytex"],
       set_custom_tex_folder: "/opt/mytex/bin/universal-darwin",
     });
-    render(<EngineSection />);
+    openManagement();
 
-    await user.click(await screen.findByRole("button", { name: engineCopy.distributions.chooseFolder }));
+    await user.click(await screen.findByRole("button", { name: engineCopy.distributions.folder.label }));
     await waitFor(() =>
       expect(mocks.invoke).toHaveBeenCalledWith("set_custom_tex_folder", { folder: "/opt/mytex" }),
-    );
-    await waitFor(() =>
-      expect(packagesReadAfterChoosing("set_custom_tex_folder")).toBeGreaterThan(0),
     );
   });
 
   it("leaves the TeX choice alone when the folder dialog is closed", async () => {
     const user = userEvent.setup();
     backend({ pick_open_paths: null });
-    render(<EngineSection />);
+    openManagement();
 
-    await user.click(await screen.findByRole("button", { name: engineCopy.distributions.chooseFolder }));
+    await user.click(await screen.findByRole("button", { name: engineCopy.distributions.folder.label }));
     await waitFor(() =>
       expect(mocks.invoke).toHaveBeenCalledWith("pick_open_paths", expect.anything()),
     );
@@ -259,14 +304,14 @@ describe("EngineSection", () => {
 
   it("explains that TinyTeX will not take over from a full system TeX by itself", async () => {
     backend({ tex_distributions: [distro({ label: "TeX Live 2025", active: true, complete: true })] });
-    render(<EngineSection />);
-    expect(await screen.findByText(engineCopy.distributions.tinytexChooseHint)).toBeInTheDocument();
+    openManagement();
+    expect(await screen.findByText(engineCopy.distributions.tinytexChooseHint, { exact: false })).toBeInTheDocument();
   });
 
   it("offers a cancel button while TinyTeX downloads", async () => {
     const user = userEvent.setup();
     useEngineStore.setState({ installing: true, installPhase: "download", cancellingInstall: false });
-    render(<EngineSection />);
+    openManagement();
 
     await user.click(await screen.findByRole("button", { name: enCommon.actions.cancel }));
     await waitFor(() =>
@@ -280,10 +325,12 @@ describe("EngineSection", () => {
     backend({
       tex_distributions: [distro({ kind: "simpleafy-tinytex", label: "TinyTeX (managed)" })],
     });
-    render(<EngineSection />);
+    openManagement();
 
     await screen.findByText("TinyTeX (managed)");
     await user.click(screen.getByRole("button", { name: enCommon.actions.remove }));
+    expect(mocks.invoke.mock.calls.some(([cmd]) => cmd === "delete_tinytex")).toBe(false);
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: enCommon.actions.remove }));
     await waitFor(() =>
       expect(mocks.invoke.mock.calls.some(([cmd]) => cmd === "delete_tinytex")).toBe(true),
     );
@@ -299,7 +346,7 @@ describe("EngineSection", () => {
     const original = useEngineStore.getState().install;
     const install = vi.fn(async () => {});
     useEngineStore.setState({ info: outdated, install });
-    render(<EngineSection />);
+    openManagement();
 
     await screen.findByText("TinyTeX (managed)");
     await user.click(screen.getByRole("button", { name: engineCopy.tinytex.update }));
@@ -311,15 +358,16 @@ describe("EngineSection", () => {
     backend({
       tex_distributions: [distro({ kind: "simpleafy-tinytex", label: "TinyTeX (managed)" })],
     });
-    render(<EngineSection />);
+    openManagement();
 
     await screen.findByText("TinyTeX (managed)");
     expect(screen.queryByRole("button", { name: engineCopy.tinytex.update })).not.toBeInTheDocument();
   });
 
   it("offers to resume a partial download", async () => {
+    backend({ tinytex_install_state: { partial_download_bytes: 120_000_000 } });
     useEngineStore.setState({ partialDownloadBytes: 120_000_000 });
-    render(<EngineSection />);
+    openManagement();
 
     expect(
       await screen.findByRole("button", {
@@ -330,29 +378,121 @@ describe("EngineSection", () => {
 
   it("names the install phase while TinyTeX installs", async () => {
     useEngineStore.setState({ installing: true, installPhase: "extract", progress: null });
-    render(<EngineSection />);
+    openManagement();
 
     expect(
       await screen.findByRole("button", { name: enCore.tinytex.phase.unpacking }),
     ).toBeInTheDocument();
   });
 
-  it("reports the tagging engine for the detected distribution", async () => {
-    render(<EngineSection />);
-
-    expect(screen.getByText(engineCopy.tagging.status.system)).toBeInTheDocument();
-    expect(screen.getByText(engineCopy.tagging.hint.system)).toBeInTheDocument();
-    expect(screen.getByText(systemEngine.version)).toBeInTheDocument();
+  it.each([true, false])("summarizes the active distribution before expanding maintenance (pinned %s)", async (preferred) => {
+    backend({ tex_distributions: [distro({ active: true, preferred })] });
+    openEnvironment();
+    expect(await screen.findByText("TeX Live 2026")).toBeVisible();
+    expect(screen.getByText(preferred ? engineCopy.distributions.manual : engineCopy.distributions.automatic)).toBeVisible();
+    expect(screen.getByText(engineCopy.tagging.available)).toBeVisible();
+    expect(screen.queryByText(engineCopy.distributions.folder.label)).toBeNull();
+    expect(screen.queryByText(engineCopy.packages.heading)).toBeNull();
   });
 
-  it("reports no tagging engine when none is installed", async () => {
-    useEngineStore.setState({
-      info: { kind: "none", lualatex: null, tlmgr: null, latexmk: null, version: "" },
-    });
-    render(<EngineSection />);
+  it("checks LuaLaTeX independently of latexmk and surfaces setup when missing", async () => {
+    const none = { ...systemEngine, lualatex: null, latexmk: null, tlmgr: null };
+    backend({ latex_engine_info: none });
+    useEngineStore.setState({ info: none });
+    openEnvironment();
+    expect(screen.getByText(engineCopy.tagging.missing)).toBeVisible();
+    expect(await screen.findByText(engineCopy.tinytex.download)).toBeVisible();
+    expect(screen.getByText(engineCopy.distributions.folder.label)).toBeVisible();
+  });
 
-    expect(screen.getByText(engineCopy.tagging.status.none)).toBeInTheDocument();
-    expect(screen.getByText(engineCopy.tagging.hint.none)).toBeInTheDocument();
+  it("keeps install progress across navigation, then offers recovery after a failure", async () => {
+    useEngineStore.setState({ installing: true, installPhase: "download", progress: null });
+    openEnvironment();
+    const back = () => fireEvent.click(screen.getByRole("button", { name: "Back to Engines" }));
+    const enter = () => fireEvent.click(screen.getByRole("button", { name: engineCopy.environment.open }));
+    back();
+    expect(screen.getByText(enCore.tinytex.phase.downloading)).toBeVisible();
+    expect(screen.queryByText(/%/)).toBeNull();
+    act(() => useEngineStore.setState({ progress: 42 }));
+    expect(screen.getByText(/42%/)).toBeVisible();
+    enter();
+    expect(screen.getByRole("button", { name: enCommon.actions.cancel })).toBeEnabled();
+    act(() => useEngineStore.setState({ installPhase: "packages" }));
+    expect(screen.queryByRole("button", { name: enCommon.actions.cancel })).toBeNull();
+    back();
+    act(() => useEngineStore.setState({ installing: false, installPhase: null, installError: "Download interrupted" }));
+    expect(screen.getByText(engineCopy.tinytex.failed)).toBeVisible();
+    enter();
+    expect(screen.getByRole("alert")).toHaveTextContent("Download interrupted");
+    expect(await screen.findByRole("button", { name: engineCopy.tinytex.download })).toBeEnabled();
+    expect(useSettingsStore.getState().defaultLatexEngine).toBe("tectonic");
   });
 });
 
+describe("latexdiff settings", () => {
+  beforeEach(() => {
+    useSettingsStore.getState().resetEnginePreferences();
+  });
+
+  function openDiff() {
+    render(<EngineSection />);
+    fireEvent.click(screen.getByRole("button", { name: "latexdiff" }));
+  }
+
+  it.each(["external", "bundled"] as const)("reports the %s tool and hides paths until requested", async (source) => {
+    const path = "/opt/tex/live/bin/latexdiff";
+    backend({ latexdiff_probe: { available: true, source, version: "1.4.0", latexdiffPath: path } });
+    openDiff();
+    const badge = screen.getByTestId("latexdiff-probe-badge");
+    expect(badge).toHaveTextContent(engineCopy.checking);
+    await waitFor(() => expect(badge).toHaveTextContent(source === "external" ? "External latexdiff" : "Bundled script 1.4.0"));
+    expect(screen.queryByText(path)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
+    expect(screen.getByText(path)).toBeVisible();
+  });
+
+  it("keeps the missing tool guidance and editing controls available", async () => {
+    backend({ latexdiff_probe: { available: false, source: "missing", message: "Install Perl to continue." } });
+    openDiff();
+    expect(await screen.findByText("Install Perl to continue.")).toBeVisible();
+    expect(screen.getByTestId("latexdiff-probe-badge")).toHaveTextContent(engineCopy.latexdiff.sourceMissing);
+    expect(screen.getByRole("combobox", { name: "Markup style" })).toBeEnabled();
+  });
+
+  it("shows saved values, keeps invalid macros visible and persists corrections", async () => {
+    useSettingsStore.setState({
+      latexdiffMarkupStyle: "CFONT",
+      latexdiffMathMarkup: "whole",
+      latexdiffFlatten: false,
+      latexdiffExcludeTextcmd: "good, bad-name",
+    });
+    openDiff();
+    const style = screen.getByRole("combobox", { name: "Markup style" });
+    const math = screen.getByRole("combobox", { name: "Equation markup" });
+    expect(style).toHaveValue("CFONT");
+    expect(math).toHaveValue("whole");
+    fireEvent.change(style, { target: { value: "CHANGEBAR" } });
+    fireEvent.change(math, { target: { value: "off" } });
+    const advanced = screen.getByRole("button", { name: "Advanced" });
+    const exclude = screen.getByRole("textbox", { name: "Exclude custom macros" });
+    expect(exclude).toHaveAccessibleDescription(/bad-name/);
+    expect(exclude).toBeInvalid();
+    fireEvent.click(advanced);
+    expect(screen.getByRole("alert")).toBeVisible();
+    fireEvent.change(exclude, { target: { value: "good, todo*" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(exclude).toBeValid();
+    const flatten = screen.getByRole("switch", { name: "Expand included files" });
+    expect(flatten).not.toBeChecked();
+    fireEvent.click(flatten);
+    fireEvent.click(advanced);
+    expect(advanced).toHaveAttribute("aria-expanded", "false");
+    expect(useSettingsStore.getState()).toMatchObject({
+      latexdiffMarkupStyle: "CHANGEBAR",
+      latexdiffMathMarkup: "off",
+      latexdiffFlatten: true,
+      latexdiffExcludeTextcmd: "good, todo*",
+    });
+    expect(localStorage.getItem("simpleafy.latexdiff.excludeTextcmd")).toBe("good, todo*");
+  });
+});

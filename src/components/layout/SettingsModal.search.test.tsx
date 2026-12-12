@@ -69,6 +69,36 @@ describe("Settings search", () => {
     fireEvent.click(await within(navigation()).findByRole("button", { name: label }));
   }
 
+  it("opens engine details from results and returns to the matching entry", async () => {
+    renderSettings();
+    await clickRow("latexdiff", "Diff PDF (latexdiff)");
+    await waitFor(() => expect(screen.getByTestId("latexdiff-markup-style")).toHaveFocus());
+    await clickRow("packages", "Packages");
+    await waitFor(() => expect(screen.getByLabelText("Find LaTeX packages")).toHaveFocus());
+    fireEvent.click(screen.getByRole("button", { name: "Back to TeX environment" }));
+    expect(screen.getByRole("button", { name: "Manage packages…" })).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Back to Engines" }));
+    expect(screen.getByRole("button", { name: "TeX environment…" })).toHaveFocus();
+  });
+
+  it("expands distribution maintenance from a search for a TeX folder", async () => {
+    renderSettings();
+    await clickRow("TeX folder", "Choose a TeX folder");
+    const body = within(screen.getByTestId("settings-body"));
+    await waitFor(() => expect(body.getByRole("button", { name: "Choose a TeX folder" })).toHaveFocus());
+  });
+
+  it("reveals specific latexdiff controls even when Advanced is collapsed", async () => {
+    renderSettings();
+    await clickRow("equation markup", "Equation markup");
+    await waitFor(() => expect(screen.getByTestId("latexdiff-math-markup")).toHaveFocus());
+    await clickRow("exclude custom", "Exclude custom macros");
+    await waitFor(() => expect(screen.getByTestId("latexdiff-exclude-input")).toHaveFocus());
+    fireEvent.click(within(screen.getByTestId("settings-body")).getByRole("button", { name: "Advanced" }));
+    await clickRow("included files", "Expand included files");
+    await waitFor(() => expect(screen.getByTestId("latexdiff-flatten-switch")).toHaveFocus());
+  });
+
   it("puts the cursor in the search field when Settings opens", async () => {
     renderSettings();
     await waitFor(() => expect(searchField()).toHaveFocus());

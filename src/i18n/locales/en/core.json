@@ -489,7 +489,7 @@
     "compileFailed": "Tagged compile failed. Check the engine and try again.",
     "compiled": "Tagged PDF compiled. See the accessibility verdict below.",
     "compiledWithErrors": "Tagged compile finished with errors. Check the log.",
-    "engineRequired": "Install TinyTeX in Settings > Engines > LaTeX to make tagged PDFs."
+    "engineRequired": "Install TinyTeX in Settings > Engines > TeX environment to make tagged PDFs."
   },
   "terminal": {
     "defaultTitle": "Terminal {{index}}"

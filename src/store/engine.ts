@@ -55,6 +55,20 @@ export function packageErrorMessage(error: PackageError): string {
 
 let packageReadRequest = 0;
 
+const emptyPackages = {
+  installed: [],
+  userInstalled: [],
+  systemInstalled: [],
+  packageNotice: null,
+  packageError: null,
+};
+
+function detectedEngine(previous: EngineInfo | null, info: EngineInfo) {
+  if (info.tlmgr === previous?.tlmgr) return { info };
+  packageReadRequest += 1;
+  return { info, ...emptyPackages };
+}
+
 async function backendNotices(outcome: string): Promise<string[]> {
   const compile = await import("@/store/compile");
   return compile.installerNotices(outcome);
@@ -116,6 +130,7 @@ interface EngineStore {
   cancellingInstall: boolean;
   removing: boolean;
   installPhase: InstallPhase | null;
+  installError: string | null;
   progress: number | null;
   partialDownloadBytes: number;
   compileQueuedDuringInstall: boolean;
@@ -148,19 +163,16 @@ export const useEngineStore = create<EngineStore>((set, get) => ({
   cancellingInstall: false,
   removing: false,
   installPhase: null,
+  installError: null,
   progress: null,
   partialDownloadBytes: 0,
   compileQueuedDuringInstall: false,
   compileQueuedExplicitly: false,
   installWaitNoticeOpen: false,
   installWaitNoticeShown: false,
-  installed: [],
-  userInstalled: [],
-  systemInstalled: [],
-  packageNotice: null,
+  ...emptyPackages,
   busyPkg: null,
   packageOperations: 0,
-  packageError: null,
   loaded: false,
 
   refresh: async (options) => {
@@ -171,7 +183,7 @@ export const useEngineStore = create<EngineStore>((set, get) => ({
       const info = await latexEngineInfo(options?.rescan);
       const installState = await tinytexInstallState().catch(() => null);
       set({
-        info,
+        ...detectedEngine(get().info, info),
         loaded: true,
         partialDownloadBytes: installState?.partial_download_bytes ?? 0,
       });
@@ -190,13 +202,13 @@ export const useEngineStore = create<EngineStore>((set, get) => ({
     const request = ++packageReadRequest;
     const manager = get().info?.tlmgr;
     if (!manager) {
-      set({ installed: [], userInstalled: [], systemInstalled: [], packageError: null });
+      set(emptyPackages);
       return;
     }
     try {
       const [system, user] = await Promise.all([
         tlmgrInstalled(),
-        tlmgrInstalled(true).catch(() => [] as string[]),
+        tlmgrInstalled(true),
       ]);
       if (request === packageReadRequest && get().info?.tlmgr === manager) {
         set({
@@ -209,9 +221,7 @@ export const useEngineStore = create<EngineStore>((set, get) => ({
     } catch (error) {
       if (request === packageReadRequest && get().info?.tlmgr === manager) {
         set({
-          installed: [],
-          userInstalled: [],
-          systemInstalled: [],
+          ...emptyPackages,
           packageError: packageError(error, "read"),
         });
       }
@@ -223,7 +233,8 @@ export const useEngineStore = create<EngineStore>((set, get) => ({
     set({
       installing: true,
       installPhase: "download",
-      progress: 0,
+      progress: null,
+      installError: null,
       installWaitNoticeOpen: false,
       installWaitNoticeShown: false,
     });
@@ -248,7 +259,7 @@ export const useEngineStore = create<EngineStore>((set, get) => ({
         },
         installTinytex,
       );
-      set({ info, partialDownloadBytes: 0 });
+      set({ ...detectedEngine(get().info, info), partialDownloadBytes: 0 });
       toast.successUnique(TINYTEX_INSTALL_TOAST_KEY, i18n.t(($) => $.core.tinytex.installed));
       void get().refreshPackages();
       if (get().compileQueuedDuringInstall) {
@@ -264,14 +275,15 @@ export const useEngineStore = create<EngineStore>((set, get) => ({
     } catch (e) {
       const cancelled = decodeAppError(e)?.code === TINYTEX_INSTALL_CANCELLED;
       if (!cancelled) void logError("install tinytex", e);
+      const reason = cancelled ? describeError(e) : installFailureText(e);
       const state = await tinytexInstallState().catch(() => null);
       set({
+        installError: cancelled ? null : reason,
         partialDownloadBytes: state?.partial_download_bytes ?? 0,
         compileQueuedDuringInstall: false,
         compileQueuedExplicitly: false,
         installWaitNoticeOpen: false,
       });
-      const reason = cancelled ? describeError(e) : installFailureText(e);
       if (cancelled) {
         toast.infoUnique(TINYTEX_INSTALL_TOAST_KEY, reason);
       } else {
@@ -304,7 +316,7 @@ export const useEngineStore = create<EngineStore>((set, get) => ({
     try {
       await deleteTinytex();
       toast.successUnique(TINYTEX_REMOVE_TOAST_KEY, i18n.t(($) => $.core.tinytex.removed));
-      set({ installed: [], userInstalled: [], systemInstalled: [], partialDownloadBytes: 0 });
+      set({ ...emptyPackages, partialDownloadBytes: 0, installError: null });
       void get().refresh();
     } catch (e) {
       void logError("delete tinytex", e);

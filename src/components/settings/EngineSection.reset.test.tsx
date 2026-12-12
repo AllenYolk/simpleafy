@@ -62,9 +62,10 @@ describe("Engines reset", () => {
     });
   });
 
-  it("resets only the default engine after confirmation and preserves installed engine state", () => {
+  it("resets the default engine and latexdiff after confirmation and preserves installed engine state", () => {
     useSettingsStore.getState().setDefaultLatexEngine("latexmk");
 
+    useSettingsStore.getState().setLatexdiffMarkupStyle("CFONT");
     render(<EngineSection />);
 
     const reset = screen.getByRole("button", { name: enSettings.reset.button });
@@ -78,10 +79,7 @@ describe("Engines reset", () => {
       ),
     });
     expect(confirmation).toHaveTextContent(
-      enSettings.reset.confirmDescription.replace(
-        "{{sectionName}}",
-        enSettings.engine.sectionName,
-      ),
+      enSettings.engine.resetDescription,
     );
     expect(useSettingsStore.getState().defaultLatexEngine).toBe("latexmk");
 
@@ -90,6 +88,7 @@ describe("Engines reset", () => {
     );
 
     expect(useSettingsStore.getState().defaultLatexEngine).toBe("tectonic");
+    expect(useSettingsStore.getState().latexdiffMarkupStyle).toBe("UNDERLINE");
     expect(localStorage.getItem("simpleafy.defaultLatexEngine")).toBe("tectonic");
     expect(reset).not.toHaveAccessibleDescription();
     expect(useEngineStore.getState()).toMatchObject({
