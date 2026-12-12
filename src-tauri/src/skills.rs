@@ -1274,13 +1274,7 @@ fn list_unlocked(
     project_id: Option<&str>,
 ) -> Result<Vec<SkillRecord>, String> {
     let skills = managed_skills_root(root)?;
-    let pack = pack_root.and_then(|pack_root| {
-        let manifest = crate::skills_pack::read_pack_manifest(pack_root)
-            .ok()
-            .flatten()?;
-        let _ = crate::skills_pack::seed_from_pack_in(&skills, pack_root, &manifest);
-        Some(manifest)
-    });
+    let pack = crate::skills_pack::seed_from_pack(&skills, pack_root);
     conform_installed_skills(&skills);
     let pack_ids: BTreeSet<String> = pack
         .as_ref()
@@ -1353,11 +1347,6 @@ fn list_unlocked(
             valid && project_scope(&state.project_disabled, project_id, &record.id);
     }
     Ok(records)
-}
-
-#[allow(dead_code)]
-pub fn list(root: &Path) -> Result<Vec<SkillRecord>, String> {
-    list_with(root, None, None)
 }
 
 pub fn list_with(
@@ -1695,7 +1684,7 @@ pub fn add(root: &Path, pack_root: Option<&Path>, source: &Path) -> Result<Skill
         return Err("Choose an absolute skill folder path.".into());
     }
     let skills = managed_skills_root(root)?;
-    seed_in(&skills, pack_root);
+    crate::skills_pack::seed_from_pack(&skills, pack_root);
     let metadata = std::fs::symlink_metadata(source)
         .map_err(|error| format!("Could not inspect the selected skill folder: {error}"))?;
     if !metadata.is_dir() || metadata.file_type().is_symlink() || is_reparse_point(&metadata) {
@@ -1760,7 +1749,7 @@ pub fn create(
         .lock()
         .map_err(|_| "Skill storage is busy.".to_string())?;
     let skills = managed_skills_root(root)?;
-    seed_in(&skills, pack_root);
+    crate::skills_pack::seed_from_pack(&skills, pack_root);
     let instructions = input
         .instructions
         .as_deref()
@@ -1986,16 +1975,6 @@ pub(crate) fn install_staged_skill(
         .into_iter()
         .find(|record| record.id == id)
         .ok_or_else(|| format!("Skill \"{id}\" could not be read after installing."))
-}
-
-fn seed_in(skills: &Path, pack_root: Option<&Path>) {
-    let Some(pack_root) = pack_root else {
-        return;
-    };
-    let Ok(Some(manifest)) = crate::skills_pack::read_pack_manifest(pack_root) else {
-        return;
-    };
-    let _ = crate::skills_pack::seed_from_pack_in(skills, pack_root, &manifest);
 }
 
 pub fn backup_dir_name(id: &str, now: std::time::SystemTime) -> String {
@@ -2430,7 +2409,7 @@ pub async fn skills_update_builtin(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::skills_pack::{seed_from_pack, PackManifest, PackOrigin, PackSkill};
+    use crate::skills_pack::{PackManifest, PackOrigin, PackSkill};
 
     fn valid_skill(name: &str, description: &str, instructions: &str) -> String {
         format!("---\nname: {name}\ndescription: {description}\n---\n\n{instructions}\n")
@@ -2775,7 +2754,7 @@ mod tests {
         let skills = skills_root(root.path());
         std::fs::write(skills.join("edited").join("notes.md"), "My own notes.").unwrap();
 
-        let records = list(root.path()).unwrap();
+        let records = list_with(root.path(), None, None).unwrap();
 
         let untouched = skills.join("untouched");
         let markdown = std::fs::read_to_string(untouched.join("SKILL.md")).unwrap();
@@ -2921,7 +2900,7 @@ mod tests {
             &valid_skill("zz-custom", "Last.", "Follow the steps."),
         );
 
-        let records = list(root.path()).unwrap();
+        let records = list_with(root.path(), None, None).unwrap();
 
         assert_eq!(records.first().unwrap().id, "aa-custom");
         assert_eq!(records.last().unwrap().id, "zz-custom");
@@ -2933,7 +2912,7 @@ mod tests {
         let directory = skills_root(root.path()).join("unreadable");
         std::fs::create_dir_all(directory.join("SKILL.md")).unwrap();
 
-        let records = list(root.path()).unwrap();
+        let records = list_with(root.path(), None, None).unwrap();
 
         assert!(matches!(
             record(&records, "unreadable").validation,
@@ -2957,7 +2936,7 @@ mod tests {
         state.enabled.insert("draft".into());
         write_state(root.path(), &state).unwrap();
 
-        let records = list(root.path()).unwrap();
+        let records = list_with(root.path(), None, None).unwrap();
 
         assert!(!tombstone.exists());
         assert!(!records.iter().any(|skill| skill.id.starts_with('.')));
@@ -2983,12 +2962,12 @@ mod tests {
         );
 
         set_enabled(root.path(), None, None, "proof-review", true).unwrap();
-        assert!(record(&list(root.path()).unwrap(), "proof-review").enabled);
+        assert!(record(&list_with(root.path(), None, None).unwrap(), "proof-review").enabled);
         assert!(set_enabled(root.path(), None, None, "broken", true).is_err());
-        assert!(!record(&list(root.path()).unwrap(), "broken").enabled);
+        assert!(!record(&list_with(root.path(), None, None).unwrap(), "broken").enabled);
 
         set_enabled(root.path(), None, None, "proof-review", false).unwrap();
-        assert!(!record(&list(root.path()).unwrap(), "proof-review").enabled);
+        assert!(!record(&list_with(root.path(), None, None).unwrap(), "proof-review").enabled);
     }
 
     #[test]
@@ -3003,7 +2982,7 @@ mod tests {
             );
         }
 
-        let discovered = list(root.path()).unwrap();
+        let discovered = list_with(root.path(), None, None).unwrap();
 
         assert_eq!(discovered.len(), 40);
         assert_eq!(discovered.iter().filter(|skill| skill.enabled).count(), 40);
@@ -3026,7 +3005,7 @@ mod tests {
         )
         .unwrap();
 
-        let records = list(root.path()).unwrap();
+        let records = list_with(root.path(), None, None).unwrap();
 
         assert!(record(&records, "draft").enabled);
         let raw = std::fs::read_to_string(state_path(root.path())).unwrap();
@@ -3193,12 +3172,28 @@ mod tests {
     }
 
     #[test]
+    fn a_broken_optional_pack_does_not_hide_user_skills_but_an_explicit_update_reports_it() {
+        let root = tempfile::tempdir().unwrap();
+        let pack = Pack::new("2026.09.04", &["paper-lookup"]);
+        std::fs::write(pack.path().join("pack.json"), "{").unwrap();
+        write_skill(
+            root.path(),
+            "local-note",
+            &valid_skill("local-note", "Local notes.", "My steps."),
+        );
+
+        let records = list_with(root.path(), Some(pack.path()), None).unwrap();
+        assert_eq!(record(&records, "local-note").instructions, "My steps.");
+        let error = update_builtin(root.path(), pack.path(), "paper-lookup").unwrap_err();
+        assert!(error.contains("skill pack manifest is invalid"), "{error}");
+    }
+
+    #[test]
     fn seeding_installs_the_bundled_pack_with_provenance() {
         let root = tempfile::tempdir().unwrap();
         let pack = Pack::new("2026.09.04", &["simpleafy-research-loop", "paper-lookup"]);
         pack.write_file("paper-lookup", "references/checklist.md", "Check it.\n");
 
-        seed_from_pack(root.path(), pack.path()).unwrap();
         let records = list_with(root.path(), Some(pack.path()), None).unwrap();
 
         let seeded = record(&records, "paper-lookup");
@@ -3233,8 +3228,6 @@ mod tests {
             "openresearch",
             &valid_skill("openresearch", "My own notes on orx.", "My steps."),
         );
-        seed_from_pack(root.path(), pack.path()).unwrap();
-
         let records = list_with(root.path(), Some(pack.path()), None).unwrap();
         let mine = record(&records, "openresearch");
         assert_eq!(mine.source, SkillSource::User);
@@ -3285,15 +3278,13 @@ mod tests {
     fn an_unmodified_bundled_skill_is_replaced_by_a_newer_pack() {
         let root = tempfile::tempdir().unwrap();
         let pack = Pack::new("2026.09.04", &["paper-lookup"]);
-        seed_from_pack(root.path(), pack.path()).unwrap();
+        list_with(root.path(), Some(pack.path()), None).unwrap();
 
         pack.write_skill(
             "paper-lookup",
             &valid_skill("paper-lookup", "A bundled research skill.", "Do it better."),
         );
         pack.write_manifest("2026.10.01", &["paper-lookup"]);
-        seed_from_pack(root.path(), pack.path()).unwrap();
-
         let records = list_with(root.path(), Some(pack.path()), None).unwrap();
         let updated = record(&records, "paper-lookup");
         assert_eq!(updated.instructions, "Do it better.");
@@ -3305,7 +3296,7 @@ mod tests {
     fn a_modified_bundled_skill_is_flagged_instead_of_replaced() {
         let root = tempfile::tempdir().unwrap();
         let pack = Pack::new("2026.09.04", &["paper-lookup"]);
-        seed_from_pack(root.path(), pack.path()).unwrap();
+        list_with(root.path(), Some(pack.path()), None).unwrap();
         let directory = skills_root(root.path()).join("paper-lookup");
         std::fs::write(
             directory.join("SKILL.md"),
@@ -3318,8 +3309,6 @@ mod tests {
             &valid_skill("paper-lookup", "A bundled research skill.", "Do it better."),
         );
         pack.write_manifest("2026.10.01", &["paper-lookup"]);
-        seed_from_pack(root.path(), pack.path()).unwrap();
-
         let records = list_with(root.path(), Some(pack.path()), None).unwrap();
         let kept = record(&records, "paper-lookup");
         assert_eq!(kept.instructions, "My own steps.");
@@ -3340,7 +3329,7 @@ mod tests {
             ),
         );
         pack.write_manifest("2026.09.04", &["paper-lookup"]);
-        seed_from_pack(root.path(), pack.path()).unwrap();
+        list_with(root.path(), Some(pack.path()), None).unwrap();
         let fixed = valid_skill(
             "paper-lookup",
             "A bundled research skill.",
@@ -3354,8 +3343,6 @@ mod tests {
 
         pack.write_skill("paper-lookup", &fixed);
         pack.write_manifest("2026.10.01", &["paper-lookup"]);
-        seed_from_pack(root.path(), pack.path()).unwrap();
-
         let records = list_with(root.path(), Some(pack.path()), None).unwrap();
         let adopted = record(&records, "paper-lookup");
         assert_eq!(adopted.name, "paper-lookup");
@@ -3367,7 +3354,7 @@ mod tests {
     fn a_forced_update_replaces_a_modified_bundled_skill() {
         let root = tempfile::tempdir().unwrap();
         let pack = Pack::new("2026.09.04", &["paper-lookup"]);
-        seed_from_pack(root.path(), pack.path()).unwrap();
+        list_with(root.path(), Some(pack.path()), None).unwrap();
         let directory = skills_root(root.path()).join("paper-lookup");
         std::fs::write(
             directory.join("SKILL.md"),
@@ -3409,7 +3396,6 @@ mod tests {
         }
         let pack = Pack::new("2026.09.04", &["openresearch"]);
 
-        seed_from_pack(root.path(), pack.path()).unwrap();
         let records = list_with(root.path(), Some(pack.path()), None).unwrap();
 
         for (id, _, _) in legacy_default_skills() {
@@ -3437,7 +3423,6 @@ mod tests {
         .unwrap();
         let pack = Pack::new("2026.09.04", &["paper-lookup"]);
 
-        seed_from_pack(root.path(), pack.path()).unwrap();
         let records = list_with(root.path(), Some(pack.path()), None).unwrap();
 
         let demoted = record(&records, "research-review");
@@ -3525,8 +3510,6 @@ mod tests {
         let pack = Pack::new("2026.09.04", &["paper-lookup"]);
         pack.write_file("paper-lookup", "scripts/run.py", "print('hi')\n");
         pack.write_file("paper-lookup", "references/a.md", "a\n");
-        seed_from_pack(root.path(), pack.path()).unwrap();
-
         let records = list_with(root.path(), Some(pack.path()), None).unwrap();
         let paths: Vec<_> = record(&records, "paper-lookup")
             .files
@@ -3558,7 +3541,13 @@ mod tests {
             .unwrap()
             .seen
             .contains("methods-coach"));
-        assert!(!record(&list(root.path()).unwrap(), "methods-coach").enabled);
+        assert!(
+            !record(
+                &list_with(root.path(), None, None).unwrap(),
+                "methods-coach"
+            )
+            .enabled
+        );
     }
 
     #[test]
@@ -3769,7 +3758,7 @@ mod tests {
         )
         .unwrap();
 
-        let error = list(root.path()).unwrap_err();
+        let error = list_with(root.path(), None, None).unwrap_err();
 
         assert_eq!(
             error,
@@ -4007,7 +3996,7 @@ mod tests {
     fn bundled_skills_cannot_be_removed() {
         let root = tempfile::tempdir().unwrap();
         let pack = Pack::new("2026.09.04", &["paper-lookup"]);
-        seed_from_pack(root.path(), pack.path()).unwrap();
+        list_with(root.path(), Some(pack.path()), None).unwrap();
 
         assert!(remove(root.path(), "paper-lookup").is_err());
         assert!(skills_root(root.path())
@@ -4111,7 +4100,7 @@ mod tests {
         )
         .unwrap();
 
-        let records = list(root.path()).unwrap();
+        let records = list_with(root.path(), None, None).unwrap();
 
         assert_eq!(record(&records, "paper-lookup").source, SkillSource::User);
         assert!(record(&records, "paper-lookup").removable);
@@ -4208,7 +4197,7 @@ mod tests {
         state.seen.insert("peer-review".into());
         write_state(root.path(), &state).unwrap();
 
-        let records = list(root.path()).unwrap();
+        let records = list_with(root.path(), None, None).unwrap();
 
         assert!(!leftover.exists());
         assert!(!records.iter().any(|skill| skill.id.starts_with('.')));
@@ -4223,7 +4212,7 @@ mod tests {
     fn an_invalid_built_in_skill_can_still_be_restored_from_the_pack() {
         let root = tempfile::tempdir().unwrap();
         let pack = Pack::new("2026.09.04", &["simpleafy-research-loop"]);
-        seed_from_pack(root.path(), pack.path()).unwrap();
+        list_with(root.path(), Some(pack.path()), None).unwrap();
         std::fs::write(
             skills_root(root.path())
                 .join("simpleafy-research-loop")
@@ -4270,7 +4259,7 @@ mod tests {
     fn toggling_a_skill_returns_the_record_the_listing_would() {
         let root = tempfile::tempdir().unwrap();
         let pack = Pack::new("2026.09.04", &["paper-lookup"]);
-        seed_from_pack(root.path(), pack.path()).unwrap();
+        list_with(root.path(), Some(pack.path()), None).unwrap();
         std::fs::write(
             skills_root(root.path())
                 .join("paper-lookup")

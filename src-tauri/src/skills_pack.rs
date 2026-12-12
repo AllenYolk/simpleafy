@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::skills::{
     has_first_party_marker, install_tree, is_reparse_point, legacy_default_skills,
-    managed_skills_root, read_managed_manifest, regular_file_matches, staging_path, tree_sha256,
-    validate_skill_id, ManagedManifest, SkillSource, SkillTier, FIRST_PARTY_MARKER_FILE,
+    read_managed_manifest, regular_file_matches, staging_path, tree_sha256, validate_skill_id,
+    ManagedManifest, SkillSource, SkillTier, FIRST_PARTY_MARKER_FILE,
     MANAGED_MANIFEST_SCHEMA_VERSION, STALE_STAGING_PREFIX,
 };
 
@@ -195,11 +195,10 @@ fn migrate_legacy_defaults(skills: &Path) {
     }
 }
 
-pub(crate) fn seed_from_pack_in(
-    skills: &Path,
-    pack_root: &Path,
-    manifest: &PackManifest,
-) -> Result<(), String> {
+pub(crate) fn seed_from_pack(skills: &Path, pack_root: Option<&Path>) -> Option<PackManifest> {
+    // User skills remain available when the optional bundled pack cannot be read.
+    let pack_root = pack_root?;
+    let manifest = read_pack_manifest(pack_root).ok().flatten()?;
     migrate_legacy_defaults(skills);
     for entry in &manifest.skills {
         if validate_skill_id(&entry.id).is_err() {
@@ -212,7 +211,7 @@ pub(crate) fn seed_from_pack_in(
             Ok(metadata) => Some(metadata),
         };
         let Some(metadata) = existing else {
-            let _ = install_pack_skill(skills, pack_root, manifest, entry);
+            let _ = install_pack_skill(skills, pack_root, &manifest, entry);
             continue;
         };
         if !metadata.is_dir() || metadata.file_type().is_symlink() || is_reparse_point(&metadata) {
@@ -233,18 +232,9 @@ pub(crate) fn seed_from_pack_in(
         if current != recorded.tree_sha256 && current != entry.tree_sha256 {
             continue;
         }
-        let _ = install_pack_skill(skills, pack_root, manifest, entry);
+        let _ = install_pack_skill(skills, pack_root, &manifest, entry);
     }
-    Ok(())
-}
-
-#[allow(dead_code)]
-pub fn seed_from_pack(root: &Path, pack_root: &Path) -> Result<(), String> {
-    let skills = managed_skills_root(root)?;
-    let Some(manifest) = read_pack_manifest(pack_root)? else {
-        return Ok(());
-    };
-    seed_from_pack_in(&skills, pack_root, &manifest)
+    Some(manifest)
 }
 
 pub(crate) fn force_update_from_pack(
