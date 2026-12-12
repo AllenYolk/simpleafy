@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { RotateCw, Search } from "lucide-react";
@@ -87,10 +87,6 @@ function matches(project: OverleafProject, filter: Filter, needle: string): bool
   if (filter === "shared" && project.owned) return false;
   if (!needle) return true;
   return `${project.name} ${project.ownerName ?? ""}`.toLocaleLowerCase().includes(needle);
-}
-
-function retryImport(id: string): void {
-  void importAndRefresh([id]);
 }
 
 export function OverleafImportView({
@@ -389,8 +385,6 @@ function ProjectArea({
   const progress = useOverleafImportStore((state) => state.progress);
   const importing = useOverleafImportStore((state) => state.importing);
   const toggle = useOverleafImportStore((state) => state.toggle);
-  const live = false;
-  const openLive = useCallback((_id: string) => undefined, []);
 
   if (projects.length === 0) {
     return <p className="py-10 text-center text-sm text-muted-foreground">{t(($) => $.library.import.overleaf.empty)}</p>;
@@ -409,8 +403,6 @@ function ProjectArea({
     busy: importing,
     onToggle: project.importedAs ? undefined : toggle,
     onOpen: onOpenProject,
-    onRetry: retryImport,
-    onOpenLive: live && !importing ? openLive : undefined,
   });
   if (layout === "grid") {
     return (
@@ -521,37 +513,18 @@ type ItemProps = Readonly<{
   busy: boolean;
   onToggle?: (id: string) => void;
   onOpen: (projectId: string) => void;
-  onRetry: (id: string) => void;
-  onOpenLive?: (id: string) => void;
 }>;
 
 function ProjectStatus({
   project,
   progress,
   onOpen,
-  onRetry,
-  onOpenLive,
-}: Readonly<{
-  project: OverleafProject;
-  progress: OverleafRowProgress | undefined;
-  onOpen: (projectId: string) => void;
-  onRetry: (id: string) => void;
-  onOpenLive?: (id: string) => void;
-}>) {
+}: Pick<ItemProps, "project" | "progress" | "onOpen">) {
   const { t } = useTranslation(["library"]);
   const testId = `overleaf-status-${project.id}`;
   const named = (label: string) => `${label} ${project.name}`;
   const tryAgain = t(($) => $.library.import.tryAgain);
   const openLabel = t(($) => $.library.import.overleaf.open);
-  const openLiveLabel = t(($) => $.library.import.overleaf.openLive);
-  if (progress?.phase === "opening") {
-    return (
-      <span data-testid={testId} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Spinner size="sm" />
-        {t(($) => $.library.import.overleaf.opening)}
-      </span>
-    );
-  }
   if (progress?.phase === "queued") {
     return <span data-testid={testId} className="text-xs text-muted-foreground">{t(($) => $.library.import.overleaf.progress.queued)}</span>;
   }
@@ -583,7 +556,7 @@ function ProjectStatus({
         <button
           type="button"
           aria-label={named(tryAgain)}
-          onClick={() => (progress.opening ? onOpenLive?.(project.id) : onRetry(project.id))}
+          onClick={() => void importAndRefresh([project.id])}
           className={LINK_BUTTON}
         >
           {tryAgain}
@@ -592,20 +565,7 @@ function ProjectStatus({
     );
   }
   const imported = importedId(project, progress);
-  if (!imported) {
-    if (!onOpenLive) return null;
-    return (
-      <button
-        type="button"
-        data-testid={`overleaf-open-live-${project.id}`}
-        aria-label={named(openLiveLabel)}
-        onClick={() => onOpenLive(project.id)}
-        className={cn(LINK_BUTTON, "text-xs")}
-      >
-        {openLiveLabel}
-      </button>
-    );
-  }
+  if (!imported) return null;
   return (
     <span data-testid={testId} className="flex items-center gap-1.5 text-xs text-muted-foreground">
       <CheckBadge tone="success" />
@@ -621,7 +581,7 @@ function importedId(project: OverleafProject, progress: OverleafRowProgress | un
   return progress?.phase === "done" ? progress.projectId : project.importedAs;
 }
 
-const ProjectRow = memo(function ProjectRow({ project, mode, checked, named, progress, busy, onToggle, onOpen, onRetry, onOpenLive }: ItemProps) {
+const ProjectRow = memo(function ProjectRow({ project, mode, checked, named, progress, busy, onToggle, onOpen }: ItemProps) {
   const { t } = useTranslation(["library"]);
   const picking = mode === "pick";
   const details = [ownerLabel(t, project), editedLabel(project)].filter(Boolean).join(" · ");
@@ -656,13 +616,13 @@ const ProjectRow = memo(function ProjectRow({ project, mode, checked, named, pro
         <div className="min-w-0 flex-1">{text}</div>
       )}
       {project.archived ? <Badge variant="outline" size="sm">{t(($) => $.library.import.overleaf.archived)}</Badge> : null}
-      <ProjectStatus project={project} progress={progress} onOpen={onOpen} onRetry={onRetry} onOpenLive={onOpenLive} />
+      <ProjectStatus project={project} progress={progress} onOpen={onOpen} />
       {picking && checked ? <CheckBadge /> : null}
     </li>
   );
 });
 
-const ProjectBook = memo(function ProjectBook({ project, mode, checked, named, progress, busy, onToggle, onOpen, onRetry, onOpenLive }: ItemProps) {
+const ProjectBook = memo(function ProjectBook({ project, mode, checked, named, progress, busy, onToggle, onOpen }: ItemProps) {
   const { t } = useTranslation(["library"]);
   const picking = mode === "pick";
   const imported = importedId(project, progress);
@@ -684,7 +644,7 @@ const ProjectBook = memo(function ProjectBook({ project, mode, checked, named, p
           badge={picking && checked ? <CheckBadge className="size-[1.125rem] shadow-sm [&_svg]:size-2.5" /> : undefined}
         />
       </div>
-      <ProjectStatus project={project} progress={progress} onOpen={onOpen} onRetry={onRetry} onOpenLive={onOpenLive} />
+      <ProjectStatus project={project} progress={progress} onOpen={onOpen} />
     </div>
   );
 });
@@ -732,7 +692,6 @@ function ImportRun({
     progress: progress[project.id],
     busy: importing,
     onOpen: onOpenProject,
-    onRetry: retryImport,
   });
 
   return (

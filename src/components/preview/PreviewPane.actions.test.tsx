@@ -9,6 +9,8 @@ import { useProjectAnalysisStore } from "@/store/project-analysis";
 import { projectFilesystemEpoch } from "@/store/project-index";
 import { useSettingsStore } from "@/store/settings";
 import { useTourStore } from "@/store/tours";
+import type { PdfTextSelectionInfo } from "@simpleafy/preview";
+import { usePdfAnnotationsStore } from "@/store/pdf-annotations";
 import enPreview from "@/i18n/locales/en/preview.json" with { type: "json" };
 
 const mocks = vi.hoisted(() => ({
@@ -27,6 +29,7 @@ const mocks = vi.hoisted(() => ({
   saveFileBase64: vi.fn(),
   revealInDir: vi.fn(),
   pdfPageToPng: vi.fn(async () => "data:image/png;base64,aGk="),
+  pdfAnnotationsAdd: vi.fn(),
   downloadBytes: vi.fn(),
   askAi: vi.fn(),
   inverseFromClick: vi.fn(),
@@ -37,6 +40,7 @@ const mocks = vi.hoisted(() => ({
     password?: string;
     onLoadStateChange?: (state: Record<string, unknown>) => void;
     onSearchStateChange?: (state: Record<string, unknown>) => void;
+    onSelectText?: (selection: PdfTextSelectionInfo | null) => void;
     onInverse?: (page: number, x: number, y: number, word: string, context?: { before: string; after: string }) => void;
   },
   firstLoad: "ready" as string,
@@ -81,6 +85,7 @@ vi.mock("@/components/pdf/PdfViewer", async () => {
 });
 vi.mock("@/components/editor/LogPane", () => ({ LogPane: () => <div data-testid="mock-log-pane" /> }));
 vi.mock("@/features/synctex", () => ({
+  sourceTexts: () => ({}),
   canUseSyncTexForCheckpoint: () => mocks.syncTex.available,
   inverseFromClick: mocks.inverseFromClick,
 }));
@@ -101,6 +106,8 @@ vi.mock("@/lib/tauri", async (importOriginal) => ({
   revealInDir: mocks.revealInDir,
   saveFileBase64: mocks.saveFileBase64,
   writeBytesFile: mocks.writeBytesFile,
+  pdfAnnotationsList: async () => ({ items: [], readOnly: false, setAside: false }),
+  pdfAnnotationsAdd: mocks.pdfAnnotationsAdd,
 }));
 vi.mock("@/lib/native-file-dialog", () => ({ pickSavePath: mocks.pickSavePath }));
 vi.mock("@/lib/toast", () => ({ toast: mocks.toast, notifyError: mocks.notifyError }));
@@ -171,6 +178,7 @@ function loadState(status: string, extra: Record<string, unknown> = {}) {
 }
 
 beforeEach(() => {
+  usePdfAnnotationsStore.setState(usePdfAnnotationsStore.getInitialState());
   vi.clearAllMocks();
   mocks.tauri.enabled = true;
   mocks.syncTex.available = false;
@@ -265,6 +273,28 @@ describe("PreviewPane downloads", () => {
 });
 
 describe("PreviewPane viewer states", () => {
+  it("saves a personal comment on selected PDF text with the original quote and location", async () => {
+    await renderPane();
+    await waitFor(() => expect(mocks.viewer?.onSelectText).toBeDefined());
+    const quote = { text: "the result", before: "For ", after: " above" };
+    const start = { page: 2, x: 10, y: 20 };
+    const rects = [{ ...start, width: 80, height: 12 }];
+    mocks.pdfAnnotationsAdd.mockImplementationOnce(async (_project, input) => ({
+      ...input, id: "note", number: 1, placement: "placed", status: "draft",
+    }));
+    act(() => mocks.viewer?.onSelectText?.({
+      ...quote, page: 2, start, end: { ...start, x: 90 }, rects,
+      clientRect: { left: 10, top: 20, width: 80, height: 12 },
+    }));
+    fireEvent.click(await screen.findByRole("button", { name: "Comment" }));
+    const field = await screen.findByRole("textbox", { name: "Comment" });
+    fireEvent.change(field, { target: { value: "Check the units" } });
+    fireEvent.keyDown(field, { key: "Enter", metaKey: true });
+    await waitFor(() => expect(mocks.pdfAnnotationsAdd).toHaveBeenCalledWith(PROJECT, expect.objectContaining({
+      kind: "comment", comment: "Check the units", page: 2, quote, boxes: rects, origin: "pdf",
+    })));
+  });
+
   it("keeps the last good PDF when a newer one fails to load and offers a recompile", async () => {
     await renderPane();
     const firstIdentity = mocks.viewer?.documentIdentity;

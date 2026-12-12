@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{LazyLock, Mutex};
 use std::time::Duration;
 
 use serde::Serialize;
@@ -11,7 +11,7 @@ pub const CHUNK_BYTES: usize = 256 * 1024;
 const WINDOW: u64 = 4;
 const ACK_TIMEOUT: Duration = Duration::from_secs(30);
 
-#[derive(Clone, Serialize)]
+#[derive(Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ChunkedMessage {
     Start {
@@ -33,67 +33,23 @@ pub enum ChunkedMessage {
     },
 }
 
-impl ChunkedMessage {
-    #[cfg_attr(not(test), allow(dead_code))]
-    pub fn sequence(&self) -> u64 {
-        match self {
-            ChunkedMessage::Start { sequence, .. }
-            | ChunkedMessage::Chunk { sequence, .. }
-            | ChunkedMessage::End { sequence, .. } => *sequence,
-        }
-    }
-}
-
-#[cfg_attr(not(test), allow(dead_code))]
-pub fn chunk_text(transfer_id: &str, text: &str) -> Vec<ChunkedMessage> {
-    let mut messages = vec![ChunkedMessage::Start {
-        marker: MARKER,
-        transfer_id: transfer_id.to_string(),
-        sequence: 0,
-        total_bytes: text.len() as u64,
-    }];
-    let mut sequence = 1;
-    let mut rest = text;
-    while !rest.is_empty() {
-        let mut cut = rest.len().min(CHUNK_BYTES);
-        while !rest.is_char_boundary(cut) {
-            cut -= 1;
-        }
-        let (head, tail) = rest.split_at(cut);
-        messages.push(ChunkedMessage::Chunk {
-            marker: MARKER,
-            transfer_id: transfer_id.to_string(),
-            sequence,
-            data: head.to_string(),
-        });
-        sequence += 1;
-        rest = tail;
-    }
-    messages.push(ChunkedMessage::End {
-        marker: MARKER,
-        transfer_id: transfer_id.to_string(),
-        sequence,
-    });
-    messages
-}
-
-static ACKS: Mutex<Option<HashMap<String, mpsc::UnboundedSender<u64>>>> = Mutex::new(None);
+static ACKS: LazyLock<Mutex<HashMap<String, mpsc::UnboundedSender<u64>>>> =
+    LazyLock::new(Default::default);
 
 struct AckGuard(String);
 
 impl Drop for AckGuard {
     fn drop(&mut self) {
-        let mut acks = ACKS.lock().expect("chunked ack registry poisoned");
-        if let Some(map) = acks.as_mut() {
-            map.remove(&self.0);
-        }
+        ACKS.lock()
+            .expect("chunked ack registry poisoned")
+            .remove(&self.0);
     }
 }
 
 fn register(transfer_id: &str) -> (AckGuard, mpsc::UnboundedReceiver<u64>) {
     let (tx, rx) = mpsc::unbounded_channel();
-    let mut acks = ACKS.lock().expect("chunked ack registry poisoned");
-    acks.get_or_insert_with(HashMap::new)
+    ACKS.lock()
+        .expect("chunked ack registry poisoned")
         .insert(transfer_id.to_string(), tx);
     (AckGuard(transfer_id.to_string()), rx)
 }
@@ -101,7 +57,7 @@ fn register(transfer_id: &str) -> (AckGuard, mpsc::UnboundedReceiver<u64>) {
 #[tauri::command]
 pub fn chunked_ack(transfer_id: String, sequence: u64) {
     let acks = ACKS.lock().expect("chunked ack registry poisoned");
-    if let Some(tx) = acks.as_ref().and_then(|map| map.get(&transfer_id)) {
+    if let Some(tx) = acks.get(&transfer_id) {
         let _ = tx.send(sequence);
     }
 }
@@ -113,14 +69,17 @@ pub async fn send_chunked_text(
     let transfer_id = uuid_like();
     let mut acked: u64 = 0;
     let (_guard, mut rx) = register(&transfer_id);
-    channel
-        .send(ChunkedMessage::Start {
-            marker: MARKER,
-            transfer_id: transfer_id.clone(),
-            sequence: 0,
-            total_bytes: text.len() as u64,
-        })
-        .map_err(|e| format!("chunked send failed: {e}"))?;
+    let send = |message| {
+        channel
+            .send(message)
+            .map_err(|e| format!("chunked send failed: {e}"))
+    };
+    send(ChunkedMessage::Start {
+        marker: MARKER,
+        transfer_id: transfer_id.clone(),
+        sequence: 0,
+        total_bytes: text.len() as u64,
+    })?;
     let mut sequence: u64 = 1;
     let mut rest = text;
     while !rest.is_empty() {
@@ -129,14 +88,12 @@ pub async fn send_chunked_text(
             cut -= 1;
         }
         let (head, tail) = rest.split_at(cut);
-        channel
-            .send(ChunkedMessage::Chunk {
-                marker: MARKER,
-                transfer_id: transfer_id.clone(),
-                sequence,
-                data: head.to_string(),
-            })
-            .map_err(|e| format!("chunked send failed: {e}"))?;
+        send(ChunkedMessage::Chunk {
+            marker: MARKER,
+            transfer_id: transfer_id.clone(),
+            sequence,
+            data: head.to_string(),
+        })?;
         while sequence.saturating_sub(acked) >= WINDOW {
             match tokio::time::timeout(ACK_TIMEOUT, rx.recv()).await {
                 Ok(Some(sequence_acked)) => acked = acked.max(sequence_acked.min(sequence)),
@@ -147,14 +104,11 @@ pub async fn send_chunked_text(
         sequence += 1;
         rest = tail;
     }
-    channel
-        .send(ChunkedMessage::End {
-            marker: MARKER,
-            transfer_id: transfer_id.clone(),
-            sequence,
-        })
-        .map_err(|e| format!("chunked send failed: {e}"))?;
-    Ok(())
+    send(ChunkedMessage::End {
+        marker: MARKER,
+        transfer_id,
+        sequence,
+    })
 }
 
 fn uuid_like() -> String {
@@ -180,51 +134,90 @@ pub async fn read_app_log_chunked(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::Value;
 
-    #[test]
-    fn short_text_is_one_chunk_between_start_and_end() {
-        let messages = chunk_text("t", "hello");
-        assert_eq!(messages.len(), 3);
-        assert!(matches!(
-            messages[0],
-            ChunkedMessage::Start { total_bytes: 5, .. }
-        ));
-        assert!(
-            matches!(&messages[1], ChunkedMessage::Chunk { data, sequence: 1, .. } if data == "hello")
-        );
-        assert!(matches!(
-            messages[2],
-            ChunkedMessage::End { sequence: 2, .. }
-        ));
+    fn capture() -> (Channel<ChunkedMessage>, std::sync::mpsc::Receiver<Value>) {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let channel = Channel::new(move |body| {
+            tx.send(body.deserialize()?).unwrap();
+            Ok(())
+        });
+        (channel, rx)
     }
 
-    #[test]
-    fn long_text_splits_on_char_boundaries_in_order() {
-        let text = "é".repeat(CHUNK_BYTES);
-        let messages = chunk_text("t", &text);
-        let mut rebuilt = String::new();
-        for (index, message) in messages.iter().enumerate() {
-            assert_eq!(message.sequence(), index as u64);
-            if let ChunkedMessage::Chunk { data, .. } = message {
-                rebuilt.push_str(data);
-            }
+    #[tokio::test]
+    async fn empty_text_is_start_then_end() {
+        let (channel, frames) = capture();
+        send_chunked_text(&channel, "").await.unwrap();
+        let frames: Vec<_> = frames.try_iter().collect();
+        assert_eq!(frames.len(), 2);
+        assert_eq!(frames[0]["kind"], "start");
+        assert_eq!(frames[0]["total_bytes"], 0);
+        assert_eq!(frames[1]["kind"], "end");
+        assert_eq!(frames[1]["sequence"], 1);
+    }
+
+    #[tokio::test]
+    async fn short_text_is_one_chunk_between_start_and_end() {
+        let (channel, frames) = capture();
+        send_chunked_text(&channel, "hello").await.unwrap();
+        let frames: Vec<_> = frames.try_iter().collect();
+        assert_eq!(frames.len(), 3);
+        assert_eq!(frames[0]["total_bytes"], 5);
+        assert_eq!(frames[1]["kind"], "chunk");
+        assert_eq!(frames[1]["data"], "hello");
+        assert_eq!(frames[2]["kind"], "end");
+        for (sequence, frame) in frames.iter().enumerate() {
+            assert_eq!(frame["marker"], "simpleafy-chunked-message-v1");
+            assert_eq!(frame["transfer_id"], frames[0]["transfer_id"]);
+            assert_eq!(frame["sequence"], sequence);
         }
-        assert_eq!(rebuilt, text);
-        assert!(messages.len() > 3);
     }
 
-    #[test]
-    fn empty_text_is_start_then_end() {
-        let messages = chunk_text("t", "");
-        assert_eq!(messages.len(), 2);
-        assert!(matches!(
-            messages[1],
-            ChunkedMessage::End { sequence: 1, .. }
-        ));
+    #[tokio::test]
+    async fn long_text_splits_on_char_boundaries_in_order() {
+        let text = "a".repeat(CHUNK_BYTES - 1) + "界📝";
+        let (channel, frames) = capture();
+        send_chunked_text(&channel, &text).await.unwrap();
+        let frames: Vec<_> = frames.try_iter().collect();
+        assert_eq!(frames.len(), 4);
+        assert_eq!(frames[0]["total_bytes"], text.len());
+        assert_eq!(frames[1]["data"], &text[..CHUNK_BYTES - 1]);
+        assert_eq!(frames[2]["data"], "界📝");
+        assert_eq!(frames[3]["sequence"], 3);
     }
 
-    #[test]
-    fn acks_are_ignored_for_unknown_transfers() {
-        chunked_ack("nobody".to_string(), 7);
+    #[tokio::test]
+    async fn acks_are_ignored_for_unknown_transfers() {
+        let text = "x".repeat(CHUNK_BYTES * WINDOW as usize);
+        let (channel, frames) = capture();
+        let sending = send_chunked_text(&channel, &text);
+        tokio::pin!(sending);
+        assert!(futures_util::poll!(&mut sending).is_pending());
+        let start = frames.try_recv().unwrap();
+        let id = start["transfer_id"].as_str().unwrap();
+        assert_eq!(frames.try_iter().count(), WINDOW as usize);
+        chunked_ack("nobody".into(), 1);
+        assert!(futures_util::poll!(&mut sending).is_pending());
+        chunked_ack(id.into(), 1);
+        sending.await.unwrap();
+        assert_eq!(frames.try_recv().unwrap()["kind"], "end");
+        assert!(!ACKS.lock().unwrap().contains_key(id));
+    }
+
+    #[tokio::test]
+    async fn failed_sends_release_the_transfer() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let channel = Channel::new(move |body| {
+            tx.send(body.deserialize::<Value>()?).unwrap();
+            Err(tauri::Error::Io(std::io::Error::other("closed")))
+        });
+        let error = send_chunked_text(&channel, "log").await.unwrap_err();
+        assert!(error.starts_with("chunked send failed:"), "{error}");
+        let start = rx.try_recv().unwrap();
+        assert!(!ACKS
+            .lock()
+            .unwrap()
+            .contains_key(start["transfer_id"].as_str().unwrap()));
     }
 }

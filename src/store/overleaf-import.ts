@@ -31,9 +31,8 @@ export type OverleafRowProgress =
   | { phase: "queued" }
   | { phase: "downloading"; received: number; total: number | null }
   | { phase: "importing" }
-  | { phase: "opening" }
   | { phase: "done"; projectId: string }
-  | { phase: "failed"; error: string; opening?: boolean };
+  | { phase: "failed"; error: string };
 
 interface OverleafImportState {
   server: string;
