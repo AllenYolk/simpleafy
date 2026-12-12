@@ -849,6 +849,14 @@ export interface GitFileChange {
     staged: boolean;
     conflict: boolean;
 }
+export interface GitDiffFile {
+    path: string;
+    status: "A" | "M" | "D" | "R";
+    oldPath: string | null;
+    insertions: number;
+    deletions: number;
+    binary: boolean;
+}
 export interface GitConflict {
     path: string;
     status: string;
@@ -1143,7 +1151,8 @@ export interface BackendPort {
   gitResolveConflict: (projectId: string, path: string, resolution: "current" | "incoming" | "mark", expectedGeneration: number) => Promise<ProjectStateChanged>;
   gitContinueMerge: (projectId: string, expectedGeneration: number) => Promise<GitWorktreeOperationResult>;
   gitAbortMerge: (projectId: string, expectedGeneration: number) => Promise<GitWorktreeOperationResult>;
-  gitShow: (projectId: string, rev: "HEAD" | "INDEX", path: string) => Promise<string>;
+  gitShow: (projectId: string, rev: string, path: string) => Promise<string>;
+  gitDiffFiles: (projectId: string, leftRev: string, rightRev: string) => Promise<GitDiffFile[]>;
   duplicateProject: (projectId: string, newName: string) => Promise<string>;
   clearBuildCache: (projectId: string) => Promise<void>;
   recycleProject: (projectId: string) => Promise<void>;

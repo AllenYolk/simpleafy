@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { useLayoutEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { activeDiff, useDiffStore } from "@/store/diff";
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
 import { useToastStore } from "@/store/toast";
@@ -1643,5 +1644,23 @@ describe("CheckpointsPanel actions that outlive their project", () => {
     refreshed.resolve([]);
     await settle();
     expectNothingReported();
+  });
+
+  it("opens the universal diff editor comparing a checkpoint with the current workspace", async () => {
+    useDiffStore.setState({ diffs: [], activeKey: null });
+    mocks.checkpointList.mockResolvedValue([checkpoints[0]]);
+    useFilesStore.setState({ projectId: "project-a", projectName: "Paper" });
+    useSettingsStore.setState({ versioningOpen: true });
+    render(<CheckpointsPanel />);
+
+    const compareBtn = await screen.findByRole("button", { name: /^Compare /i });
+    fireEvent.click(compareBtn);
+
+    const open = activeDiff(useDiffStore.getState());
+    expect(open?.side).toBe("compare");
+    expect(open?.left).toMatchObject({ kind: "checkpoint", snapshotRoot: checkpoints[0].snapshot_root });
+    expect(open?.right).toEqual({ kind: "worktree" });
+    expect(open?.showFileList).toBe(true);
+    expect(useSettingsStore.getState().versioningOpen).toBe(false);
   });
 });

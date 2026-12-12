@@ -79,4 +79,42 @@ describe("diff tabs", () => {
     const reloaded = (await import("./diff")).useDiffStore;
     expect(reloaded.getState().mode).toBe("unified");
   });
+
+  it("defaults wordWrap to true and remembers wrap, collapse, and whitespace preferences", async () => {
+    expect(useDiffStore.getState().wordWrap).toBe(true);
+    expect(useDiffStore.getState().collapseUnchanged).toBe(true);
+    expect(useDiffStore.getState().ignoreWhitespace).toBe(false);
+
+    useDiffStore.getState().setWordWrap(false);
+    useDiffStore.getState().setCollapseUnchanged(false);
+    useDiffStore.getState().setIgnoreWhitespace(true);
+
+    vi.resetModules();
+    const reloaded = (await import("./diff")).useDiffStore;
+    expect(reloaded.getState().wordWrap).toBe(false);
+    expect(reloaded.getState().collapseUnchanged).toBe(false);
+    expect(reloaded.getState().ignoreWhitespace).toBe(true);
+  });
+
+  it("opens, updates, and swaps universal two-revision comparisons in one tab", () => {
+    const store = useDiffStore.getState();
+    store.openCompare({
+      left: { kind: "git", rev: "HEAD~1", label: "HEAD~1" },
+      right: { kind: "git", rev: "HEAD", label: "HEAD" },
+      showFileList: true,
+      title: "abc1234",
+    });
+    expect(useDiffStore.getState().diffs).toHaveLength(1);
+    const firstKey = useDiffStore.getState().activeKey;
+    expect(firstKey).toBe("compare:git:HEAD~1..git:HEAD");
+
+    useDiffStore.getState().updateActiveDiff({ path: "chapters/intro.tex" });
+    expect(activeDiff(useDiffStore.getState())?.path).toBe("chapters/intro.tex");
+    expect(useDiffStore.getState().activeKey).toBe(firstKey);
+
+    useDiffStore.getState().swapActiveRevisions();
+    const swapped = activeDiff(useDiffStore.getState());
+    expect(swapped?.left).toEqual({ kind: "git", rev: "HEAD", label: "HEAD" });
+    expect(swapped?.right).toEqual({ kind: "git", rev: "HEAD~1", label: "HEAD~1" });
+  });
 });

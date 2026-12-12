@@ -73,6 +73,7 @@ import type {
   FileMutationResult,
   GitCommit,
   GitWorktreeOperationResult,
+  GitDiffFile,
   GitFileChange,
   GitWorkspaceSnapshot,
   GitPullResult,
@@ -1623,6 +1624,9 @@ export const gitAbortMerge = (projectId: string, expectedGeneration: number) =>
 
 export const gitShow = (projectId: string, rev: string, path: string) =>
   invoke<string>("git_show", { projectId, rev, path });
+
+export const gitDiffFiles = (projectId: string, leftRev: string, rightRev: string) =>
+  invoke<GitDiffFile[]>("git_diff_files", { projectId, leftRev, rightRev });
 
 export const duplicateProject = (projectId: string, newName: string) =>
   invoke<string>("duplicate_project", { projectId, newName });

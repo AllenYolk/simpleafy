@@ -3330,7 +3330,37 @@ fn commit_index(root: &PathBuf, message: &str) -> Result<bool, String> {
     }
 }
 
+const EMPTY_TREE_OID: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct GitDiffFile {
+    pub path: String,
+    pub status: String,
+    pub old_path: Option<String>,
+    pub insertions: u32,
+    pub deletions: u32,
+    pub binary: bool,
+}
+
+fn validate_diff_rev(rev: &str) -> Result<(), String> {
+    if rev.is_empty()
+        || rev.starts_with('-')
+        || rev.contains("..")
+        || rev
+            .bytes()
+            .any(|b| b == 0 || b.is_ascii_whitespace() || b.is_ascii_control())
+    {
+        return Err("invalid Git revision".into());
+    }
+    Ok(())
+}
+
 fn show(root: &PathBuf, rev: &str, path: &str) -> Result<String, String> {
+    if rev == "EMPTY_TREE" {
+        return Ok(String::new());
+    }
+    validate_diff_rev(rev)?;
     let object = if rev == "INDEX" {
         format!(":{path}")
     } else {
@@ -3342,6 +3372,238 @@ fn show(root: &PathBuf, rev: &str, path: &str) -> Result<String, String> {
     } else {
         Ok(String::new())
     }
+}
+
+fn is_internal_repo_path(path: &str) -> bool {
+    std::path::Path::new(path)
+        .components()
+        .any(|component| match component {
+            Component::Normal(segment) => is_reserved_repo_component(segment),
+            _ => false,
+        })
+}
+
+fn normalize_diff_status(raw: &str) -> &'static str {
+    match raw.as_bytes().first().copied() {
+        Some(b'A' | b'C') => "A",
+        Some(b'D') => "D",
+        Some(b'R') => "R",
+        _ => "M",
+    }
+}
+
+fn parse_name_status_z(bytes: &[u8]) -> Vec<(String, String, Option<String>)> {
+    let mut entries = Vec::new();
+    let mut parts = bytes.split(|&b| b == 0);
+    while let Some(status_bytes) = parts.next() {
+        if status_bytes.is_empty() {
+            continue;
+        }
+        let status_raw = String::from_utf8_lossy(status_bytes);
+        let first = status_raw.as_bytes().first().copied();
+        if matches!(first, Some(b'R' | b'C')) {
+            let Some(old_bytes) = parts.next() else {
+                break;
+            };
+            let Some(new_bytes) = parts.next() else {
+                break;
+            };
+            let old_path = String::from_utf8_lossy(old_bytes).to_string();
+            let new_path = String::from_utf8_lossy(new_bytes).to_string();
+            if is_internal_repo_path(&new_path) {
+                continue;
+            }
+            let status = normalize_diff_status(&status_raw).to_string();
+            let prev = if status == "R" { Some(old_path) } else { None };
+            entries.push((new_path, status, prev));
+        } else {
+            let Some(path_bytes) = parts.next() else {
+                break;
+            };
+            let path = String::from_utf8_lossy(path_bytes).to_string();
+            if path.is_empty() || is_internal_repo_path(&path) {
+                continue;
+            }
+            entries.push((path, normalize_diff_status(&status_raw).to_string(), None));
+        }
+    }
+    entries
+}
+
+fn parse_numstat_z(bytes: &[u8]) -> std::collections::HashMap<String, (u32, u32, bool)> {
+    let mut stats = std::collections::HashMap::new();
+    let mut parts = bytes.split(|&b| b == 0);
+    while let Some(record) = parts.next() {
+        if record.is_empty() {
+            continue;
+        }
+        let text = String::from_utf8_lossy(record);
+        let mut cols = text.splitn(3, '\t');
+        let (Some(ins), Some(del), Some(rest)) = (cols.next(), cols.next(), cols.next()) else {
+            continue;
+        };
+        let path = if rest.is_empty() {
+            // Rename/copy entry: `<ins>\t<del>\t\0<old>\0<new>\0`
+            let _old = parts.next();
+            let Some(new_bytes) = parts.next() else {
+                break;
+            };
+            String::from_utf8_lossy(new_bytes).to_string()
+        } else {
+            rest.to_string()
+        };
+        if path.is_empty() || is_internal_repo_path(&path) {
+            continue;
+        }
+        let binary = ins == "-" || del == "-";
+        let insertions = ins.parse::<u32>().unwrap_or(0);
+        let deletions = del.parse::<u32>().unwrap_or(0);
+        stats.insert(path, (insertions, deletions, binary));
+    }
+    stats
+}
+
+fn count_worktree_file_lines(root: &std::path::Path, rel: &str) -> (u32, bool) {
+    let Ok(bytes) = std::fs::read(root.join(rel)) else {
+        return (0, false);
+    };
+    let sample_len = bytes.len().min(8192);
+    if bytes[..sample_len].contains(&0) {
+        return (0, true);
+    }
+    if bytes.is_empty() {
+        return (0, false);
+    }
+    let newlines = bytes.iter().filter(|&&b| b == b'\n').count();
+    let lines = if bytes.ends_with(b"\n") {
+        newlines
+    } else {
+        newlines + 1
+    };
+    (u32::try_from(lines).unwrap_or(u32::MAX), false)
+}
+
+fn invert_diff_files(files: Vec<GitDiffFile>) -> Vec<GitDiffFile> {
+    files
+        .into_iter()
+        .map(|mut file| {
+            file.status = match file.status.as_str() {
+                "A" => "D".into(),
+                "D" => "A".into(),
+                "R" => {
+                    if let Some(old) = file.old_path.take() {
+                        let prev_new = std::mem::replace(&mut file.path, old);
+                        file.old_path = Some(prev_new);
+                    }
+                    "R".into()
+                }
+                other => other.into(),
+            };
+            std::mem::swap(&mut file.insertions, &mut file.deletions);
+            file
+        })
+        .collect()
+}
+
+fn resolve_rev_for_diff<'a>(root: &PathBuf, rev: &'a str) -> &'a str {
+    if rev == "EMPTY_TREE" || (rev == "HEAD" && !has_head(root)) {
+        EMPTY_TREE_OID
+    } else {
+        rev
+    }
+}
+
+fn diff_files_at(
+    root: &PathBuf,
+    left_rev: &str,
+    right_rev: &str,
+) -> Result<Vec<GitDiffFile>, String> {
+    validate_diff_rev(left_rev)?;
+    validate_diff_rev(right_rev)?;
+    if left_rev == right_rev {
+        return Ok(Vec::new());
+    }
+
+    // Normalize reversed worktree/index comparisons by computing the canonical direction and inverting.
+    if left_rev == "WORKTREE" || (left_rev == "INDEX" && right_rev != "WORKTREE") {
+        let forward = diff_files_at(root, right_rev, left_rev)?;
+        return Ok(invert_diff_files(forward));
+    }
+
+    let mut base_args: Vec<&str> = vec!["diff", "--no-ext-diff", "--no-textconv", "-M"];
+    let include_untracked = right_rev == "WORKTREE";
+
+    if left_rev == "INDEX" && right_rev == "WORKTREE" {
+        // default `git diff` compares INDEX against WORKTREE
+    } else if right_rev == "INDEX" {
+        base_args.push("--cached");
+        base_args.push(resolve_rev_for_diff(root, left_rev));
+    } else if right_rev == "WORKTREE" {
+        base_args.push(resolve_rev_for_diff(root, left_rev));
+    } else {
+        base_args.push(resolve_rev_for_diff(root, left_rev));
+        base_args.push(resolve_rev_for_diff(root, right_rev));
+    }
+
+    let mut status_args = base_args.clone();
+    status_args.extend(["--name-status", "-z"]);
+    let status_out = run_git_read_only(root, &status_args)?;
+    if !status_out.status.success() {
+        return Err(out_to_string(&status_out));
+    }
+
+    let mut numstat_args = base_args;
+    numstat_args.extend(["--numstat", "-z"]);
+    let numstat_out = run_git_read_only(root, &numstat_args)?;
+    let numstats = if numstat_out.status.success() {
+        parse_numstat_z(&numstat_out.stdout)
+    } else {
+        std::collections::HashMap::new()
+    };
+
+    let mut seen = std::collections::HashSet::new();
+    let mut results = Vec::new();
+    for (path, status, old_path) in parse_name_status_z(&status_out.stdout) {
+        let (insertions, deletions, binary) = numstats.get(&path).copied().unwrap_or((0, 0, false));
+        seen.insert(path.clone());
+        results.push(GitDiffFile {
+            path,
+            status,
+            old_path,
+            insertions,
+            deletions,
+            binary,
+        });
+    }
+
+    if include_untracked {
+        let untracked_out =
+            run_git_read_only(root, &["ls-files", "--others", "--exclude-standard", "-z"])?;
+        if untracked_out.status.success() {
+            for entry in untracked_out.stdout.split(|&b| b == 0) {
+                if entry.is_empty() {
+                    continue;
+                }
+                let path = String::from_utf8_lossy(entry).to_string();
+                if is_internal_repo_path(&path) || seen.contains(&path) {
+                    continue;
+                }
+                let (insertions, binary) = count_worktree_file_lines(root, &path);
+                seen.insert(path.clone());
+                results.push(GitDiffFile {
+                    path,
+                    status: "A".into(),
+                    old_path: None,
+                    insertions,
+                    deletions: 0,
+                    binary,
+                });
+            }
+        }
+    }
+
+    results.sort_by(|a, b| a.path.cmp(&b.path));
+    Ok(results)
 }
 
 #[tauri::command]
@@ -3807,6 +4069,25 @@ pub async fn git_show(project_id: String, rev: String, path: String) -> Result<S
             return Ok(String::new());
         };
         show(&root, &rev, &path)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn git_diff_files(
+    project_id: String,
+    left_rev: String,
+    right_rev: String,
+) -> Result<Vec<GitDiffFile>, String> {
+    validate_diff_rev(&left_rev)?;
+    validate_diff_rev(&right_rev)?;
+    tauri::async_runtime::spawn_blocking(move || -> Result<Vec<GitDiffFile>, String> {
+        let _worktree = crate::worktree_lock::ProjectWorktreeLock::shared(&project_id)?;
+        let Some(root) = initialized_repo(&project_id)? else {
+            return Ok(Vec::new());
+        };
+        diff_files_at(&root, &left_rev, &right_rev)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -8027,5 +8308,76 @@ mod tests {
             "positive control: spawning git runs the hostile fsmonitor"
         );
         let _ = std::fs::remove_dir_all(&data);
+    }
+
+    #[test]
+    fn diff_files_lists_working_staged_commits_renames_and_swapped_revs() {
+        let root = temp_repo();
+        write(&root, "main.tex", "line 1\nline 2\n");
+        write(&root, "old.tex", "alpha\nbeta\ngamma\ndelta\n");
+        stage_all(&root).unwrap();
+        assert!(commit_index(&root, "Initial").unwrap());
+        let first_oid = git_log_at(&root).unwrap()[0].oid.clone();
+
+        // Root commit compared against EMPTY_TREE
+        let root_files = super::diff_files_at(&root, "EMPTY_TREE", &first_oid).unwrap();
+        assert_eq!(root_files.len(), 2);
+        assert_eq!(root_files[0].path, "main.tex");
+        assert_eq!(root_files[0].status, "A");
+        assert_eq!(root_files[0].insertions, 2);
+        assert!(super::show(&root, "EMPTY_TREE", "main.tex")
+            .unwrap()
+            .is_empty());
+
+        // Rename old.tex -> renamed.tex, modify main.tex, commit as second commit
+        std::fs::remove_file(root.join("old.tex")).unwrap();
+        write(&root, "renamed.tex", "alpha\nbeta\ngamma\ndelta\n");
+        write(&root, "main.tex", "line 1\nline 2 edited\nline 3\n");
+        stage_all(&root).unwrap();
+
+        // Staged diff (HEAD -> INDEX)
+        let staged = super::diff_files_at(&root, "HEAD", "INDEX").unwrap();
+        let renamed = staged.iter().find(|f| f.path == "renamed.tex").unwrap();
+        assert_eq!(renamed.status, "R");
+        assert_eq!(renamed.old_path.as_deref(), Some("old.tex"));
+        let edited = staged.iter().find(|f| f.path == "main.tex").unwrap();
+        assert_eq!(edited.status, "M");
+        assert_eq!(edited.insertions, 2);
+        assert_eq!(edited.deletions, 1);
+
+        assert!(commit_index(&root, "Second").unwrap());
+        let second_oid = git_log_at(&root).unwrap()[0].oid.clone();
+
+        // Commit-to-commit diff
+        let between = super::diff_files_at(&root, &first_oid, &second_oid).unwrap();
+        assert_eq!(between.len(), 2);
+
+        // Working tree edits + untracked text & binary files
+        write(&root, "main.tex", "line 1\nline 2 edited\nline 3\nline 4\n");
+        write(&root, "untracked.tex", "hello\nworld\n");
+        std::fs::write(root.join("figure.bin"), [0u8, 1, 2, 3]).unwrap();
+        let working = super::diff_files_at(&root, "INDEX", "WORKTREE").unwrap();
+        let untracked = working.iter().find(|f| f.path == "untracked.tex").unwrap();
+        assert_eq!(untracked.status, "A");
+        assert_eq!(untracked.insertions, 2);
+        assert!(!untracked.binary);
+        let bin = working.iter().find(|f| f.path == "figure.bin").unwrap();
+        assert!(bin.binary);
+
+        // Swapped WORKTREE -> INDEX flips A to D and insertions to deletions
+        let swapped = super::diff_files_at(&root, "WORKTREE", "INDEX").unwrap();
+        let swapped_untracked = swapped.iter().find(|f| f.path == "untracked.tex").unwrap();
+        assert_eq!(swapped_untracked.status, "D");
+        assert_eq!(swapped_untracked.deletions, 2);
+        assert_eq!(swapped_untracked.insertions, 0);
+
+        // Identical revisions produce empty list; invalid revisions rejected
+        assert!(super::diff_files_at(&root, "HEAD", "HEAD")
+            .unwrap()
+            .is_empty());
+        assert!(super::diff_files_at(&root, "--exec=bad", "HEAD").is_err());
+        assert!(super::diff_files_at(&root, "HEAD", "a..b").is_err());
+
+        let _ = std::fs::remove_dir_all(&root);
     }
 }
