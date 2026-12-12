@@ -60,8 +60,8 @@ paths it expects to change. Trust prompts are answered through
 | Toolbar (legacy smoke) | bold on selection, undo/redo, insert figure/table, add-citation dialog; source/UI assertions only | 16 |
 | Toolbar inventory activation | italic, underline, inline code, link, cross-reference, footnote, blockquote, align, equation, fraction, all 6 heading levels, both list kinds, symbol search/insertion, word count, find; source/UI assertions only | 33 |
 | Toolbar compiled/rendered semantics | class-valid book Part/Chapter; article Section/Subsection/Subsubsection/Paragraph; bold/italic/underline/code; URL annotation; resolved ref; footnote; quote; undo/redo absence/presence; deterministic citation + `.bib` + bibliography; real PNG figure; toolbar-generated 2×2 table structure/captions/cells/geometry; lists; align/equation/fraction; representative symbol from every category plus every inventory macro compiled | 51 |
-| Toolbar workflow semantics | exact word-count mutation; complete Find/Replace filters, navigation, selection, disclosure, close and preserve-case actions; definition/references + committed rename + resolved compile | 52 |
-| Toolbar code intelligence (legacy smoke) | go to definition, find references, rename dialog cancel | 33 |
+| Toolbar workflow semantics | exact word-count mutation; complete Find/Replace filters, navigation, selection, disclosure, close and preserve-case actions; definition + committed rename + resolved compile | 52 |
+| Toolbar code intelligence (legacy smoke) | go to definition, rename dialog cancel | 33 |
 | Toolbar overflow | ResizeObserver-driven overflow moves controls into the More menu and keeps them available | 47 |
 | Toolbar SyncTeX | source-only view -> Go to PDF -> split view and PDF location | 47 |
 | File types | project.json/.txt open with no LaTeX toolbar; .ttf/.otf/.woff open a binary notice (was: silent failure, fixed) | 33 |
@@ -82,12 +82,12 @@ paths it expects to change. Trust prompts are answered through
 | Dictionary download | picking Spanish in Settings downloads and verifies the pack, then `hola` is accepted and `holaa` is flagged with a suggestion | 🔑 91 |
 | Environment argument shapes | `alignat` and `tabularx` complete with the arguments their `\begin` needs | 87 |
 | Editor tabs | close button removes the tab, main.tex stays active | 34 |
-| Context menu | every LaTeX Format/Insert action through its submenu, including the nested Heading and List submenus; Ask AI widget; SyncTeX; definition/references/rename activation; equation export through Import and export | 53 (activation/navigation), 16 (legacy smoke), 75 (equation export) |
+| Context menu | every LaTeX Format/Insert action through its submenu, including the nested Heading and List submenus; Ask AI widget; SyncTeX; definition/rename activation; equation export through Import and export | 53 (activation/navigation), 16 (legacy smoke), 75 (equation export) |
 | File tabs | created by file switching | 08 |
 | File tree | root + nested row new file/folder, open/switch, file/folder rename, recursive copy/delete, active-file fallback, set-main marker, backend/reopen persistence | 08, 54 |
 | Outline | section listed | 08 |
 | Spellcheck/dictionary | squiggle -> hover tooltip -> ignore -> settings chip -> un-ignore -> squiggle returns | 14 |
-| Code intel: go-to-definition, find-references, rename dialog | context menu + Shift+F12, real index over a seeded label/ref pair | 23 |
+| Code intel: go-to-definition, rename dialog | F12 and F2, real index over a seeded label/ref pair | 23 |
 | Book-scale editor stability | realistic 6,200-line, 450–500k-character LaTeX book with 99% distinct nonempty lines, 16+ chapters, 70+ sections, ten formula families, theorems, proofs, tables, lists, quotes, footnotes, citations and cross-references; a real Tectonic compile produces the multi-page PDF while Source Tree, split editor, PDF preview, project intelligence, Harper, Hunspell and inline math remain mounted. The test performs repeated long-distance scrolling plus 252 measured navigation, character-typing, multiline-paste, delete, undo and redo actions, enforces per-action and aggregate p95 ceilings, restores the source byte-for-byte, and permits zero blank frames, line/gutter drift, missing surfaces or document-scroll leaks. Slow `\tex` typing also keeps caret/scroll position stable and opens completion. | 58 |
 | Go to line in a long book | jumps across the 6,200-line book at four editor widths in a real browser land each target within two rows of the middle, keep every line number beside its line, and never hit CodeMirror's measure-loop limit | 92, `controller.test.ts` |
 | Unified editor intelligence | one real multi-file project proves source structure, resolved references, resolved citations, LaTeX completion, citation completion, grammar, spelling and the integrated PDF controls all agree on the same project revision | 58 |
@@ -119,7 +119,7 @@ paths it expects to change. Trust prompts are answered through
 | Every symbol inventory item | C (+ exhaustive insertion unit) | 51, `SymbolPicker.test.tsx` | Every production inventory value passes through the production insertion function in unit coverage; one generated document compiles every macro and preserves a deterministic marker for each. Glyph-level Render evidence remains the representative category row above. |
 | Word count | A | 52 | Exact words/characters/lines before and after a source mutation; no PDF claim. |
 | Find / Replace | A | 52 | Next/previous, replace-next/all, case, whole-word, regex/invalid-regex, select-all exact ranges, preserve-case, disclosure, close button/Escape, live status and keyboard-visible focus are asserted; no PDF claim. |
-| Code intelligence | A + C + R | 52 | Definition/references and committed rename; both label/ref mutate and the recompiled PDF remains resolved. |
+| Code intelligence | A + C + R | 52 | Definition and committed rename; both label/ref mutate and the recompiled PDF remains resolved. |
 | Go to PDF (SyncTeX) | A | 47, 53 | Verifies source-only → split view and a PDF location highlight; it does not mutate document content. |
 | LaTeX context-menu insertions | A | 53 | Every Format and Insert submenu action plus all six heading and both list actions nested under Insert; semantic compile assertions are shared with 51. |
 
@@ -185,7 +185,7 @@ paths it expects to change. Trust prompts are answered through
 | Live provider model list | the models the key really has access to decide what is selectable, a refresh drops a model the provider no longer lists, and a rejected key surfaces the provider's own message | 69 🔑 |
 | Live reasoning blocks | interleaved thought cards with durations | ✋ [ai] nondeterministic (model may answer without thinking) |
 | Custom instructions | saved in Settings › AI › Instructions and sent with the request | 57, 150 |
-| References rail panel | empty-state guidance (populated flow in 23) | 35 |
+| Citations rail panel | direct access to the citation filter | 35 |
 
 ## Known manual-only checks
 OS drag-and-drop from outside the app; native picker chrome itself; attaching

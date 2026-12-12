@@ -520,7 +520,7 @@
       }
     },
     "categories": {
-      "codeIntelligence": "Group heading for go to definition, find references and rename, features a language server provides.",
+      "codeIntelligence": "Group heading for go to definition and rename, features a language server provides.",
       "editor": "Group heading for shortcuts the text editor handles.",
       "pdf": "Group heading for shortcuts in the compiled document preview. Keep PDF verbatim."
     },

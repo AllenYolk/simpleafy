@@ -301,7 +301,7 @@ place is a `BreadcrumbPage`: it gets `aria-current="page"` and the foreground
 colour, and it ends in an ellipsis when it runs out of room. The places before
 it stay muted until hovered or focused. The separator is a chevron that screen
 readers skip. The note header and the editor's section bar use it, and so does
-the path above the References panel.
+the path above the Citations panel.
 
 A row of figures, like the storage summary in Settings or the numbers on the
 admin console overview, is a `StatGrid` from `ui/stat-grid.tsx`. Each figure

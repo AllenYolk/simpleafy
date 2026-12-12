@@ -7,9 +7,7 @@ import { useIndexStore } from "@/store/project-index";
 import { useFilesStore } from "@/store/files";
 import { projectFolderIsReadOnly, readOnlyFolderMessage } from "@/store/folder-access";
 import { isReadOnlyProjectPath } from "@/lib/project-paths";
-import { useReferencesStore } from "@/store/references";
 import { useRenameStore } from "@/store/rename";
-import { useSettingsStore } from "@/store/settings";
 import {
   acceptedProjectSnapshot,
   currentSourceProjectIntelligence,
@@ -17,7 +15,6 @@ import {
 import { navigateToProjectRange } from "@/lib/project-intelligence/navigation";
 import {
   definitionsForUse,
-  referencesFor,
   symbolAt,
 } from "@/lib/project-intelligence/selectors";
 import type {
@@ -70,23 +67,6 @@ function intelligenceAtCursor(view: EditorView): {
       ? symbolAt(current.snapshot, current.path, offset - 1)
       : null);
   return { snapshot: current.snapshot, symbol };
-}
-
-function showReferenceQuery(
-  snapshot: ProjectIntelligenceSnapshot,
-  mode: "references" | "definitions",
-  targetId: string,
-  title: string,
-) {
-  useReferencesStore.getState().show({
-    ...snapshot.identity,
-    mode,
-    targetId,
-    title,
-  });
-  const settings = useSettingsStore.getState();
-  settings.setRailTab("refs");
-  if (!settings.showTree) settings.toggleTree();
 }
 
 export function showLookupResult(message: string): void {
@@ -165,25 +145,15 @@ function explainMissingAnalysisAt(view: EditorView, source: LookupSource): boole
   return explainMissingAnalysis(view.state.doc.toString());
 }
 
-function definitionsForSymbol(
-  snapshot: ProjectIntelligenceSnapshot,
-  symbol: ProjectDefinition | ProjectUse,
-): readonly ProjectDefinition[] {
-  return isUse(symbol)
-    ? definitionsForUse(snapshot, symbol.id)
-    : [symbol];
-}
-
 export function goToDefinition(view: EditorView, source: LookupSource = "keyboard"): boolean {
-  return localGoToDefinition(view, source);
-}
-
-function localGoToDefinition(view: EditorView, source: LookupSource): boolean {
   const current = intelligenceAtCursor(view);
   if (!current) return explainMissingAnalysisAt(view, source);
   const { snapshot, symbol } = current;
   if (!symbol) return false;
-  if (!isUse(symbol)) return findReferences(view);
+  if (!isUse(symbol)) {
+    showLookupResult(i18n.t(($) => $.core.navigation.atDefinition, { name: symbol.name }));
+    return true;
+  }
 
   const definitions = definitionsForUse(snapshot, symbol.id);
   if (definitions.length === 0) {
@@ -193,12 +163,10 @@ function localGoToDefinition(view: EditorView, source: LookupSource): boolean {
     return true;
   }
   if (definitions.length > 1) {
-    showReferenceQuery(
-      snapshot,
-      "definitions",
-      symbol.id,
-      i18n.t(($) => $.core.navigation.definitionsFor, { name: symbol.name }),
-    );
+    showLookupResult(i18n.t(($) => $.core.navigation.multipleDefinitions, {
+      name: symbol.name,
+      locations: formatList(definitions.map(({ location }) => `${location.file}:${location.range.startLine}`)),
+    }));
     return true;
   }
   const definition = definitions[0];
@@ -207,48 +175,6 @@ function localGoToDefinition(view: EditorView, source: LookupSource): boolean {
     range: definition.location.range,
     source: "editor",
   });
-  return true;
-}
-
-export function findReferences(view: EditorView): boolean {
-  return localFindReferences(view);
-}
-
-function localFindReferences(view: EditorView): boolean {
-  const current = intelligenceAtCursor(view);
-  if (!current) return explainMissingAnalysisAt(view, "keyboard");
-  const { snapshot, symbol } = current;
-  if (!symbol) return false;
-  const definitions = definitionsForSymbol(snapshot, symbol);
-  if (definitions.length === 0) {
-    showLookupResult(
-      i18n.t(($) => $.core.navigation.noDefinition, { name: symbol.name }),
-    );
-    return true;
-  }
-  if (definitions.length > 1 && isUse(symbol)) {
-    showReferenceQuery(
-      snapshot,
-      "definitions",
-      symbol.id,
-      i18n.t(($) => $.core.navigation.definitionsFor, { name: symbol.name }),
-    );
-    return true;
-  }
-  const definition = definitions[0];
-  const references = referencesFor(snapshot, definition.id);
-  if (references.length === 0) {
-    showLookupResult(
-      i18n.t(($) => $.core.navigation.noReferences, { name: definition.name }),
-    );
-    return true;
-  }
-  showReferenceQuery(
-    snapshot,
-    "references",
-    definition.id,
-    i18n.t(($) => $.core.navigation.referencesFor, { name: definition.name }),
-  );
   return true;
 }
 

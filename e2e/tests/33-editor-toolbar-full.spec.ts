@@ -242,7 +242,7 @@ test("project-info toolbar popover reports the active file", async ({ tauriPage 
   await tauriPage.press("body", "Escape");
 });
 
-test("code-intelligence toolbar menu runs definition, references, and rename actions", async ({
+test("code-intelligence toolbar menu runs definition and rename actions", async ({
   tauriPage,
 }) => {
   await openBlankProject(tauriPage, CODE_INTEL_NAME);
@@ -293,13 +293,6 @@ test("code-intelligence toolbar menu runs definition, references, and rename act
   const renameDialog = tauriPage.locator('[role="dialog"][aria-labelledby="rename-title"]');
   await expect(renameDialog).toBeVisible({ timeout: 10_000 });
   await renameDialog.getByText("Cancel", { exact: true }).click();
-
-  await caretIn(tauriPage, "sec:e2e-toolbar", 2);
-  await openCodeIntelligence(tauriPage);
-  await clickCodeIntelligenceAction(tauriPage, "Find references");
-  await expect(tauriPage.locator('[aria-label="References (Shift-F12)"]')).toBeVisible({
-    timeout: 10_000,
-  });
 });
 
 test("the find button opens the editor search panel", async ({ tauriPage }) => {

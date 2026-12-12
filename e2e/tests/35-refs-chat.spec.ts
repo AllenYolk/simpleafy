@@ -4,12 +4,9 @@ import {
   openRailTab,
 } from "../helpers";
 
-test("references panel guides toward Shift-F12", async ({ tauriPage }) => {
+test("the Citations panel opens directly on the bibliography", async ({ tauriPage }) => {
   await openProject(tauriPage, "E2E Doc");
   await expect(tauriPage.locator(".cm-content")).toBeVisible({ timeout: 20_000 });
-  await openRailTab(tauriPage, "References & citations");
-  await tauriPage.waitForFunction(
-    `document.body.innerText.includes('Shift-F12') || document.body.innerText.includes('References')`,
-    10_000,
-  );
+  await openRailTab(tauriPage, "Citations");
+  await expect(tauriPage.locator('[aria-label="Filter citations"]')).toBeVisible({ timeout: 10_000 });
 });

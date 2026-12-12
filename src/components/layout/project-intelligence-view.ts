@@ -1,17 +1,12 @@
 import type {
   BibliographyEntry,
   OutlineNode,
-  ProjectDefinition,
-  ProjectDiagnostic,
   ProjectEdge,
   ProjectHierarchyNode,
   ProjectIntelligenceSnapshot,
   ProjectUse,
   SourceLocation,
 } from "@/lib/project-intelligence/types";
-import { latexUnitScope } from "@/lib/project-intelligence/latex-units";
-import { projectDiagnosticText } from "@/lib/project-intelligence/reason";
-import { definitionFile } from "@/lib/project-intelligence/resolution";
 import { verificationLabel, type VerifiedEntry } from "@/lib/citation/verification";
 import { basename } from "@/lib/path-utils";
 import type {
@@ -20,7 +15,6 @@ import type {
   IntelligenceTreeNode,
 } from "@/components/layout/IntelligenceTree";
 import { i18n } from "@/i18n";
-import type { ReferenceLocation } from "@/store/references";
 
 function locationTarget(location: SourceLocation) {
   return {
@@ -93,13 +87,6 @@ function projectUseKind(kind: ProjectUse["kind"]): IntelligenceNodeKind {
     default:
       return "reference";
   }
-}
-
-function definitionKind(
-  kind: ProjectDefinition["kind"],
-): IntelligenceNodeKind {
-  if (kind === "anchor") return "label";
-  return kind;
 }
 
 function resolutionTone(
@@ -558,245 +545,13 @@ export function buildCitationNodes(
   return nodes;
 }
 
-function presentDefinition(
-  definition: ProjectDefinition,
-  idPrefix: string,
-  duplicate: boolean,
-): IntelligenceTreeNode {
-  return {
-    id: `${idPrefix}:definition:${definition.id}`,
-    label: definition.name,
-    kind: definitionKind(definition.kind),
-    description:
-      definition.detail ??
-      i18n.t(($) => $.workspace.intelligence.inFile, {
-        kind: kindLabel(definition.kind),
-        file: definition.location.file,
-      }),
-    provenance: provenance(definition.location),
-    badge: duplicate ? i18n.t(($) => $.workspace.intelligence.badges.duplicate) : undefined,
-    tone: duplicate ? "warning" : "default",
-    searchText: `${definition.location.file} ${definition.kind} ${definition.detail ?? ""}`,
-    target: locationTarget(definition.location),
-  };
-}
-
-function diagnosticNode(
-  diagnostic: ProjectDiagnostic,
-  idPrefix: string,
-): IntelligenceTreeNode {
-  const tone: IntelligenceNodeTone =
-    diagnostic.severity === "error" ? "danger" : "warning";
-  return {
-    id: `${idPrefix}:diagnostic:${diagnostic.id}`,
-    label: projectDiagnosticText(diagnostic.message),
-    kind: "warning",
-    description: `${diagnostic.code} in ${diagnostic.location.file}`,
-    provenance: provenance(diagnostic.location),
-    tone,
-    searchText: `${diagnostic.location.file} ${diagnostic.code}`,
-    target: locationTarget(diagnostic.location),
-    defaultExpanded: true,
-    children: diagnostic.related.map((related) => ({
-      id: `${idPrefix}:diagnostic:${diagnostic.id}:related:${related.location.file}:${related.location.range.from}:${related.location.range.to}`,
-      label: projectDiagnosticText(related.message),
-      kind: "reference",
-      description: related.location.file,
-      provenance: provenance(related.location),
-      target: locationTarget(related.location),
-    })),
-  };
-}
-
-export function buildSymbolNodes(
-  snapshot: ProjectIntelligenceSnapshot,
-): readonly IntelligenceTreeNode[] {
-  const nodes: IntelligenceTreeNode[] = [];
-  const referenceIssues = snapshot.uses.filter(
-    (use) =>
-      use.kind !== "citation" &&
-      (use.resolution === "unresolved" || use.resolution === "duplicate"),
-  );
-  const definitionDiagnostics = snapshot.diagnostics.filter(
-    (diagnostic) =>
-      diagnostic.code === "duplicate-definition" ||
-      diagnostic.code === "unresolved-reference" ||
-      diagnostic.code === "unresolved-target",
-  );
-
-  if (referenceIssues.length || definitionDiagnostics.length) {
-    nodes.push({
-      id: "symbols:issues",
-      label: i18n.t(($) => $.workspace.intelligence.groups.unresolvedDuplicate),
-      kind: "warning",
-      badge: String(referenceIssues.length + definitionDiagnostics.length),
-      tone: referenceIssues.some((use) => use.resolution === "unresolved")
-        ? "danger"
-        : "warning",
-      defaultExpanded: true,
-      children: [
-        ...groupUsesByFile(referenceIssues, "symbols:issues"),
-        ...definitionDiagnostics.map((diagnostic) =>
-          diagnosticNode(diagnostic, "symbols:issues"),
-        ),
-      ],
-    });
-  }
-
-  const sameName = new Map<string, ProjectDefinition[]>();
-  for (const definition of snapshot.definitions) {
-    const key = `${definition.kind}\0${definition.name}`;
-    const named = sameName.get(key);
-    if (named) named.push(definition);
-    else sameName.set(key, [definition]);
-  }
-  const scope = latexUnitScope(snapshot.latexUnits);
-  const isDuplicate = (definition: ProjectDefinition): boolean => {
-    const named = sameName.get(`${definition.kind}\0${definition.name}`) ?? [];
-    if (named.length < 2) return false;
-    return (
-      !scope ||
-      scope.peers(definition.location.file, named, definitionFile).length > 1
-    );
-  };
-
-  const groups: readonly {
-    id: string;
-    label: string;
-    kinds: readonly ProjectDefinition["kind"][];
-  }[] = [
-    {
-      id: "sections",
-      label: i18n.t(($) => $.workspace.intelligence.groups.sections),
-      kinds: ["section"],
-    },
-    {
-      id: "labels",
-      label: i18n.t(($) => $.workspace.intelligence.groups.labels),
-      kinds: ["label", "anchor"],
-    },
-    {
-      id: "macros",
-      label: i18n.t(($) => $.workspace.intelligence.groups.commands),
-      kinds: ["macro"],
-    },
-    {
-      id: "environments",
-      label: i18n.t(($) => $.workspace.intelligence.groups.environments),
-      kinds: ["environment"],
-    },
-    {
-      id: "bibliography",
-      label: i18n.t(($) => $.workspace.intelligence.groups.bibtexEntries),
-      kinds: ["bibentry"],
-    },
-  ];
-
-  for (const group of groups) {
-    const definitions = snapshot.definitions
-      .filter((definition) => group.kinds.includes(definition.kind))
-      .sort(
-        (left, right) =>
-          left.location.file.localeCompare(right.location.file) ||
-          left.location.range.from - right.location.range.from,
-      );
-    if (!definitions.length) continue;
-    nodes.push({
-      id: `symbols:${group.id}`,
-      label: group.label,
-      kind: "group",
-      badge: String(definitions.length),
-      defaultExpanded: group.id !== "sections",
-      children: definitions.map((definition) =>
-        presentDefinition(
-          definition,
-          `symbols:${group.id}`,
-          isDuplicate(definition),
-        ),
-      ),
-    });
-  }
-
-  return nodes;
-}
-
-export function buildReferenceResultNodes(
-  definitions: readonly ProjectDefinition[],
-  uses: readonly ProjectUse[],
-  isDuplicate: (definition: ProjectDefinition) => boolean = () =>
-    definitions.length > 1,
-): readonly IntelligenceTreeNode[] {
-  const nodes: IntelligenceTreeNode[] = [];
-  if (definitions.length) {
-    nodes.push({
-      id: "query:definitions",
-      label: i18n.t(($) => $.workspace.intelligence.groups.definitions, {
-        count: definitions.length,
-      }),
-      kind: "group",
-      badge: String(definitions.length),
-      defaultExpanded: true,
-      children: definitions.map((definition) =>
-        presentDefinition(definition, "query:definitions", isDuplicate(definition)),
-      ),
-    });
-  }
-  if (uses.length) {
-    nodes.push({
-      id: "query:references",
-      label: i18n.t(($) => $.workspace.intelligence.groups.occurrences),
-      kind: "group",
-      badge: String(uses.length),
-      defaultExpanded: true,
-      children: groupUsesByFile(uses, "query:references"),
-    });
-  }
-  return nodes;
-}
-
-export function buildLocationResultNodes(
-  locations: readonly ReferenceLocation[],
-): readonly IntelligenceTreeNode[] {
-  const groups = new Map<string, ReferenceLocation[]>();
-  for (const location of locations) {
-    const existing = groups.get(location.path);
-    if (existing) existing.push(location);
-    else groups.set(location.path, [location]);
-  }
-  return [...groups.entries()]
-    .sort(([left], [right]) => left.localeCompare(right))
-    .map(([file, fileLocations]) => ({
-      id: `query:locations:file:${file}`,
-      label: basename(file),
-      kind: "file" as const,
-      description: file,
-      badge: String(fileLocations.length),
-      defaultExpanded: true,
-      searchText: file,
-      children: [...fileLocations]
-        .sort((left, right) => left.from - right.from)
-        .map((location) => ({
-          id: `query:locations:${file}:${location.from}:${location.to}`,
-          label: location.preview || `${basename(file)}:${location.line}`,
-          kind: "reference" as const,
-          provenance: `${basename(file)}:${location.line}:${location.column}`,
-          searchText: `${file} ${location.preview}`,
-          target: { path: file, from: location.from, to: location.to },
-        })),
-    }));
-}
-
-export function projectIssueCount(
+export function citationIssueCount(
   snapshot: ProjectIntelligenceSnapshot,
 ): number {
   return snapshot.diagnostics.filter(
     (diagnostic) =>
-      diagnostic.code === "duplicate-definition" ||
       diagnostic.code === "duplicate-citation-key" ||
-      diagnostic.code === "unresolved-reference" ||
       diagnostic.code === "unresolved-citation" ||
-      diagnostic.code === "unresolved-target" ||
-      diagnostic.code === "malformed-bibtex" ||
-      diagnostic.code === "unreadable-file",
+      diagnostic.code === "malformed-bibtex",
   ).length;
 }

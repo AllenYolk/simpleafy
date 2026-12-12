@@ -76,7 +76,6 @@ export const BUILT_IN_KEYS = {
   latexRemoveItem: latex("Backspace"),
   goToDefinition: intelligence("F12"),
   goToDefinitionWithPointer: intelligence("Mod-Click"),
-  findReferences: intelligence("Shift-F12", "Shift-Alt-F12"),
   renameSymbol: intelligence("F2"),
   jumpToSourceFromPdf: pdf("Mod-Click"),
   pdfFind: pdf("Mod-f"),

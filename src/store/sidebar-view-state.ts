@@ -12,15 +12,11 @@ export type SidebarScrollSlot =
   | "sourceControl"
   | "preflight"
   | "mcp"
-  | "references.results"
-  | "references.citations"
-  | "references.symbols";
+  | "references.citations";
 
 export type SidebarTreeSlot =
   | "structure"
-  | "references.results"
-  | "references.citations"
-  | "references.symbols";
+  | "references.citations";
 
 export interface SidebarTreeMemory {
   readonly collapsed: ReadonlySet<string>;
@@ -58,9 +54,7 @@ interface SidebarPanelViews {
     readonly branchDraft: string;
   };
   references: {
-    readonly view: "results" | "citations" | "symbols";
     readonly filter: string;
-    readonly handledFocusRequest: number;
   };
 }
 

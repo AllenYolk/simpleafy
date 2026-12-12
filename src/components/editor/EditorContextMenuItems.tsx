@@ -22,7 +22,6 @@ import {
   Quote,
   Rows3,
   Scissors,
-  SearchCode,
   Sigma,
   Sparkles,
   SpellCheck,
@@ -46,7 +45,6 @@ import { openInlineEdit, openSentenceSuggestions } from "./cm/inline-ai/openSess
 import { copySelection, cutSelection, hasSelectedText, pasteClipboard, selectAllText } from "./clipboard-commands";
 import {
   explainMissingAnalysis,
-  findReferences,
   goToDefinition,
   showLookupResult,
   startRename,
@@ -184,16 +182,6 @@ function LatexNavigationItems({ pdfSync }: Readonly<{ pdfSync: boolean }>) {
         }}
       >
         <ArrowRightToLine className="mr-2 size-4" /> {t(($) => $.editor.toolbar.goToDefinition)}
-      </ContextMenuItem>
-      <ContextMenuItem keys={builtInKey("findReferences")}
-        onClick={() => {
-          const view = getEditorView();
-          if (view && !findReferences(view)) {
-            showLookupResult(t(($) => $.editor.contextMenu.noIndexedSymbol));
-          }
-        }}
-      >
-        <SearchCode className="mr-2 size-4" /> {t(($) => $.editor.toolbar.findReferences)}
       </ContextMenuItem>
       <ContextMenuItem keys={builtInKey("renameSymbol")}
         onClick={() => {

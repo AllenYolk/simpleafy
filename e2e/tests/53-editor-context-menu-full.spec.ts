@@ -197,17 +197,11 @@ Context reference: \ref{sec:context-nav}.
     if (attempt >= 3) throw new Error("context go-to-definition never landed");
   }
 
-  await caretIn(tauriPage, "sec:context-nav", 2);
-  await clickContextAction(tauriPage, "Find references");
-  await expect(
-    tauriPage.locator('[aria-label="References (Shift-F12)"]'),
-  ).toBeVisible({ timeout: 10_000 });
-
   const dialog = tauriPage.locator(
     '[role="dialog"][aria-labelledby="rename-title"]',
   );
   // CodeMirror can briefly retain the definition selection made by the
-  // preceding navigation while the references rail is resizing the editor.
+  // preceding navigation.
   // Retry the real context-menu gesture until the caret placement sticks.
   for (let attempt = 0; ; attempt++) {
     await caretIn(tauriPage, "sec:context-nav", 2);

@@ -13,9 +13,9 @@ BibTeX source remains the authority; external services only supply metadata.
 - Citation-key completion from the project index and the Zotero library.
 - Undefined citation and duplicate key diagnostics. Preflight and the BibTeX
   Validator also report duplicate DOIs.
-- Reference navigation, hover details, find references, and rename support.
+- F12 jumps to a unique definition. When several definitions match, the editor lists their locations. Hover details and rename remain available.
 - Offline operation for existing local `.bib` files.
-- Import a whole Zotero library from a project's References panel with
+- Import a whole Zotero library from a project's Citations panel with
   **Import Zotero library**. Connect Zotero first in Settings > Integrations
   with your user ID and an API key, which Simpleafy checks before saving. Up to
   5,000 items come in as BibTeX, and references already in the bibliography
@@ -43,7 +43,7 @@ With cloud sync disconnected, the local library remains available.
 
 ## Freezing the bibliography
 
-Choose **Freeze bibliography files** in References or the command palette.
+Choose **Freeze bibliography files** in Citations or the command palette.
 The current project remembers the freeze across restarts. Existing bibliography
 files become read-only, agent write requests are refused, and automatic cleanup
 waits until you unfreeze. Citation verification continues to read the entries.
@@ -171,7 +171,7 @@ and incomplete metadata are reported as states rather than silently guessed.
   and required fields shared by completion, the inline linter and preflight.
 - `packages/editor/src/bibtex-completions.ts` and `bibtex-linter.ts`: the
   `.bib` completion source and the always-on entry checks.
-- `src/contributions/tabs.tsx`: references rail tab.
+- `src/contributions/tabs.tsx`: citations rail tab.
 - `src-tauri/src/zotero/`: Zotero sync (local API and Web API), the library
   index and search, key resolution, entry export and the per-project links
   that remember which `.bib` entry came from which item.

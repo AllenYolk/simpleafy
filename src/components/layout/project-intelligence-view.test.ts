@@ -9,11 +9,8 @@ import type { ProjectIntelligenceSnapshot } from "@/lib/project-intelligence/typ
 import enWorkspace from "@/i18n/locales/en/workspace.json" with { type: "json" };
 import {
   buildCitationNodes,
-  buildLocationResultNodes,
   buildProjectStructureNodes,
-  buildReferenceResultNodes,
-  buildSymbolNodes,
-  projectIssueCount,
+  citationIssueCount,
 } from "./project-intelligence-view";
 
 const intelligence = enWorkspace.intelligence;
@@ -180,64 +177,10 @@ describe("citation nodes", () => {
   });
 });
 
-describe("symbol nodes", () => {
-  const nodes = buildSymbolNodes(PROJECT);
-
-  it("leads with the unresolved and duplicate references", () => {
-    const issues = nodes.find((node) => node.id === "symbols:issues");
-    expect(issues?.label).toBe(intelligence.groups.unresolvedDuplicate);
-    expect(issues?.tone).toBe("danger");
-    expect(labels(issues?.children ?? [])).toContain("sec:missing");
-  });
-
-  it("groups the definitions the project declares", () => {
-    const groupLabels = nodes.map((node) => node.label);
-    expect(groupLabels).toContain(intelligence.groups.sections);
-    expect(groupLabels).toContain(intelligence.groups.labels);
-    expect(groupLabels).toContain(intelligence.groups.commands);
-    expect(groupLabels).toContain(intelligence.groups.bibtexEntries);
-    const macros = nodes.find((node) => node.label === intelligence.groups.commands);
-    expect(labels(macros?.children ?? [])).toContain("proj");
-  });
-
-  it("marks a name defined twice as a duplicate", () => {
-    const entries = nodes.find(
-      (node) => node.label === intelligence.groups.bibtexEntries,
-    );
-    const duplicate = entries?.children?.find((node) => node.label === "dup");
-    expect(duplicate?.badge).toBe(intelligence.badges.duplicate);
-    expect(duplicate?.tone).toBe("warning");
-  });
-
-  it("has nothing to show for a project with no symbols", () => {
-    expect(buildSymbolNodes(snapshot({ "main.tex": "Plain text" }))).toEqual([]);
-  });
-});
-
-describe("reference query results", () => {
-  it("splits definitions from occurrences", () => {
-    const definitions = PROJECT.definitions.filter(
-      (definition) => definition.name === "sec:intro",
-    );
-    const uses = PROJECT.uses.filter((use) => use.name === "sec:intro");
-    const nodes = buildReferenceResultNodes(definitions, uses);
-    expect(nodes[0].label).toBe(
-      intelligence.groups.definitions_one.replace("{{count}}", "1"),
-    );
-    expect(nodes[0].badge).toBe("1");
-    expect(nodes[1].label).toBe(intelligence.groups.occurrences);
-    expect(labels(nodes[1].children ?? [])).toContain("main.tex");
-  });
-
-  it("returns nothing when the query matched nothing", () => {
-    expect(buildReferenceResultNodes([], [])).toEqual([]);
-  });
-});
-
-describe("project issue count", () => {
+describe("citation issue count", () => {
   it("counts only the diagnostics the panel surfaces", () => {
-    expect(projectIssueCount(PROJECT)).toBeGreaterThan(0);
-    expect(projectIssueCount(snapshot({ "main.tex": "Plain text" }))).toBe(0);
+    expect(citationIssueCount(PROJECT)).toBeGreaterThan(0);
+    expect(citationIssueCount(snapshot({ "main.tex": String.raw`\ref{missing}` }))).toBe(0);
   });
 });
 
@@ -278,92 +221,5 @@ describe("project structure edge cases", () => {
       description: intelligence.folded.description,
       tone: "warning",
     });
-  });
-});
-
-describe("location result nodes", () => {
-  it("groups locations by file in name order and sorts each file by position", () => {
-    const nodes = buildLocationResultNodes([
-      { path: "src/b.tex", from: 30, to: 34, line: 3, column: 2, preview: "late" },
-      { path: "src/b.tex", from: 5, to: 9, line: 1, column: 6, preview: "" },
-      { path: "a.tex", from: 0, to: 4, line: 1, column: 1, preview: "first" },
-    ]);
-
-    expect(nodes.map((node) => [node.label, node.badge, node.description])).toEqual([
-      ["a.tex", "1", "a.tex"],
-      ["b.tex", "2", "src/b.tex"],
-    ]);
-    expect(nodes[1].children?.map((child) => [child.label, child.provenance, child.target])).toEqual([
-      ["b.tex:1", "b.tex:1:6", { path: "src/b.tex", from: 5, to: 9 }],
-      ["late", "b.tex:3:2", { path: "src/b.tex", from: 30, to: 34 }],
-    ]);
-    expect(buildLocationResultNodes([])).toEqual([]);
-  });
-});
-
-describe("reference results for every kind", () => {
-  const location = (file: string, from: number) => ({
-    file,
-    range: { from, to: from + 1, startLine: 3, startColumn: 4, endLine: 3, endColumn: 5 },
-  });
-  const definition = (kind: string, name: string) =>
-    ({ id: `${kind}-${name}`, source: "local", engine: "latex", kind, name, location: location("main.tex", 1) }) as never;
-  const use = (kind: string, name: string, resolution: string, from: number) =>
-    ({
-      id: `${kind}-${name}`,
-      source: "local",
-      engine: "typst",
-      kind,
-      name,
-      location: location("main.typ", from),
-      resolution,
-      definitionIds: [],
-    }) as never;
-
-  it("badges each definition by its own answer", () => {
-    const definitions = PROJECT.definitions.slice(0, 2);
-    const [first, second] = definitions;
-    const nodes = buildReferenceResultNodes(definitions, [], (item) => item === first);
-    const [firstNode, secondNode] = nodes[0].children ?? [];
-    expect(firstNode.badge).toBe(intelligence.badges.duplicate);
-    expect(secondNode.badge).not.toBe(intelligence.badges.duplicate);
-    expect(second).toBeDefined();
-  });
-
-  it("names definitions and uses by their kind and marks external targets", () => {
-    const nodes = buildReferenceResultNodes(
-      [
-        definition("anchor", "fig"),
-        definition("environment", "theorem"),
-        definition("glossary", "api"),
-        definition("macro", "proj"),
-        definition("custom-kind", "thing"),
-      ],
-      [
-        use("macro", "proj", "resolved", 10),
-        use("environment", "theorem", "resolved", 20),
-        use("import", "lib.typ", "resolved", 30),
-        use("link", "https://typst.app", "external", 40),
-      ],
-    );
-
-    const definitions = nodes[0].children ?? [];
-    expect(definitions.map((node) => [node.kind, node.description])).toEqual([
-      ["label", "anchor in main.tex"],
-      ["environment", "environment in main.tex"],
-      ["glossary", "glossary in main.tex"],
-      ["macro", "macro in main.tex"],
-      ["custom-kind", "custom kind in main.tex"],
-    ]);
-    expect(definitions.every((node) => node.badge === intelligence.badges.duplicate)).toBe(true);
-    expect(definitions[0].provenance).toBe("main.tex:3:5");
-
-    const uses = flatten(nodes[1].children ?? []).filter((node) => node.target);
-    expect(uses.map((node) => [node.kind, node.description, node.badge ?? null, node.tone])).toEqual([
-      ["macro", "macro in main.typ", null, "default"],
-      ["environment", "environment in main.typ", null, "default"],
-      ["include", "import in main.typ", null, "default"],
-      ["reference", "link in main.typ", intelligence.badges.external, "muted"],
-    ]);
   });
 });

@@ -17,7 +17,6 @@ import type {
 import enReferences from "@/i18n/locales/en/references.json" with { type: "json" };
 import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";
-import { useReferencesStore } from "@/store/references";
 import { CleanLibraryDialog } from "./CleanLibraryDialog";
 import { ReferencesPanel } from "./ReferencesPanel";
 
@@ -72,7 +71,6 @@ function typeInMain(text: string) {
 }
 
 beforeEach(() => {
-  useReferencesStore.setState({ query: null, focusRequest: 0 });
   useFilesStore.setState({
     projectId: "project",
     projectName: "Paper",
@@ -88,7 +86,6 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  useReferencesStore.getState().clear();
   useIndexStore.getState().reset();
   useFilesStore.setState({
     projectId: null,

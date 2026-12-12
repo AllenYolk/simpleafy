@@ -1,5 +1,5 @@
 import { lazy } from "@/lib/preloadable";
-import { Folder, GitBranch, Plug, Search, SearchCode, ShieldCheck } from "lucide-react";
+import { Folder, GitBranch, Plug, Search, BookOpenText, ShieldCheck } from "lucide-react";
 import { registerRailTab } from "@simpleafy/registry";
 import { i18n } from "@/i18n";
 import { useGitStatusStore } from "@/store/git-status";
@@ -52,7 +52,7 @@ export function registerRailTabs() {
   registerRailTab({
     id: "refs",
     label: () => i18n.t(($) => $.shell.rail.references),
-    icon: SearchCode,
+    icon: BookOpenText,
     section: "review",
     order: 50,
     panel: ReferencesPanel,

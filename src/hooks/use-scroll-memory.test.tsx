@@ -182,11 +182,11 @@ describe("useScrollMemory", () => {
   });
 
   it("keeps a separate offset for each slot of the same project", () => {
-    writeSidebarView("alpha", "scroll.references.symbols", 120);
+    writeSidebarView("alpha", "scroll.structure", 120);
     const view = render(<Host slot="references.citations" />);
     geometry.scrollTo(scroller(), 350);
 
-    view.rerender(<Host slot="references.symbols" />);
+    view.rerender(<Host slot="structure" />);
     expect(scroller().scrollTop).toBe(120);
 
     view.rerender(<Host slot="references.citations" />);

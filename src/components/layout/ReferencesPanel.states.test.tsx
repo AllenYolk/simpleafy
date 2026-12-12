@@ -22,7 +22,6 @@ import type { ProjectIntelligenceState } from "@/lib/project-intelligence/types"
 import enReferences from "@/i18n/locales/en/references.json" with { type: "json" };
 import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";
-import { useReferencesStore } from "@/store/references";
 import { ReferencesPanel } from "./ReferencesPanel";
 
 const copy = enReferences;
@@ -87,14 +86,12 @@ function ready(sources?: Record<string, string>) {
 
 beforeEach(() => {
   mocks.navigateToProjectRange.mockClear();
-  useReferencesStore.setState({ query: null, focusRequest: 0 });
   openProject();
   setState({});
 });
 
 afterEach(() => {
   cleanup();
-  useReferencesStore.getState().clear();
   useIndexStore.getState().reset();
   useFilesStore.setState({
     projectId: null,
@@ -116,7 +113,7 @@ describe("ReferencesPanel unavailable states", () => {
     setState({ status: "running" });
     render(<ReferencesPanel />);
     expect(screen.getByText(copy.unavailable.indexing.title)).toBeInTheDocument();
-    expect(screen.getByLabelText(copy.panel.ariaLabel)).toHaveAttribute(
+    expect(screen.getByLabelText(copy.panel.title)).toHaveAttribute(
       "aria-busy",
       "true",
     );
@@ -147,73 +144,7 @@ describe("ReferencesPanel unavailable states", () => {
   });
 });
 
-describe("ReferencesPanel query results", () => {
-  it("asks for a query before showing results", async () => {
-    ready();
-    render(<ReferencesPanel />);
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("tab", { name: copy.tabs.results }));
-    expect(await screen.findByText(copy.query.none.title)).toBeInTheDocument();
-  });
-
-  it("shows the definitions and occurrences of a reference query", async () => {
-    const data = ready();
-    const definition = data.definitions.find(
-      (entry) => entry.name === "sec:overview",
-    );
-    if (!definition) throw new Error("fixture has no label definition");
-    useReferencesStore.getState().show({
-      projectId: "project",
-      projectRevision: 1,
-      requestGeneration: 1,
-      mode: "references",
-      targetId: definition.id,
-      title: "sec:overview",
-    });
-    render(<ReferencesPanel />);
-    expect(
-      await screen.findByRole("tab", { name: copy.tabs.results, selected: true }),
-    ).toBeInTheDocument();
-    expect(screen.getAllByText("sec:overview").length).toBeGreaterThan(0);
-    const user = userEvent.setup();
-    await user.click(
-      screen.getByLabelText(copy.panel.clearQuery),
-    );
-    expect(await screen.findByText(copy.query.none.title)).toBeInTheDocument();
-  });
-
-  it("expires a query from an older revision", async () => {
-    ready();
-    useReferencesStore.getState().show({
-      projectId: "project",
-      projectRevision: 0,
-      requestGeneration: 0,
-      mode: "references",
-      targetId: "gone",
-      title: "old",
-    });
-    render(<ReferencesPanel />);
-    expect(await screen.findByText(copy.query.expired.title)).toBeInTheDocument();
-  });
-
-  it("says a current query matched no location", async () => {
-    ready();
-    useReferencesStore.getState().show({
-      projectId: "project",
-      projectRevision: 1,
-      requestGeneration: 1,
-      mode: "references",
-      targetId: "missing-id",
-      title: "missing",
-    });
-    render(<ReferencesPanel />);
-    expect(
-      await screen.findByText(copy.query.noLocations.title),
-    ).toBeInTheDocument();
-  });
-});
-
-describe("ReferencesPanel citations and symbols", () => {
+describe("ReferencesPanel citations", () => {
   it("navigates to the citation the reader activates", async () => {
     ready();
     render(<ReferencesPanel />);
@@ -255,29 +186,7 @@ describe("ReferencesPanel citations and symbols", () => {
     expect(await screen.findByTestId("import-dialog")).toBeInTheDocument();
   });
 
-  it("says no symbol matches the filter", async () => {
-    ready();
-    render(<ReferencesPanel />);
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("tab", { name: /^Symbols/ }));
-    await user.type(
-      screen.getByRole("searchbox", { name: copy.filter.ariaLabelSymbols }),
-      "zzzq",
-    );
-    expect(
-      await screen.findByText(copy.filter.noSymbol.replace("{{query}}", "zzzq")),
-    ).toBeInTheDocument();
-  });
-
-  it("says a project with no symbols has none", async () => {
-    ready({ "main.tex": "Plain prose with no structure." });
-    render(<ReferencesPanel />);
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("tab", { name: /^Symbols/ }));
-    expect(await screen.findByText(copy.empty.symbols.title)).toBeInTheDocument();
-  });
-
-  it("does not render a self-promotional Cite Simpleafy row under the citations tab", () => {
+  it("does not render a self-promotional Cite Simpleafy row in the citation list", () => {
     ready();
     render(<ReferencesPanel />);
     expect(screen.queryByTestId("cite-simpleafy-row")).toBeNull();

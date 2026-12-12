@@ -336,13 +336,6 @@ Resolved reference: \ref{sec:toolbar-original}.
     10_000,
   );
 
-  await caretIn(tauriPage, "sec:toolbar-original", 2);
-  await openCodeIntelligence(tauriPage);
-  await clickCodeIntelligenceAction(tauriPage, "Find references");
-  await expect(
-    tauriPage.locator('[aria-label="References (Shift-F12)"]'),
-  ).toBeVisible({ timeout: 10_000 });
-
   for (let attempt = 0; ; attempt++) {
     await caretIn(tauriPage, "sec:toolbar-original", 2);
     await openCodeIntelligence(tauriPage);

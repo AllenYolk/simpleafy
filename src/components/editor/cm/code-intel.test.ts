@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const nav = vi.hoisted(() => ({
   goToDefinition: vi.fn((_view: unknown, _source?: string) => true),
-  findReferences: vi.fn((_view: unknown) => true),
   startRename: vi.fn((_view: unknown) => true),
 }));
 
@@ -45,11 +44,10 @@ afterEach(() => {
 });
 
 describe("code navigation keys", () => {
-  it("binds F12, Shift-F12 and F2 to definition, references and rename", () => {
+  it("keeps definition and rename without binding Shift-F12", () => {
     expect(press("F12")).toBe(true);
     expect(nav.goToDefinition).toHaveBeenCalledWith(view);
-    expect(press("F12", { shiftKey: true })).toBe(true);
-    expect(nav.findReferences).toHaveBeenCalledWith(view);
+    expect(press("F12", { shiftKey: true })).toBe(false);
     expect(press("F2")).toBe(true);
     expect(trigger.renameAtCursor).toHaveBeenCalledWith(view);
   });

@@ -10,14 +10,8 @@
       "title": "Card heading for the Zotero import path. Keep the product name verbatim."
     }
   },
-  "tabs": {
-    "citations": "Tab listing the project's bibliography entries",
-    "results": "Tab listing the locations found by the last Find References run",
-    "symbols": "Tab listing labels, commands, and environments the project defines"
-  },
   "trees": {
-    "citations": "Accessible name of the citation tree",
-    "symbols": "Accessible name of the symbol tree"
+    "citations": "Accessible name of the citation tree"
   },
   "zotero": {
     "completion": {

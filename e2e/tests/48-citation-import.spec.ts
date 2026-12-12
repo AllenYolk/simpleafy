@@ -102,7 +102,7 @@ async function sourceTreePaths(page: Page): Promise<string[]> {
   );
 }
 
-test("importing into a project with no bibliography refreshes the tree and the Citations tab", async ({
+test("importing into a project with no bibliography refreshes the tree and the Citations panel", async ({
   tauriPage,
 }) => {
   test.setTimeout(180_000);
@@ -128,10 +128,10 @@ test("importing into a project with no bibliography refreshes the tree and the C
     20_000,
   );
 
-  await openRailTab(tauriPage, "References & citations");
+  await openRailTab(tauriPage, "Citations");
   await waitLong(
     tauriPage,
-    `!!document.querySelector('[aria-label^="Citations, "]')`,
+    `!!document.querySelector('[aria-label="Project citations"]')`,
     30_000,
   );
 });

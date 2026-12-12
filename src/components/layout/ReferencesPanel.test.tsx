@@ -66,7 +66,6 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  useReferencesStore.getState().clear();
   useIndexStore.getState().reset();
   useFilesStore.setState({
     projectId: null,
@@ -94,61 +93,11 @@ describe("ReferencesPanel controls", () => {
     expect(verifyProjectBibliography).toHaveBeenCalledWith("project");
   });
 
-  it("shows only icons and reveals the tab name and count on hover or keyboard focus", async () => {
-    const user = userEvent.setup();
+  it("opens directly on citations without a view selector", () => {
     render(<ReferencesPanel />);
-
-    const tablist = screen.getByRole("tablist", { name: "Reference panel view" });
-    expect(tablist.className).toContain("rounded-lg");
-    expect(tablist.className).toContain("bg-muted");
-    expect(tablist.className).toContain("h-auto");
-
-    const tabs = screen.getAllByRole("tab");
-    expect(tabs).toHaveLength(3);
-    expect(tabs.map((tab) => tab.getAttribute("aria-label"))).toEqual([
-      "References",
-      "Citations, 1",
-      expect.stringMatching(/^Symbols/u),
-    ]);
-    expect(
-      screen.getByRole("tab", { name: "Citations, 1" }),
-    ).toHaveAttribute("aria-selected", "true");
-    for (const tab of tabs) {
-      expect(tab.querySelector("svg")).toBeInTheDocument();
-      expect(tab.textContent).toBe("");
-      expect(tab.className).toContain("text-sm");
-      expect(tab.className).toContain("focus-visible:bg-focus");
-    }
-    const citations = screen.getByRole("tab", { name: "Citations, 1" });
-    await user.hover(citations);
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Citations, 1");
-    await user.click(citations);
-    await user.keyboard("{ArrowLeft}");
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("References");
-    expect(tabs[0]).toHaveFocus();
-    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
-  });
-
-  it("switches the view from the shared tabs", async () => {
-    const user = userEvent.setup();
-    render(<ReferencesPanel />);
-
-    expect(
-      screen.getByRole("button", { name: "Import references" }),
-    ).toBeInTheDocument();
-
-    await user.click(screen.getByRole("tab", { name: /^Symbols/u }));
-
-    expect(screen.getByRole("tab", { name: /^Symbols/u })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    expect(
-      screen.queryByRole("button", { name: "Import references" }),
-    ).toBeNull();
-    expect(
-      screen.getByRole("searchbox", { name: "Filter symbols" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Citations" })).toBeInTheDocument();
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Filter citations" })).toBeInTheDocument();
   });
 
   it("renders the filter as the shared input", () => {
@@ -166,7 +115,6 @@ describe("ReferencesPanel controls", () => {
     expect(filter.className).toContain("focus-visible:border-[var(--signal)]");
     expect(filter.className).not.toContain("focus-visible:bg-accent/40");
     expect(filter.className).toContain("h-8");
-    expect(filter.parentElement).toHaveClass("mt-2");
   });
 
   it("clears the filter from the inline button", async () => {

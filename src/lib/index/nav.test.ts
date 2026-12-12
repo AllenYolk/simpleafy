@@ -21,15 +21,9 @@ const mocks = vi.hoisted(() => ({
   accepted: vi.fn(),
   symbolAt: vi.fn(),
   definitionsForUse: vi.fn(),
-  referencesFor: vi.fn(),
   navigate: vi.fn(),
-  showReferences: vi.fn(),
   openRename: vi.fn(),
-  setRailTab: vi.fn(),
-  toggleTree: vi.fn(),
 }));
-
-const settingsState = { showTree: true };
 
 const filesState = {
   projectId: "project-1" as string | null,
@@ -59,20 +53,8 @@ vi.mock("@/store/files", () => ({
 vi.mock("@/store/project-index", () => ({
   useIndexStore: { getState: () => ({ ...indexState }) },
 }));
-vi.mock("@/store/references", () => ({
-  useReferencesStore: { getState: () => ({ show: mocks.showReferences }) },
-}));
 vi.mock("@/store/rename", () => ({
   useRenameStore: { getState: () => ({ open: mocks.openRename }) },
-}));
-vi.mock("@/store/settings", () => ({
-  useSettingsStore: {
-    getState: () => ({
-      setRailTab: mocks.setRailTab,
-      showTree: settingsState.showTree,
-      toggleTree: mocks.toggleTree,
-    }),
-  },
 }));
 vi.mock("@/lib/project-intelligence/current", () => ({
   currentSourceProjectIntelligence: mocks.currentSource,
@@ -81,7 +63,6 @@ vi.mock("@/lib/project-intelligence/current", () => ({
 vi.mock("@/lib/project-intelligence/selectors", () => ({
   symbolAt: mocks.symbolAt,
   definitionsForUse: mocks.definitionsForUse,
-  referencesFor: mocks.referencesFor,
 }));
 vi.mock("@/lib/project-intelligence/navigation", () => ({
   navigateToProjectRange: mocks.navigate,
@@ -100,7 +81,6 @@ import {
   NAVIGATION_LOOKUP_TOAST_KEY,
   applyRename,
   explainMissingAnalysis,
-  findReferences,
   goToDefinition,
   renamePreview,
   startRename,
@@ -157,7 +137,6 @@ beforeEach(() => {
   indexState.intelligenceState = { status: "not_run", stale: false };
   mocks.currentSource.mockReturnValue(null);
   mocks.accepted.mockReturnValue(null);
-  settingsState.showTree = true;
 });
 
 describe("applyRename", () => {
@@ -419,26 +398,6 @@ describe("symbol lookups", () => {
     expectNoPlainToasts();
   });
 
-  it("answers missing references under the same key", () => {
-    const definition = {
-      id: "def:fig",
-      name: "fig:x",
-      kind: "label",
-      location: { file: "main.tex", range: { from: 0, to: 1 } },
-    };
-    mocks.currentSource.mockReturnValue({ snapshot, path: "main.tex" });
-    mocks.symbolAt.mockReturnValue(use);
-    mocks.definitionsForUse.mockReturnValue([definition]);
-    mocks.referencesFor.mockReturnValue([]);
-
-    expect(findReferences(editorView())).toBe(true);
-    expect(mocks.toastInfoUnique).toHaveBeenCalledWith(
-      NAVIGATION_LOOKUP_TOAST_KEY,
-      'No references to "fig:x"',
-    );
-    expectNoPlainToasts();
-  });
-
   it("explains failed analysis with the localized reason and never the raw failure text", () => {
     indexState.intelligenceState = {
       status: "error",
@@ -450,9 +409,8 @@ describe("symbol lookups", () => {
     };
 
     expect(goToDefinition(editorView())).toBe(true);
-    expect(findReferences(editorView())).toBe(true);
 
-    expect(mocks.toastErrorUnique).toHaveBeenCalledTimes(2);
+    expect(mocks.toastErrorUnique).toHaveBeenCalledTimes(1);
     expect(mocks.toastErrorUnique).toHaveBeenCalledWith(
       NAVIGATION_LOOKUP_TOAST_KEY,
       "Project intelligence timed out.",
@@ -481,7 +439,7 @@ describe("symbol lookups", () => {
     indexState.intelligenceState = { status: "success", stale: false };
     mocks.accepted.mockReturnValue({ fileStates: { "main.tex": {} } });
     indexState.texts = { "main.tex": "See \\ref{fig:y}." };
-    expect(findReferences(editorView())).toBe(true);
+    expect(goToDefinition(editorView())).toBe(true);
 
     expect(mocks.toastInfoUnique).toHaveBeenCalledTimes(2);
     expect(mocks.toastInfoUnique).toHaveBeenLastCalledWith(
@@ -496,7 +454,6 @@ describe("symbol lookups", () => {
     const plain = editorView("Plain prose with no symbols.", 5);
 
     expect(goToDefinition(plain)).toBe(false);
-    expect(findReferences(plain)).toBe(false);
 
     expect(mocks.toastInfoUnique).not.toHaveBeenCalled();
     expectNoPlainToasts();
@@ -513,7 +470,6 @@ describe("symbol lookups", () => {
 
   it("returns false without a toast when no analysis applies, so the caller can answer", () => {
     expect(goToDefinition(editorView())).toBe(false);
-    expect(findReferences(editorView())).toBe(false);
 
     expect(mocks.toastInfoUnique).not.toHaveBeenCalled();
     expect(mocks.toastErrorUnique).not.toHaveBeenCalled();
@@ -620,9 +576,9 @@ describe("local lookups through project intelligence", () => {
     id: "def:a",
     name: "fig:x",
     kind: "label",
-    location: { file: "chapters/a.tex", range: { from: 3, to: 9 } },
+    location: { file: "chapters/a.tex", range: { from: 3, to: 9, startLine: 1 } },
   };
-  const definitionB = { ...definitionA, id: "def:b", location: { file: "chapters/b.tex", range: { from: 1, to: 2 } } };
+  const definitionB = { ...definitionA, id: "def:b", location: { file: "chapters/b.tex", range: { from: 1, to: 2, startLine: 2 } } };
 
   beforeEach(() => {
     mocks.currentSource.mockReturnValue({ snapshot, path: "main.tex" });
@@ -632,7 +588,6 @@ describe("local lookups through project intelligence", () => {
     mocks.symbolAt.mockReturnValue(null);
 
     expect(goToDefinition(editorView())).toBe(false);
-    expect(findReferences(editorView())).toBe(false);
     expect(mocks.symbolAt).toHaveBeenCalledWith(snapshot, "main.tex", 8);
     expect(mocks.symbolAt).toHaveBeenCalledWith(snapshot, "main.tex", 7);
     expect(mocks.toastInfoUnique).not.toHaveBeenCalled();
@@ -653,75 +608,31 @@ describe("local lookups through project intelligence", () => {
     expect(goToDefinition(editorView())).toBe(true);
     expect(mocks.navigate).toHaveBeenCalledWith({
       path: "chapters/a.tex",
-      range: { from: 3, to: 9 },
+      range: definitionA.location.range,
       source: "editor",
     });
   });
 
-  it("lists every definition when a use resolves to several and opens the tree", () => {
-    settingsState.showTree = false;
+  it("reports ambiguous definition locations without leaving the editor", () => {
     mocks.symbolAt.mockReturnValue(use);
     mocks.definitionsForUse.mockReturnValue([definitionA, definitionB]);
 
     expect(goToDefinition(editorView())).toBe(true);
-    expect(mocks.showReferences).toHaveBeenCalledWith({
-      ...snapshot.identity,
-      mode: "definitions",
-      targetId: "use:fig",
-      title: "Definitions for fig:x",
-    });
-    expect(mocks.setRailTab).toHaveBeenCalledWith("refs");
-    expect(mocks.toggleTree).toHaveBeenCalledTimes(1);
+    expect(mocks.toastInfoUnique).toHaveBeenCalledWith(
+      NAVIGATION_LOOKUP_TOAST_KEY,
+      expect.stringMatching(/chapters\/a.tex:1.*chapters\/b.tex:2/),
+    );
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
-  it("keeps an open tree open when listing definitions", () => {
-    mocks.symbolAt.mockReturnValue(use);
-    mocks.definitionsForUse.mockReturnValue([definitionA, definitionB]);
-
-    expect(findReferences(editorView())).toBe(true);
-    expect(mocks.showReferences).toHaveBeenCalledWith(
-      expect.objectContaining({ mode: "definitions", targetId: "use:fig" }),
-    );
-    expect(mocks.toggleTree).not.toHaveBeenCalled();
-  });
-
-  it("treats go to definition on a definition as find references", () => {
+  it("explains when the caret is already on a definition", () => {
     mocks.symbolAt.mockReturnValue(definitionA);
-    mocks.referencesFor.mockReturnValue([{ id: "use:1" }]);
-
     expect(goToDefinition(editorView())).toBe(true);
-    expect(mocks.definitionsForUse).not.toHaveBeenCalled();
-    expect(mocks.referencesFor).toHaveBeenCalledWith(snapshot, "def:a");
-    expect(mocks.showReferences).toHaveBeenCalledWith({
-      ...snapshot.identity,
-      mode: "references",
-      targetId: "def:a",
-      title: "References to fig:x",
-    });
-  });
-
-  it("says there is no definition when a use has none", () => {
-    mocks.symbolAt.mockReturnValue({ ...use, definitionIds: [] });
-    mocks.definitionsForUse.mockReturnValue([]);
-
-    expect(findReferences(editorView())).toBe(true);
     expect(mocks.toastInfoUnique).toHaveBeenCalledWith(
       NAVIGATION_LOOKUP_TOAST_KEY,
-      'No definition found for "fig:x"',
+      expect.stringContaining("fig:x"),
     );
-    expect(mocks.showReferences).not.toHaveBeenCalled();
-  });
-
-  it("lists references of a use with a single definition", () => {
-    mocks.symbolAt.mockReturnValue(use);
-    mocks.definitionsForUse.mockReturnValue([definitionA]);
-    mocks.referencesFor.mockReturnValue([{ id: "use:1" }, { id: "use:2" }]);
-
-    expect(findReferences(editorView())).toBe(true);
-    expect(mocks.showReferences).toHaveBeenCalledWith(
-      expect.objectContaining({ mode: "references", targetId: "def:a" }),
-    );
+    expect(mocks.navigate).not.toHaveBeenCalled();
   });
 });
 
