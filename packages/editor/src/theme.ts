@@ -36,8 +36,7 @@ const chromeTheme = EditorView.theme({
     padding: "14px 0 16px",
   },
   ".cm-line": {
-    padding: "0 18px 0 22px",
-    textIndent: "-14px",
+    padding: "0 18px 0 8px",
   },
   ".cm-gutters": {
     backgroundColor: "transparent",
