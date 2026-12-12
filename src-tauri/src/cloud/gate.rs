@@ -6,6 +6,7 @@
 //!    `review::begin_turn` / `review::finish_turn` / `agent_turns::reconcile_scope` blocking
 //!    tasks with their own owned [`AgentTurnGuard`] so cancelling the parent future or hitting
 //!    the 10s hook timeout never releases busy while background disk work is still running.
+//!    Each guard also covers the shared bibliography, so its sync waits for every primary turn.
 //! 2. **Reconciliation quarantine with explicit recovery**: If frozen-region reconciliation
 //!    fails, times out, leaves unresolved files, or a scoped turn is aborted before settling,
 //!    `mark_reconcile_blocked` keeps the project quarantined from cloud sync even after
@@ -65,20 +66,24 @@ fn gate_for(project_id: &str) -> Arc<ProjectGate> {
     )
 }
 
+fn shared_gate() -> Arc<ProjectGate> {
+    static SHARED: OnceLock<Arc<ProjectGate>> = OnceLock::new();
+    Arc::clone(SHARED.get_or_init(|| Arc::new(ProjectGate::new())))
+}
+
 /// RAII guard held for the entire duration of a primary CLI agent turn or
 /// detached post-turn diff/reconciliation blocking task.
 pub(crate) struct AgentTurnGuard {
     gate: Arc<ProjectGate>,
+    shared: Arc<ProjectGate>,
 }
 
 impl Drop for AgentTurnGuard {
     fn drop(&mut self) {
-        let mut state = self
-            .gate
-            .state
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        state.active_turns = state.active_turns.saturating_sub(1);
+        for gate in [&self.gate, &self.shared] {
+            let mut state = gate.state.lock().unwrap_or_else(PoisonError::into_inner);
+            state.active_turns = state.active_turns.saturating_sub(1);
+        }
     }
 }
 
@@ -87,17 +92,19 @@ impl Drop for AgentTurnGuard {
 /// local cloud filesystem reads/writes before returning.
 pub(crate) fn enter_agent_turn(project_id: &str) -> AgentTurnGuard {
     let gate = gate_for(project_id);
-    let mut state = gate.state.lock().unwrap_or_else(PoisonError::into_inner);
-    state.active_turns = state.active_turns.saturating_add(1);
-    state.epoch = state.epoch.wrapping_add(1);
-    while state.in_flight_io > 0 {
-        state = gate
-            .drained
-            .wait(state)
-            .unwrap_or_else(PoisonError::into_inner);
+    let shared = shared_gate();
+    for gate in [&gate, &shared] {
+        let mut state = gate.state.lock().unwrap_or_else(PoisonError::into_inner);
+        state.active_turns = state.active_turns.saturating_add(1);
+        state.epoch = state.epoch.wrapping_add(1);
+        while state.in_flight_io > 0 {
+            state = gate
+                .drained
+                .wait(state)
+                .unwrap_or_else(PoisonError::into_inner);
+        }
     }
-    drop(state);
-    AgentTurnGuard { gate }
+    AgentTurnGuard { gate, shared }
 }
 
 /// Acquires an additional reference-counted turn guard for a child blocking
@@ -190,10 +197,31 @@ impl SyncLease {
     /// Starts a sync lease for `project_id`. Returns `None` if an agent turn is
     /// already active, reconciliation is quarantined, or `extra` reports busy.
     pub(crate) fn begin(project_id: &str, extra: Option<SuspendCheck>) -> Option<Self> {
+        Self::begin_gate(gate_for(project_id), extra)
+    }
+
+    pub(crate) fn begin_shared_library() -> Option<Self> {
+        let quarantined: SuspendCheck = Arc::new(|| {
+            let entries: Vec<_> = gates()
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .values()
+                .cloned()
+                .collect();
+            entries.iter().any(|gate| {
+                gate.state
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .reconcile_blocked
+            })
+        });
+        Self::begin_gate(shared_gate(), Some(quarantined))
+    }
+
+    fn begin_gate(gate: Arc<ProjectGate>, extra: Option<SuspendCheck>) -> Option<Self> {
         if extra.as_ref().is_some_and(|check| check()) {
             return None;
         }
-        let gate = gate_for(project_id);
         let start_epoch = {
             let state = gate.state.lock().unwrap_or_else(PoisonError::into_inner);
             if state.active_turns > 0 || state.reconcile_blocked {

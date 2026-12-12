@@ -437,6 +437,14 @@ export const useCloudStore = create<CloudStoreState>((set, get) => {
       toast.errorUnique(SYNC_TOAST, describeError(problem));
       return;
     }
+    if (report?.sharedBibliography?.conflicts.length) {
+      toast.infoUnique(SYNC_TOAST, i18n.t(($) => $.cloud.toast.sharedBibliographyConflict, { files: report.sharedBibliography.conflicts.join(", ") }));
+      return;
+    }
+    if (report?.sharedBibliography?.suspended) {
+      toast.infoUnique(SYNC_TOAST, i18n.t(($) => $.cloud.toast.sharedBibliographySuspended));
+      return;
+    }
     const held = report?.projects.filter((project) => project.held).length ?? 0;
     if (held > 0) {
       toast.infoUnique(SYNC_TOAST, i18n.t(($) => $.cloud.toast.syncedHeld, { count: held }));
@@ -505,7 +513,7 @@ export const useCloudStore = create<CloudStoreState>((set, get) => {
       if (includeSettings && !retryable && account === accountGeneration) {
         await get().syncSettings();
       }
-      if (manual && account === accountGeneration) announceRound(roundError, report);
+      if ((manual || report?.sharedBibliography?.conflicts.length) && account === accountGeneration) announceRound(roundError, report);
       refreshDetailsIfWatched();
     };
     syncInFlight = round().finally(() => {

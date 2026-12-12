@@ -188,6 +188,8 @@
     "decideLater": "Decide later"
   },
   "toast": {
+    "sharedBibliographySuspended": "Shared bibliography sync is waiting for active agent turns or unresolved changes.",
+    "sharedBibliographyConflict": "Shared bibliography conflict copies were saved: {{files}}",
     "synced": "Cloud sync complete.",
     "syncedHeld_one": "Synced. {{count}} project needs your attention.",
     "syncedHeld_other": "Synced. {{count}} projects need your attention.",

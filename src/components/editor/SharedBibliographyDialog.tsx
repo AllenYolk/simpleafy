@@ -1,3 +1,4 @@
+import { useWindowEvent } from "@/hooks/use-tauri-event";
 import { useEffect, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
@@ -28,6 +29,7 @@ export function SharedBibliographyDialog() {
     window.addEventListener("focus", refresh);
     return () => window.removeEventListener("focus", refresh);
   }, [projectId, open]);
+  useWindowEvent("shared-bibliography-changed", () => { void loadSharedBibliography().catch(() => {}); }, isTauri());
   const hits = sharedBibliographyHits(query, data?.entries);
   const run = async (work: () => Promise<unknown>) => {
     setBusy(true);

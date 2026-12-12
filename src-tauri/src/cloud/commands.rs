@@ -204,6 +204,8 @@ impl SyncProjectReport {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SyncReport {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    shared_bibliography: Option<super::shared_bibliography::SharedSyncReport>,
     projects: Vec<SyncProjectReport>,
     last_synced_ms: u64,
     error: Option<String>,
@@ -1653,21 +1655,32 @@ async fn mark_remote_changes<S: CloudStore>(
     account_id: &str,
     cursor: Option<String>,
 ) -> Result<(), RoundError> {
-    let (all, changed, next) = match cursor {
+    // Older persisted cursors cover /projects. Restart once at the account root
+    // so the same feed can invalidate the shared bibliography.
+    let cursor = if state::read(|state| state.cursor_scope.as_deref() == Some("/"))
+        .map_err(RoundError::Local)?
+    {
+        cursor
+    } else {
+        None
+    };
+    let (all, changed, shared_changed, next) = match cursor {
         Some(cursor) => match store.changes(&cursor).await {
-            Ok(changes) => (false, changed_clouds(&changes.paths), Some(changes.cursor)),
-            Err(StoreError::Reset) => (
-                true,
-                BTreeSet::new(),
-                store.latest_cursor("/projects").await?,
+            Ok(changes) => (
+                false,
+                changed_clouds(&changes.paths),
+                changes
+                    .paths
+                    .iter()
+                    .any(|path| path == "/bibliography" || path.starts_with("/bibliography/")),
+                Some(changes.cursor),
             ),
+            Err(StoreError::Reset) => {
+                (true, BTreeSet::new(), true, store.latest_cursor("/").await?)
+            }
             Err(error) => return Err(error.into()),
         },
-        None => (
-            true,
-            BTreeSet::new(),
-            store.latest_cursor("/projects").await?,
-        ),
+        None => (true, BTreeSet::new(), true, store.latest_cursor("/").await?),
     };
     state::update(|state| {
         if !same_account(state, account_id) {
@@ -1675,7 +1688,9 @@ async fn mark_remote_changes<S: CloudStore>(
         }
         if next.is_some() || all {
             state.cursor = next;
+            state.cursor_scope = Some("/".into());
         }
+        state.shared_bibliography.remote_dirty |= all || shared_changed;
         for project in state.projects.values_mut() {
             if all || project.cloud.is_some_and(|cloud| changed.contains(&cloud)) {
                 project.remote_dirty = true;
@@ -1855,6 +1870,7 @@ pub(crate) async fn sync_now_inner(
         Err(error) => {
             state::update(|state| state.last_error = Some(error.clone()))?;
             return Ok(SyncReport {
+                shared_bibliography: None,
                 projects: Vec::new(),
                 last_synced_ms: 0,
                 error: Some(error),
@@ -1876,6 +1892,7 @@ pub(crate) async fn sync_now_inner(
             let text = error.to_app_error();
             state::update(|state| state.last_error = Some(text.clone()))?;
             return Ok(SyncReport {
+                shared_bibliography: None,
                 projects: Vec::new(),
                 last_synced_ms: 0,
                 error: Some(text),
@@ -1884,6 +1901,7 @@ pub(crate) async fn sync_now_inner(
         }
         state::update(|state| {
             state.cursor = None;
+            state.shared_bibliography.remote_dirty = true;
             for project in state.projects.values_mut() {
                 project.remote_dirty = true;
             }
@@ -1902,24 +1920,75 @@ pub(crate) async fn sync_now_inner(
         free_bytes,
     )
     .await?;
+    let mut shared_report = None;
+    let mut shared_error = None;
+    let mut quota_hit = sweep.quota_hit;
+    if sweep.error.is_none() && !sweep.quota_hit {
+        match super::gate::SyncLease::begin_shared_library() {
+            None => {
+                shared_report = Some(super::shared_bibliography::SharedSyncReport {
+                    suspended: true,
+                    ..Default::default()
+                })
+            }
+            Some(lease) => {
+                let previous = state::read(|state| state.shared_bibliography.clone())?;
+                match super::shared_bibliography::sync(
+                    &store,
+                    crate::shared_bibliography::library_path()?,
+                    &previous,
+                    &file.device_name,
+                    lease.clone(),
+                )
+                .await
+                {
+                    Ok((next, mut report)) => {
+                        state::update(|state| {
+                            if same_account(state, &account.account_id) {
+                                if let Some(_io) = lease.try_enter_io() {
+                                    state.shared_bibliography = next;
+                                } else {
+                                    report.suspended = true;
+                                }
+                            }
+                        })?;
+                        shared_report = Some(report);
+                    }
+                    Err(RoundError::Suspended) => {
+                        shared_report = Some(super::shared_bibliography::SharedSyncReport {
+                            suspended: true,
+                            ..Default::default()
+                        })
+                    }
+                    Err(error) => {
+                        quota_hit |= matches!(error, RoundError::Store(StoreError::QuotaFull));
+                        note_error(&error, &account.account_id);
+                        shared_error = Some(error.to_app_error());
+                    }
+                }
+            }
+        }
+    }
     let bound = crate::project_ids::all_bindings().ok();
     let finished = now_ms();
-    let round_text = sweep
-        .error
-        .as_ref()
-        .map(RoundError::to_app_error)
-        .or_else(|| {
-            sweep
-                .quota_hit
-                .then(|| AppError::new("cloud.quota_full").into())
-        });
+    let round_text = shared_error.or_else(|| {
+        sweep
+            .error
+            .as_ref()
+            .map(RoundError::to_app_error)
+            .or_else(|| {
+                sweep
+                    .quota_hit
+                    .then(|| AppError::new("cloud.quota_full").into())
+            })
+    });
     let mut suspended = sweep.suspended;
     let mut report_synced_ms = 0u64;
     state::update(|state| {
         if !same_account(state, &account.account_id) {
             return;
         }
-        state.quota_full = sweep.quota_hit;
+        state.quota_full = quota_hit;
         state.last_error = round_text.clone();
         let mut committed_checked = 0usize;
         for (local_id, lease) in &sweep.checked {
@@ -1937,7 +2006,7 @@ pub(crate) async fn sync_now_inner(
                 }
             }
         }
-        if sweep.error.is_none() && (committed_checked > 0 || suspended.is_empty()) {
+        if round_text.is_none() && (committed_checked > 0 || suspended.is_empty()) {
             state.last_synced_ms = finished;
             report_synced_ms = finished;
         } else if sweep.error.is_none() {
@@ -1950,6 +2019,7 @@ pub(crate) async fn sync_now_inner(
         }
     })?;
     Ok(SyncReport {
+        shared_bibliography: shared_report,
         projects: sweep.reports,
         last_synced_ms: report_synced_ms,
         error: round_text,
@@ -1971,7 +2041,15 @@ pub async fn cloud_sync_now(
             Arc::new(move |project_id: &str| runtime.is_project_busy(project_id))
                 as ProjectBusyChecker
         });
-    sync_now_inner(dirty, &skip, is_busy).await
+    let report = sync_now_inner(dirty, &skip, is_busy).await?;
+    if report
+        .shared_bibliography
+        .as_ref()
+        .is_some_and(|report| report.changed || !report.conflicts.is_empty())
+    {
+        crate::project_windows::emit_to_all(&app, "shared-bibliography-changed", ());
+    }
+    Ok(report)
 }
 
 #[tauri::command]

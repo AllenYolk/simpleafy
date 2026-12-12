@@ -982,13 +982,13 @@ pub(crate) fn sanitize_label(name: &str) -> String {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum Slot {
+pub(crate) enum Slot {
     Free,
     Same,
     Taken,
 }
 
-fn conflict_path(
+pub(crate) fn conflict_path(
     portable: &str,
     label: &str,
     date: &str,

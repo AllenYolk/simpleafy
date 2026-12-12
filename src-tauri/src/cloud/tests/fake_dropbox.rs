@@ -544,7 +544,7 @@ impl Inner {
 
     fn folder_exists(&self, dir: &str) -> bool {
         let prefix = format!("{dir}/");
-        self.files.keys().any(|key| key.starts_with(&prefix))
+        dir.is_empty() || self.files.keys().any(|key| key.starts_with(&prefix))
     }
 
     fn children(&self, dir: &str) -> Vec<Value> {
@@ -780,6 +780,9 @@ impl Inner {
     }
 
     fn latest_cursor(&self, arg: &Value) -> Response {
+        if arg["path"] == "/" {
+            return StatusCode::BAD_REQUEST.into_response();
+        }
         let dir = dir_of(arg);
         if !self.folder_exists(&dir) {
             return refuse("path/not_found/..");
