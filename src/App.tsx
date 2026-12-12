@@ -1,3 +1,4 @@
+import { SharedBibliographyDialog } from "@/components/editor/SharedBibliographyDialog";
 import { toast } from "@/lib/toast";
 import { receiveVerification, type ProjectVerification } from "@/lib/citation/verification";
 import { startPreviewWorkspaceBridge } from "@/lib/preview-workspace";
@@ -816,6 +817,7 @@ function AppContent() {
           <SearchOmnibar />
         </Contained>
         <GlobalNewProject />
+        <SharedBibliographyDialog />
         <LazyModals>
           <Contained resetKey={homePage}>
             <CopyIntoLibraryDialog />
@@ -952,6 +954,7 @@ function AppContent() {
           <SearchOmnibar />
         </Contained>
         <GlobalNewProject />
+        <SharedBibliographyDialog />
         <LazyModals>
           <Contained resetKey={projectId}>
             <CopyIntoLibraryDialog />

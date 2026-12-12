@@ -100,6 +100,7 @@ mod sandbox;
 mod search_modes;
 mod secrets;
 mod settings_file;
+mod shared_bibliography;
 mod shell_command;
 mod single_instance;
 mod skills;
@@ -941,6 +942,9 @@ pub fn run() {
             attachments::attachment_meta,
             attachments::attachment_gc,
             agent::usage::agent_provider_credit,
+            shared_bibliography::read_shared_bibliography,
+            shared_bibliography::write_shared_bibliography,
+            shared_bibliography::import_shared_entry,
             citation::verify_citation,
             citation::verify_project_bibliography,
             citation::update_verified_entry,

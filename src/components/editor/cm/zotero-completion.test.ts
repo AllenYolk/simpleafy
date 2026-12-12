@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useSharedBibliographyStore } from "@/features/shared-bibliography";
 
 import {
   CompletionContext,
@@ -12,7 +13,12 @@ import { setEditorDocumentPath } from "@simpleafy/editor";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ZoteroHit, ZoteroLibraryStatus } from "@simpleafy/backend-port";
 
-const mocks = vi.hoisted(() => ({ search: vi.fn(), ensure: vi.fn() }));
+const mocks = vi.hoisted(() => ({ search: vi.fn(), ensure: vi.fn(), addShared: vi.fn(async () => "sharedKey") }));
+
+vi.mock("@/features/shared-bibliography", async importOriginal => ({
+  ...await importOriginal<typeof import("@/features/shared-bibliography")>(),
+  addSharedEntry: mocks.addShared,
+}));
 
 vi.mock("@/lib/tauri", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/tauri")>()),
@@ -131,6 +137,7 @@ function option(result: CompletionResult | null, label: string): Completion {
 const base: CompletionSource = vi.fn(() => null);
 
 beforeEach(() => {
+  useSharedBibliographyStore.setState({ data: { exists: true, content: "", contentHash: "", entries: [] }, error: null });
   resetZoteroSearchCache();
   resetZoteroLibraryForTest();
   mocks.search.mockReset();
@@ -274,4 +281,18 @@ describe("Zotero hints", () => {
     const result = (await complete(zoteroCitationSource("latex", base), view("See @smi"))).value as CompletionResult;
     expect(labels(result)).toEqual(["smithProject2019"]);
   });
+});
+
+
+it("offers shared entries in @ completion and inserts after copying", async () => {
+  install("main.tex", "See @shared");
+  const entry = { key: "sharedKey", title: "Shared paper", author: "Ada Smith", year: "2024", doi: null, bibtex: "@misc{sharedKey}" };
+  useSharedBibliographyStore.setState({ data: { exists: true, content: entry.bibtex, contentHash: "v1", entries: [entry] } });
+  const editor = view("See @shared");
+  const result = await (await complete(zoteroCitationSource("latex", base), editor)).value as CompletionResult;
+  const choice = result.options.find(option => option.label === entry.key)!;
+  expect(choice).toBeDefined();
+  apply(editor, result, choice);
+  await vi.waitFor(() => expect(editor.state.doc.toString()).toContain("\\cite{sharedKey}"));
+  expect(mocks.addShared).toHaveBeenCalledWith(entry);
 });

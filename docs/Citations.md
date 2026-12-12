@@ -21,6 +21,21 @@ BibTeX source remains the authority; external services only supply metadata.
   5,000 items come in as BibTeX, and references already in the bibliography
   are skipped.
 
+## Shared bibliography
+
+The local shared library lives at `~/.simpleafy/library.bib`. Its entries appear
+alongside project references in the citation picker and `@` completion, using
+the same key, author, title and year ranking as Zotero.
+
+Selecting an entry copies it into a project bibliography before inserting its
+citation. The shared key is retained. An existing project key or DOI reuses
+the project entry. The project keeps its own copy for submission and compiling.
+
+Use **Add a shared reference to this project** in the command palette to add
+an entry without inserting a citation. The same dialog offers **Edit shared
+bibliography** to create or edit the shared file. Saving checks that the file
+still matches the version opened in the editor.
+
 ## Freezing the bibliography
 
 Choose **Freeze bibliography files** in References or the command palette.
