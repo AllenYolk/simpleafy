@@ -75,6 +75,22 @@ describe("IntegrationsSection", () => {
     ).toHaveLength(1);
   });
 
+  it("turns off online verification at the backend", async () => {
+    const user = userEvent.setup();
+    mockInvoke.mockImplementation(async (command) => {
+      if (command === "get_config") return { citation_verification_online: true } as AppConfig;
+      if (command === "set_citation_verification_online") return;
+      throw new Error(`Unexpected command: ${command}`);
+    });
+    render(<IntegrationsSection />);
+    await user.click(screen.getByRole("tab", { name: "Bibliography" }));
+    const toggle = await screen.findByRole("switch", { name: "Verify bibliography entries online" });
+    await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "true"));
+    await user.click(toggle);
+    expect(mockInvoke).toHaveBeenCalledWith("set_citation_verification_online", { enabled: false });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+  });
+
   it("scrolls the integration tabs inside their own strip", () => {
     render(<IntegrationsSection />);
     const strip = screen.getByRole("tablist");

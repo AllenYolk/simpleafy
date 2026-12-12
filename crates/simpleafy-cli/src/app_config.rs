@@ -41,6 +41,19 @@ pub fn read_app_config(data_root: &Path) -> Option<Map<String, Value>> {
     read_object(&config_path(data_root)).ok().flatten()
 }
 
+pub fn citation_verification_online(root: &Path) -> Result<bool, String> {
+    let config = read_object(&config_path(root))?;
+    match config
+        .as_ref()
+        .and_then(|map| map.get("citation_verification_online"))
+    {
+        None => Ok(true),
+        Some(value) => value
+            .as_bool()
+            .ok_or_else(|| "Invalid citation_verification_online setting.".into()),
+    }
+}
+
 fn trimmed_text(config: &Map<String, Value>, key: &str) -> Option<String> {
     config
         .get(key)?

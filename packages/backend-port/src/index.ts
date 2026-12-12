@@ -741,6 +741,7 @@ export interface AppConfig {
     ai_saved_instruction_uses?: Record<string, number>;
     ai_model_probes?: Record<string, ModelProbe>;
     ai_model_lists_refreshed_at?: Record<string, number>;
+    citation_verification_online?: boolean;
     checkpoints_enabled: boolean;
     checkpoint_notifications: boolean;
     git_auto_init: boolean;

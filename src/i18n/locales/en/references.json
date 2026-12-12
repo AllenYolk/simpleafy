@@ -59,6 +59,18 @@
     "partial": "Partial results. Malformed or unreadable files may omit some occurrences.",
     "stale": "Updating. Previous-revision citations, symbols, and ranges are hidden."
   },
+  "verification": {
+    "action": "Verify bibliography",
+    "settings": "Bibliography",
+    "online": "Verify bibliography entries online",
+    "privacy": "Send identifiers and titles to DOI.org, arXiv and Crossref. Automatically check new or changed entries after agent turns.",
+    "offline_one": "{{count}} entry unchecked. Online verification is off.",
+    "offline_other": "{{count}} entries unchecked. Online verification is off.",
+    "turnOffline_one": "This turn changed {{count}} bibliography entry. Online verification is off.",
+    "turnOffline_other": "This turn changed {{count}} bibliography entries. Online verification is off.",
+    "checked_one": "Checked {{count}} bibliography entry.",
+    "checked_other": "Checked {{count}} bibliography entries."
+  },
   "panel": {
     "ariaLabel": "References (Shift-F12)",
     "clearQuery": "Clear reference query",

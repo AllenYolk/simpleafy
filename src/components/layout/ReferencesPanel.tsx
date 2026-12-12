@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import {
   BookPlus,
+  ClipboardCheck,
   BookOpenText,
   Braces,
   Info,
@@ -57,6 +58,7 @@ import type {
   ProjectIntelligenceState,
   ProjectUse,
 } from "@/lib/project-intelligence/types";
+import { verifyProjectBibliography } from "@/lib/citation/verification";
 import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";
 import {
@@ -520,6 +522,13 @@ export function ReferencesPanel() {
         className="flex h-full min-h-0 flex-col"
       >
         <SidebarPanelHeader icon={SearchCode} title={t(($) => $.references.panel.title)}>
+        {view === "citations" && projectId ? (
+          <Tooltip label={t(($) => $.references.verification.action)} side="bottom">
+            <Button variant="ghost" size="icon" className="size-7" aria-label={t(($) => $.references.verification.action)} onClick={() => void verifyProjectBibliography(projectId)}>
+              <ClipboardCheck aria-hidden className="size-3.5" />
+            </Button>
+          </Tooltip>
+        ) : null}
         {view === "citations" && projectId ? (
           <Tooltip label={t(($) => $.references.panel.cleanLibrary)} side="bottom">
             <button

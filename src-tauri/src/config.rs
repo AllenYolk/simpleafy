@@ -204,6 +204,8 @@ pub struct AppConfig {
     #[serde(default)]
     pub ai_saved_instruction_uses: BTreeMap<String, u32>,
     #[serde(default = "default_true")]
+    pub citation_verification_online: bool,
+    #[serde(default = "default_true")]
     pub checkpoints_enabled: bool,
     #[serde(default = "default_true")]
     pub checkpoint_notifications: bool,
@@ -284,6 +286,7 @@ impl Default for AppConfig {
             ai_starter_personas_seeded: false,
             ai_saved_instructions: Vec::new(),
             ai_saved_instruction_uses: BTreeMap::new(),
+            citation_verification_online: true,
             checkpoints_enabled: true,
             checkpoint_notifications: true,
             git_auto_init: true,
@@ -1232,6 +1235,7 @@ fn set_config_blocking(mut config: AppConfig) -> Result<(), String> {
     drop_stamps_for_removed_providers(&mut config);
     keep_cli_settings(&mut config, &stored);
     config.mcp_servers = stored.mcp_servers;
+    config.citation_verification_online = stored.citation_verification_online;
     config.ai_tools_model = stored.ai_tools_model;
     config.latex_default_engine = stored.latex_default_engine;
     config.tex_distribution = stored.tex_distribution;

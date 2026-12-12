@@ -113,6 +113,15 @@ pub fn attach(app: &tauri::AppHandle) -> Result<(), String> {
         loop {
             match events.recv().await {
                 Ok(event) => {
+                    if event.kind == "turn_changes" && event.task_id.is_none() {
+                        if let Ok(changes) = serde_json::from_value(event.data.clone()) {
+                            crate::citation::verify_after_turn(
+                                &handle,
+                                &event.project_id,
+                                &changes,
+                            );
+                        }
+                    }
                     let windows: Vec<String> = handle.webview_windows().keys().cloned().collect();
                     match route_target(event.owner.as_deref(), &windows) {
                         Route::Window(label) => {

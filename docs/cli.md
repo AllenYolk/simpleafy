@@ -56,6 +56,9 @@ The tiers are `consistent`, `fieldMismatch`, `notFound` and `unverified`.
 A completed batch exits 0 even when individual entries need attention.
 An unreadable or malformed library produces a project error. Resolved records
 are cached under the Simpleafy data directory by entry content and source.
+Settings → Integrations → Bibliography controls online verification for the
+app and the CLI. When disabled, the report gives the number of entries in
+`unchecked` and sends no queries.
 
 ## Builds match the app
 

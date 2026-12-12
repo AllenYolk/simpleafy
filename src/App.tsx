@@ -1,3 +1,4 @@
+import { receiveVerification, type ProjectVerification } from "@/lib/citation/verification";
 import { startPreviewWorkspaceBridge } from "@/lib/preview-workspace";
 import { usePreviewDetachedStore } from "@/store/preview-detached";
 import { restoreWorkspaceLayout } from "@/lib/workspace-layout";
@@ -634,6 +635,7 @@ function AppContent() {
     (payload) => void applyRemoteCompileSuccess(payload, getCurrentWindow().label),
     native,
   );
+  useWindowEvent<ProjectVerification>("bibliography-verified", receiveVerification, native);
   useTauriEvent<unknown>(CHECKPOINT_PUBLICATION_EVENT, applyCheckpointPublicationEvent, native);
   useTauriEvent<{ projectId?: string; path?: string }>(
     "pdf-sync:written",

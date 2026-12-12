@@ -1438,6 +1438,44 @@ fn preview_text(bytes: Option<Vec<u8>>) -> Result<Option<String>, ()> {
     }
 }
 
+/// Read bibliography changes from the complete snapshot, including files beyond the review card's display limit.
+pub(crate) fn bibliography_changes(
+    project_id: &str,
+    snapshot_id: &str,
+) -> Result<Vec<crate::citation::LibraryChange>, String> {
+    if !valid_snapshot_id(snapshot_id) {
+        return Err(EXPIRED.into());
+    }
+    let store = lock_store(project_id)?.ok_or(EXPIRED)?;
+    let record = finished_record(&store, snapshot_id).ok_or(EXPIRED)?;
+    let text = |side: &Side| -> Result<String, String> {
+        let bytes = store
+            .read_blob(side.sha256.as_deref().ok_or(EXPIRED)?, side.size)
+            .ok_or(EXPIRED)?;
+        String::from_utf8(bytes).map_err(|_| "Bibliography is not UTF-8.".into())
+    };
+    let mut changes = Vec::new();
+    for file in record.changes {
+        if file.build || !file.path.to_ascii_lowercase().ends_with(".bib") {
+            continue;
+        }
+        let Some(after) = file.after.as_ref() else {
+            continue;
+        };
+        changes.push(crate::citation::LibraryChange {
+            path: file.path,
+            before: file
+                .before
+                .as_ref()
+                .map(text)
+                .transpose()?
+                .unwrap_or_default(),
+            after: text(after)?,
+        });
+    }
+    Ok(changes)
+}
+
 pub(crate) fn preview(
     project_id: &str,
     snapshot_id: &str,
@@ -1998,11 +2036,15 @@ pub async fn agent_turn_begin(project_id: String, label: String) -> Result<TurnB
 
 #[tauri::command]
 pub async fn agent_turn_finish(
+    app: tauri::AppHandle,
     project_id: String,
     snapshot_id: String,
     tool_paths: Option<Vec<String>>,
 ) -> Result<TurnChanges, String> {
-    blocking(move || finish(&project_id, &snapshot_id, tool_paths.as_deref())).await
+    let project = project_id.clone();
+    let changes = blocking(move || finish(&project, &snapshot_id, tool_paths.as_deref())).await?;
+    crate::citation::verify_after_turn(&app, &project_id, &changes);
+    Ok(changes)
 }
 
 #[tauri::command]
