@@ -1438,6 +1438,78 @@ fn preview_text(bytes: Option<Vec<u8>>) -> Result<Option<String>, ()> {
     }
 }
 
+pub(crate) async fn reconcile_frozen_bibliography<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    state: &crate::state::AppState,
+    project_id: String,
+    snapshot_id: String,
+) -> Result<Vec<String>, String> {
+    let project = project_id.clone();
+    let work = crate::cloud::gate::acquire_turn_work_guard(&project_id);
+    let (meta, reverted) = blocking(move || {
+        let _work = work;
+        let _lock = crate::worktree_lock::ProjectWorktreeLock::exclusive(&project)?;
+        let root = crate::paths::project_dir(&project)?;
+        let record = {
+            let store = lock_store(&project)?.ok_or(EXPIRED)?;
+            finished_record(&store, &snapshot_id).ok_or(EXPIRED)?
+        };
+        if record.skipped.iter().any(|file|file.path.to_ascii_lowercase().ends_with(".bib")) {
+            return Err("Frozen bibliography snapshots are incomplete. Review the skipped files before continuing.".into());
+        }
+        let mut paths = Vec::new();
+        for change in record
+            .changes
+            .iter()
+            .filter(|change| change.path.to_ascii_lowercase().ends_with(".bib"))
+        {
+            let target = crate::sandbox::resolve_within(&root, &change.path)?;
+            let current = file_state(&root, change, &Index::default());
+            if current == TurnFileState::Undone {
+                continue;
+            }
+            if current != TurnFileState::Applied || record.overlapped || change.also_edited_here {
+                return Err(format!(
+                    "Frozen bibliography {} changed concurrently and could not be restored.",
+                    change.path
+                ));
+            }
+            let before = match &change.before {
+                Some(before) => {
+                    let store = lock_store(&project)?.ok_or(EXPIRED)?;
+                    Some(
+                        store
+                            .read_blob(before.sha256.as_deref().ok_or(EXPIRED)?, before.size)
+                            .ok_or(EXPIRED)?,
+                    )
+                }
+                None => None,
+            };
+            crate::citation::restore_frozen_file(
+                &project,
+                &change.path,
+                &target,
+                before.as_deref(),
+            )?;
+            paths.push(change.path.clone());
+        }
+        Ok::<_, String>((crate::project::read_meta(&project)?, paths))
+    })
+    .await??;
+    if !reverted.is_empty() {
+        crate::project::publish_project_state_changed(
+            app,
+            state,
+            &project_id,
+            meta,
+            "frozen-bibliography-reconcile",
+            true,
+            None,
+        )?;
+    }
+    Ok(reverted)
+}
+
 pub(crate) fn append_tool_changes(
     project: &str,
     snapshot: &str,

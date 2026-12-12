@@ -60,6 +60,10 @@
     "stale": "Updating. Previous-revision citations, symbols, and ranges are hidden."
   },
   "verification": {
+    "frozenMessage": "The bibliography is frozen. Unfreeze it in References before editing.",
+    "toggleFreeze": "Toggle bibliography freeze",
+    "freeze": "Freeze bibliography files",
+    "unfreeze": "Unfreeze bibliography files",
     "consistent": "Consistent",
     "fieldMismatch": "Field mismatch",
     "notFound": "Record not found",

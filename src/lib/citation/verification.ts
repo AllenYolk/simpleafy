@@ -77,3 +77,25 @@ export async function updateVerifiedEntry(projectId: string, path: string, entry
     }));
   useReferencesStore.getState().recordReview(projectId, path, entry, result.changes);
 }
+
+export async function loadBibliographyFreeze(projectId: string) {
+  const frozen = await invoke<boolean>("get_bibliography_frozen", { projectId });
+  if (useFilesStore.getState().projectId === projectId) {
+    useReferencesStore.setState({ frozenProjectId: projectId, bibliographyFrozen: frozen });
+  }
+  return frozen;
+}
+
+export async function toggleBibliographyFreeze(projectId: string) {
+  try {
+    const frozen = !await loadBibliographyFreeze(projectId);
+    await useFilesStore.getState().runExternalProjectMutation(projectId, async () => ({
+      projectState: await invoke<ProjectStateChanged>("set_bibliography_frozen", { projectId, frozen }),
+    }));
+    if (useFilesStore.getState().projectId === projectId) {
+      useReferencesStore.setState({ frozenProjectId: projectId, bibliographyFrozen: frozen });
+    }
+  } catch (error) {
+    notifyError("change bibliography freeze", error);
+  }
+}

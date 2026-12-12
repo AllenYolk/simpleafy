@@ -2965,6 +2965,29 @@ impl AcpRuntime {
             && skill_folder
                 .as_deref()
                 .is_some_and(|folder| skill_read_allowed(folder, policy["kind"].as_str(), &policy));
+        if in_turn {
+            let target = permission_view::frozen_bibliography_target(
+                Path::new(&record.project_path),
+                remembered.as_ref(),
+                &params["toolCall"],
+            );
+            if let Some(path) = target {
+                if crate::citation::bibliography_frozen(&record.project_id)? {
+                    if let Ok(mut state) = session.state.lock() {
+                        let _ = self.emit_locked(
+                            session, &mut state, "notice",
+                            json!({
+                                "severity": "warning", "title": "Bibliography is frozen",
+                                "description": format!("Writing {path} was refused. Unfreeze the bibliography in References to edit it."),
+                            }),
+                        );
+                    }
+                    return incoming
+                        .respond(json!({"outcome":{"outcome":"cancelled"}}))
+                        .map_err(|e| e.to_string());
+                }
+            }
+        }
         if !in_project && !skill_read {
             if in_turn && session.task_temp.is_none() {
                 return self.refuse_outside(session, incoming, &record, &policy);

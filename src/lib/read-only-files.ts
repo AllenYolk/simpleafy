@@ -1,5 +1,6 @@
 import { i18n } from "@/i18n";
 import { isManagedProjectPath, isReadOnlyLink, isReadOnlyProjectPath } from "@/lib/project-paths";
+import { useReferencesStore } from "@/store/references";
 import { useFilesStore } from "@/store/files";
 import {
   projectFolderIsReadOnly,
@@ -28,6 +29,10 @@ export function readOnlyEditMessage(path: string | null): string | null {
   const { projectId, manifestHome, tree } = useFilesStore.getState();
   if (projectFolderIsReadOnly(projectId)) return readOnlyFolderMessage();
   if (!path) return null;
+  const references = useReferencesStore.getState();
+  if (references.frozenProjectId === projectId && references.bibliographyFrozen && /\.bib$/i.test(path)) {
+    return i18n.t(($) => $.references.verification.frozenMessage);
+  }
   if (isManagedProjectPath(path, manifestHome)) {
     return i18n.t(($) => $.editor.shell.managedFileReadOnly, { file: path });
   }

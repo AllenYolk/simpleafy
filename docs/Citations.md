@@ -21,6 +21,16 @@ BibTeX source remains the authority; external services only supply metadata.
   5,000 items come in as BibTeX, and references already in the bibliography
   are skipped.
 
+## Freezing the bibliography
+
+Choose **Freeze bibliography files** in References or the command palette.
+The current project remembers the freeze across restarts. Existing bibliography
+files become read-only, agent write requests are refused, and automatic cleanup
+waits until you unfreeze. Citation verification continues to read the entries.
+
+Choose **Unfreeze bibliography files** to restore their original file permissions.
+Finish the active agent turn before changing the freeze setting.
+
 ## Citing from your Zotero library
 
 Simpleafy reads your Zotero library and never changes it.

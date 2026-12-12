@@ -1265,12 +1265,16 @@ pub async fn list_file_tree(project_id: String) -> Result<FileTreeListing, Strin
     tauri::async_runtime::spawn_blocking(move || -> Result<FileTreeListing, String> {
         let _worktree = crate::worktree_lock::ProjectWorktreeLock::shared(&project_id)?;
         let location = crate::project_location::locate(&project_id)?;
+        let frozen = crate::citation::bibliography_frozen(&project_id)?;
         if location.kind == ProjectKind::Linked {
-            let listing = crate::folder_listing::list_linked_folder(
+            let mut listing = crate::folder_listing::list_linked_folder(
                 &location.root,
                 crate::folder_listing::LINKED_LISTING_LIMIT,
             )?;
             log_unreadable_project_folders(&project_id, &listing.unreadable);
+            for entry in &mut listing.entries {
+                entry.read_only |= frozen && entry.path.to_ascii_lowercase().ends_with(".bib");
+            }
             return Ok(FileTreeListing {
                 entries: listing.entries,
                 truncated: listing.truncated,
@@ -1281,6 +1285,9 @@ pub async fn list_file_tree(project_id: String) -> Result<FileTreeListing, Strin
         let mut unreadable = Vec::new();
         walk(&root, &root, &mut out, &mut unreadable, 0)?;
         log_unreadable_project_folders(&project_id, &unreadable);
+        for entry in &mut out {
+            entry.read_only |= frozen && entry.path.to_ascii_lowercase().ends_with(".bib");
+        }
         Ok(FileTreeListing {
             entries: out,
             truncated: false,
@@ -1973,6 +1980,35 @@ fn mutation_conflict(current: u64, detail: &str) -> String {
 
 impl MutationAdmission {
     fn preflight(&self, state: &ProjectMutationState) -> Result<(), String> {
+        if self
+            .scopes
+            .iter()
+            .any(|scope| scope.path.to_ascii_lowercase().ends_with(".bib"))
+        {
+            crate::citation::require_writable_bibliography(&self.project_id, "bibliography.bib")?;
+        }
+        if self
+            .scopes
+            .iter()
+            .any(|scope| scope.descendants && !scope.path.is_empty())
+            && crate::citation::bibliography_frozen(&self.project_id)?
+        {
+            let root = crate::paths::project_dir(&self.project_id)?;
+            let bibliographies = simpleafy_core::engine_spec::discover_bibliographies(&root)
+                .map_err(|e| e.to_string())?;
+            if self.scopes.iter().any(|scope| {
+                scope.descendants
+                    && !scope.path.is_empty()
+                    && bibliographies
+                        .iter()
+                        .any(|path| path_is_within(path, &scope.path))
+            }) {
+                return Err(
+                    "The bibliography is frozen. Unfreeze it before moving or deleting its folder."
+                        .into(),
+                );
+            }
+        }
         if self.generation <= state.compacted_through {
             return Err(mutation_conflict(
                 state.committed_generation,
@@ -2330,6 +2366,7 @@ pub(crate) fn write_project_bytes(
     path: &str,
     bytes: &[u8],
 ) -> Result<bool, String> {
+    crate::citation::require_writable_bibliography(project_id, path)?;
     let failed = |error: String| format!("failed to write {path}: {error}");
     let location =
         crate::project_location::locate(project_id).map_err(|error| failed(error.into()))?;
