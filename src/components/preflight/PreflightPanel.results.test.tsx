@@ -17,7 +17,14 @@ import { LATEX_ENGINE } from "@/lib/document-engine";
 import { useCompileStore } from "@/store/compile";
 import { useFilesStore } from "@/store/files";
 import { usePreflightStore } from "@/store/preflight";
+import { useReferencesStore } from "@/store/references";
+import { updateVerifiedEntry } from "@/lib/citation/verification";
 import { PreflightPanel } from "./PreflightPanel";
+
+vi.mock("@/lib/citation/verification", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/citation/verification")>(),
+  updateVerifiedEntry: vi.fn(async () => {}),
+}));
 
 const flags = (value: boolean) =>
   Object.fromEntries(
@@ -74,6 +81,7 @@ function show(id: CheckId, value: PreflightReport) {
 }
 
 beforeEach(() => {
+  useReferencesStore.setState({ verifiedProjectId: null, verified: {} });
   usePreflightStore.getState().reset();
   useCompileStore.getState().reset();
   ask.askAiAboutFinding.mockClear();
@@ -89,6 +97,17 @@ beforeEach(() => {
 });
 
 describe("Preflight check results", () => {
+  it("shows verification evidence and writes only when the author selects the correction", () => {
+    const entry = { key: "paper", source: "doi", contentHash: "v1", tier: "fieldMismatch", fields: { year: "2024" }, differences: ["year"], reason: null };
+    useReferencesStore.setState({ verifiedProjectId: "project", verified: { "a.bib": { paper: entry } } });
+    show("refs", report());
+    fireEvent.click(screen.getByText("paper · Field mismatch"));
+    expect(screen.getByText(/Returned fields: year = 2024/)).toBeInTheDocument();
+    expect(updateVerifiedEntry).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Update from verified record" }));
+    expect(updateVerifiedEntry).toHaveBeenCalledWith("project", "a.bib", entry);
+  });
+
   it("omits the Accessibility (PDF/UA) check card, standards caveat, and PrepExport while keeping the other checks", () => {
     show(
       "compile",

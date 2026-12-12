@@ -1,3 +1,4 @@
+import { verificationFinding } from "@/lib/citation/verification";
 import { describe, expect, it } from "vitest";
 import { analyzeProjectFile } from "@/lib/project-intelligence/analyze-file";
 import { assembleProjectIntelligence } from "@/lib/project-intelligence/assemble";
@@ -125,6 +126,21 @@ describe("project structure nodes", () => {
 
 describe("citation nodes", () => {
   const nodes = buildCitationNodes(PROJECT);
+
+  it.each([
+    ["consistent", "Consistent", "info"],
+    ["fieldMismatch", "Field mismatch", "warning"],
+    ["notFound", "Record not found", "warning"],
+    ["unverified", "Unverified", "warning"],
+  ])("shows the %s finding and matching citation badge", (tier, label, severity) => {
+    const entry = { key: "known", tier, fields: { title: "A title" }, contentHash: "x", source: "doi", reason: null, differences: [] };
+    const finding = verificationFinding("refs.bib", entry);
+    expect(finding.title.params?.status).toBe(label);
+    expect(finding.severity).toBe(severity);
+    expect(finding.detail.params?.fields).toContain("A title");
+    const rows = buildCitationNodes(PROJECT, { "refs.bib": { known: entry } });
+    expect(flatten(rows).find(row => row.label === "known" && row.kind === "bibentry")?.badge).toContain(label);
+  });
 
   it("separates unresolved citations into their own group", () => {
     const group = nodes.find((node) => node.id === "citations:unresolved");

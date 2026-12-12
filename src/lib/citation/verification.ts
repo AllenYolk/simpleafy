@@ -1,4 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { TurnChanges } from "@/lib/agent-turns";
+import type { ProjectStateChanged } from "@/lib/tauri";
+import type { Finding } from "@simpleafy/preflight";
 import { i18n } from "@/i18n";
 import { notifyError, toast } from "@/lib/toast";
 import { useFilesStore } from "@/store/files";
@@ -42,4 +45,35 @@ export async function verifyProjectBibliography(projectId: string) {
   } catch (error) {
     notifyError("verify project bibliography", error);
   }
+}
+
+export function verificationLabel(tier: string): string {
+  switch (tier) {
+    case "consistent": return i18n.t(($) => $.references.verification.consistent);
+    case "fieldMismatch": return i18n.t(($) => $.references.verification.fieldMismatch);
+    case "notFound": return i18n.t(($) => $.references.verification.notFound);
+    default: return i18n.t(($) => $.references.verification.unverified);
+  }
+}
+
+export function verificationFinding(file: string, entry: VerifiedEntry): Finding {
+  const fields = Object.entries(entry.fields).map(([key, value]) => `${key} = ${value}`).join(", ");
+  return {
+    id: `refs-verification-${entry.tier}`,
+    lens: "refs",
+    severity: entry.tier === "consistent" ? "info" : "warning",
+    file,
+    title: { key: "verification.title", params: { key: entry.key, status: verificationLabel(entry.tier) } },
+    detail: { key: "verification.evidence", params: {
+      source: entry.source, fields: fields || "—", differences: entry.differences.join(", ") || "—", reason: entry.reason || "—",
+    } },
+  };
+}
+
+export async function updateVerifiedEntry(projectId: string, path: string, entry: VerifiedEntry) {
+  const result = await useFilesStore.getState().runExternalProjectMutation(projectId, (expectedGeneration) =>
+    invoke<{ projectState: ProjectStateChanged; changes: TurnChanges }>("update_verified_entry", {
+      projectId, expectedGeneration, update: { path, key: entry.key, contentHash: entry.contentHash, source: entry.source },
+    }));
+  useReferencesStore.getState().recordReview(projectId, path, entry, result.changes);
 }

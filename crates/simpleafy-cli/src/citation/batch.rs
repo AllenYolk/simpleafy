@@ -19,6 +19,12 @@ use crate::literature::sources::{
 };
 use crate::similarity::{normalize_title, title_match_score};
 
+const CACHE_DIR: &str = "cache/citation-verification-v1";
+
+fn entry_hash(entry: &Entry) -> String {
+    format!("{:x}", Sha256::digest(entry.to_biblatex_string()))
+}
+
 type Fields = BTreeMap<String, String>;
 
 #[derive(Debug, clap::Subcommand)]
@@ -97,7 +103,7 @@ pub async fn verify_library(
                 CliError::new(ErrorKind::InvalidInput, "citation.invalid_config", error)
             })
     };
-    let cache = data_root.map(|root| root.join("cache/citation-verification-v1"));
+    let cache = data_root.map(|root| root.join(CACHE_DIR));
     while let Some(entry) = changed.next() {
         let request = |source: &str, query: &str| match source {
             "doi" => super::doi_request(&client, query),
@@ -407,7 +413,7 @@ async fn verify_entry(
         })
         .and_then(|id| arxiv_id(&id));
     let identified = doi.is_some() || arxiv.is_some();
-    let content_hash = format!("{:x}", Sha256::digest(entry.to_biblatex_string()));
+    let content_hash = entry_hash(entry);
     let mut inconclusive = None;
     let mut verdict = if identified {
         Verdict::unresolved("none", Reason::TitleUnreadable)
@@ -484,11 +490,125 @@ async fn verify_entry(
     }))
 }
 
+/// Apply evidence from the same source and entry version the author reviewed.
+pub fn apply_verified_fields(
+    text: &str,
+    key: &str,
+    expected_hash: &str,
+    source: &str,
+    data_root: &Path,
+) -> Result<String, String> {
+    let bib = parse_library(text)?;
+    let entry = bib
+        .get(key)
+        .ok_or("The bibliography entry no longer exists.")?;
+    let hash = entry_hash(entry);
+    if hash != expected_hash || !matches!(source, "doi" | "crossref-doi" | "arxiv" | "title-author")
+    {
+        return Err("Verify this entry again before updating it.".into());
+    }
+    let bytes = std::fs::read(
+        data_root
+            .join(CACHE_DIR)
+            .join(format!("{hash}-{source}.json")),
+    )
+    .map_err(|e| e.to_string())?;
+    let fields: Fields = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+    let local = bib_fields(entry);
+    if !title_matches(&local, &fields) {
+        return Err("The record does not match this entry.".into());
+    }
+    let verdict = compare(source, &local, fields);
+    let raw = biblatex::RawBibliography::parse(text).map_err(|e| e.to_string())?;
+    let target = raw
+        .entries
+        .iter()
+        .find(|e| e.v.key.v == key)
+        .ok_or("Missing bibliography entry.")?;
+    let mut edits = Vec::new();
+    let mut added = String::new();
+    for name in &verdict.differences {
+        let aliases: &[&str] = match name.as_str() {
+            "venue" => &["journaltitle", "journal", "booktitle", "publisher"],
+            "year" => &["year", "date"],
+            _ => &[name.as_str()],
+        };
+        let existing = aliases.iter().find_map(|alias| {
+            target
+                .v
+                .fields
+                .iter()
+                .find(|f| f.key.v.eq_ignore_ascii_case(alias))
+        });
+        let mut value = verdict.fields[name].clone();
+        if existing.is_some_and(|f| f.key.v.eq_ignore_ascii_case("date")) {
+            if let Some(date) = field(entry, "date") {
+                if let Some(suffix) =
+                    date.strip_prefix(local.get("year").map(String::as_str).unwrap_or(""))
+                {
+                    value.push_str(suffix);
+                }
+            }
+        }
+        let encoded = format!(
+            "{{{}}}",
+            biblatex::Chunk::Normal(value).to_biblatex_string(name == "doi")
+        );
+        if let Some(f) = existing {
+            let span = f.value.span.clone();
+            let end = span.start + text[span.clone()].trim_end().len();
+            edits.push((span.start..end, encoded));
+        } else {
+            let dest = match (name.as_str(), target.v.kind.v.to_ascii_lowercase().as_str()) {
+                ("venue", "inproceedings" | "incollection" | "conference") => "booktitle",
+                ("venue", "article") => "journal",
+                ("venue", _) => "publisher",
+                _ => name,
+            };
+            added.push_str(&format!(",\n  {dest} = {encoded}"));
+        }
+    }
+    edits.push((target.v.key.span.end..target.v.key.span.end, added));
+    edits.sort_by_key(|(span, _)| span.start);
+    let mut updated = text.to_owned();
+    for (span, value) in edits.into_iter().rev() {
+        updated.replace_range(span, &value);
+    }
+    parse_library(&updated)?;
+    Ok(updated)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use axum::{http::StatusCode, routing::get, Router};
     use std::sync::{Arc, Mutex};
+
+    #[test]
+    fn applies_cached_differences_only_to_the_reviewed_entry_version() {
+        let root = tempfile::tempdir().unwrap();
+        let original = "% Keep comment\n@article{old, title={The paper}, date={2023-08-12}}\n@misc{keep,note={exact original}}";
+        let bib = parse_library(original).unwrap();
+        let hash = format!(
+            "{:x}",
+            Sha256::digest(bib.get("old").unwrap().to_biblatex_string())
+        );
+        let cache = root.path().join(CACHE_DIR);
+        std::fs::create_dir_all(&cache).unwrap();
+        std::fs::write(
+            cache.join(format!("{hash}-doi.json")),
+            r#"{"title":"The paper","year":"2024","author":"Ada Lovelace"}"#,
+        )
+        .unwrap();
+        let updated = apply_verified_fields(original, "old", &hash, "doi", root.path()).unwrap();
+        assert_eq!(
+            updated,
+            original
+                .replace("old,", "old,\n  author = {Ada Lovelace},")
+                .replace("2023-", "2024-")
+        );
+        assert!(apply_verified_fields(&updated, "old", &hash, "doi", root.path()).is_err());
+    }
 
     #[tokio::test]
     async fn only_surviving_new_or_changed_entries_are_verified_and_offline_only_counts_them() {

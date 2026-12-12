@@ -60,6 +60,10 @@
     "stale": "Updating. Previous-revision citations, symbols, and ranges are hidden."
   },
   "verification": {
+    "consistent": "Consistent",
+    "fieldMismatch": "Field mismatch",
+    "notFound": "Record not found",
+    "unverified": "Unverified",
     "action": "Verify bibliography",
     "settings": "Bibliography",
     "online": "Verify bibliography entries online",

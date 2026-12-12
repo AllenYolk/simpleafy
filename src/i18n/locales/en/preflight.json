@@ -1,4 +1,9 @@
 {
+  "verification": {
+    "title": "{{key}} · {{status}}",
+    "evidence": "Source: {{source}}. Returned fields: {{fields}}. Differing fields: {{differences}}. Reason: {{reason}}.",
+    "update": "Update from verified record"
+  },
   "rules": {
     "multi-column": {
       "titleTwoColumn": "Two-column layout",
