@@ -11,6 +11,7 @@ use crate::error::{AgentError, Result};
 use crate::event::AgentEvent;
 use crate::message::Message;
 use crate::provider::Resolved;
+pub use crate::session::context_window::validate_completion_request;
 use crate::stream::ToolCall;
 use crate::tasks::CancellationToken;
 use crate::tools::parallel::ToolGate;
@@ -199,10 +200,6 @@ impl SteerHandle {
         }
         receipt.await.is_ok()
     }
-}
-
-pub fn validate_completion_request(request: &CompletionRequest) -> Result<()> {
-    crate::session::context_window::validate_completion_request(request)
 }
 
 #[derive(Clone, Copy)]

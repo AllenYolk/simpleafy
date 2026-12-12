@@ -7,114 +7,48 @@ use crate::complete::CompletionRequest;
 use crate::error::{AgentError, Result};
 use crate::message::{unresolved_attachment, ContentPart, Message};
 
-pub(crate) const MAX_AGENT_HISTORY_BYTES: usize = 128 * 1024 * 1024;
-pub(crate) const MAX_AGENT_CONTEXT_CHARS: usize = MAX_AGENT_HISTORY_BYTES / 4;
+const MAX_AGENT_HISTORY_BYTES: usize = 128 * 1024 * 1024;
+const MAX_AGENT_CONTEXT_CHARS: usize = MAX_AGENT_HISTORY_BYTES / 4;
 pub(crate) const MAX_AGENT_MESSAGES: usize = 128;
 pub(crate) const MAX_TOOL_DEFINITIONS: usize = 128;
-pub(crate) const MAX_AGENT_TOOL_CALLS: usize = 256;
-pub(crate) const MAX_AGENT_IMAGES: usize = 20;
+const MAX_AGENT_TOOL_CALLS: usize = 256;
+const MAX_AGENT_IMAGES: usize = 20;
 
 pub fn validate_completion_request(request: &CompletionRequest) -> Result<()> {
-    HistoryBudget::new(request).map(|_| ())
-}
-
-#[allow(dead_code)]
-#[derive(Debug, Clone)]
-pub(crate) struct HistoryBudget {
-    pub(crate) serialized_bytes: usize,
-    pub(crate) context_chars: usize,
-    pub(crate) images: usize,
-    pub(crate) messages: usize,
-    pub(crate) tool_calls: usize,
-}
-
-impl HistoryBudget {
-    pub(crate) fn new(request: &CompletionRequest) -> Result<Self> {
-        if request
-            .messages
-            .iter()
-            .flat_map(|message| &message.content)
-            .any(|part| matches!(part, ContentPart::Attachment { .. }))
-        {
-            return Err(unresolved_attachment());
-        }
-        if request.messages.len() > MAX_AGENT_MESSAGES {
-            return Err(history_limit_error("agent message count"));
-        }
-        if request.tools.len() > MAX_TOOL_DEFINITIONS {
-            return Err(history_limit_error(TOOL_DEFINITION_COUNT));
-        }
-        let tool_calls = count_tool_calls(&request.messages)?;
-        if tool_calls > MAX_AGENT_TOOL_CALLS {
-            return Err(history_limit_error("agent tool-call count"));
-        }
-        let context_chars = completion_context_chars(request)?;
-        if context_chars > MAX_AGENT_CONTEXT_CHARS {
-            return Err(history_limit_error("agent context"));
-        }
-        let images = count_images(&request.messages)?;
-        if images > MAX_AGENT_IMAGES {
-            return Err(history_limit_error("agent image count"));
-        }
-        let documents = request
-            .messages
-            .iter()
-            .flat_map(|message| &message.content)
-            .filter(|part| matches!(part, ContentPart::Document { .. }))
-            .count();
-        if documents > MAX_AGENT_DOCUMENTS {
-            return Err(history_limit_error("agent document count"));
-        }
-        Ok(Self {
-            serialized_bytes: serialized_size_limited(request, MAX_AGENT_HISTORY_BYTES)?,
-            context_chars,
-            images,
-            messages: request.messages.len(),
-            tool_calls,
-        })
+    if request
+        .messages
+        .iter()
+        .flat_map(|message| &message.content)
+        .any(|part| matches!(part, ContentPart::Attachment { .. }))
+    {
+        return Err(unresolved_attachment());
     }
-
-    #[allow(dead_code)]
-    pub(crate) fn append_message(
-        &mut self,
-        message: &Message,
-        new_tool_calls: usize,
-    ) -> Result<()> {
-        let messages = bounded_add(self.messages, 1, MAX_AGENT_MESSAGES, "agent message count")?;
-        let tool_calls = bounded_add(
-            self.tool_calls,
-            new_tool_calls,
-            MAX_AGENT_TOOL_CALLS,
-            "agent tool-call count",
-        )?;
-        let context_chars = bounded_add(
-            self.context_chars,
-            message_context_chars(message)?,
-            MAX_AGENT_CONTEXT_CHARS,
-            "agent context",
-        )?;
-        let images = bounded_add(
-            self.images,
-            message_image_count(message),
-            MAX_AGENT_IMAGES,
-            "agent image count",
-        )?;
-        let remaining = MAX_AGENT_HISTORY_BYTES.saturating_sub(self.serialized_bytes);
-        let message_bytes = serialized_size_limited(message, remaining)?;
-        let serialized_bytes = self
-            .serialized_bytes
-            .checked_add(message_bytes)
-            .and_then(|bytes| bytes.checked_add(1))
-            .filter(|bytes| *bytes <= MAX_AGENT_HISTORY_BYTES)
-            .ok_or_else(|| history_limit_error("serialized agent history"))?;
-
-        self.messages = messages;
-        self.tool_calls = tool_calls;
-        self.context_chars = context_chars;
-        self.images = images;
-        self.serialized_bytes = serialized_bytes;
-        Ok(())
+    if request.messages.len() > MAX_AGENT_MESSAGES {
+        return Err(history_limit_error("agent message count"));
     }
+    if request.tools.len() > MAX_TOOL_DEFINITIONS {
+        return Err(history_limit_error(TOOL_DEFINITION_COUNT));
+    }
+    if count_tool_calls(&request.messages)? > MAX_AGENT_TOOL_CALLS {
+        return Err(history_limit_error("agent tool-call count"));
+    }
+    if completion_context_chars(request)? > MAX_AGENT_CONTEXT_CHARS {
+        return Err(history_limit_error("agent context"));
+    }
+    if count_images(&request.messages)? > MAX_AGENT_IMAGES {
+        return Err(history_limit_error("agent image count"));
+    }
+    let documents = request
+        .messages
+        .iter()
+        .flat_map(|message| &message.content)
+        .filter(|part| matches!(part, ContentPart::Document { .. }))
+        .count();
+    if documents > MAX_AGENT_DOCUMENTS {
+        return Err(history_limit_error("agent document count"));
+    }
+    serialized_size_limited(request, MAX_AGENT_HISTORY_BYTES)?;
+    Ok(())
 }
 
 pub(crate) fn history_limit_error(description: &str) -> AgentError {
@@ -130,19 +64,6 @@ pub(crate) fn is_history_limit(error: &AgentError) -> bool {
             if message.contains("exceeded its safety limit")
                 && !message.starts_with(TOOL_DEFINITION_COUNT)
     )
-}
-
-#[allow(dead_code)]
-pub(crate) fn bounded_add(
-    current: usize,
-    added: usize,
-    limit: usize,
-    description: &str,
-) -> Result<usize> {
-    current
-        .checked_add(added)
-        .filter(|value| *value <= limit)
-        .ok_or_else(|| history_limit_error(description))
 }
 
 struct LimitedWriter {
@@ -166,7 +87,7 @@ impl Write for LimitedWriter {
     }
 }
 
-pub(crate) fn serialized_size_limited<T: Serialize>(value: &T, max_bytes: usize) -> Result<usize> {
+fn serialized_size_limited<T: Serialize>(value: &T, max_bytes: usize) -> Result<usize> {
     let mut writer = LimitedWriter {
         bytes: 0,
         max_bytes,
@@ -220,8 +141,7 @@ fn message_context_chars(message: &Message) -> Result<usize> {
 
 fn part_context_chars(part: &ContentPart) -> Result<usize> {
     match part {
-        ContentPart::Text { text } => checked_chars(text),
-        ContentPart::Image { .. } => Ok(0),
+        ContentPart::Text { text } | ContentPart::Reasoning { text } => checked_chars(text),
         ContentPart::ToolUse {
             id,
             name,
@@ -232,8 +152,8 @@ fn part_context_chars(part: &ContentPart) -> Result<usize> {
             id, name, output, ..
         } => checked_context_fields([id.as_str(), name.as_str(), output.as_str()]),
         ContentPart::Thinking { thinking, .. } => checked_chars(thinking),
-        ContentPart::Reasoning { text } => checked_chars(text),
-        ContentPart::RedactedThinking { .. }
+        ContentPart::Image { .. }
+        | ContentPart::RedactedThinking { .. }
         | ContentPart::Document { .. }
         | ContentPart::Attachment { .. } => Ok(0),
         ContentPart::ProviderBlock { block, .. } => {
@@ -242,7 +162,7 @@ fn part_context_chars(part: &ContentPart) -> Result<usize> {
     }
 }
 
-fn checked_context_fields<const N: usize>(fields: [&str; N]) -> Result<usize> {
+fn checked_context_fields<'a>(fields: impl IntoIterator<Item = &'a str>) -> Result<usize> {
     fields.into_iter().try_fold(0usize, |total, field| {
         total
             .checked_add(checked_chars(field)?)
@@ -251,14 +171,11 @@ fn checked_context_fields<const N: usize>(fields: [&str; N]) -> Result<usize> {
 }
 
 pub(crate) fn completion_context_chars(request: &CompletionRequest) -> Result<usize> {
-    let system = [request.system.as_deref(), request.system_suffix.as_deref()]
-        .into_iter()
-        .flatten()
-        .try_fold(0usize, |total, text| {
-            total
-                .checked_add(checked_chars(text)?)
-                .ok_or_else(|| history_limit_error("agent context"))
-        })?;
+    let system = checked_context_fields(
+        [request.system.as_deref(), request.system_suffix.as_deref()]
+            .into_iter()
+            .flatten(),
+    )?;
     let messages = request.messages.iter().try_fold(0usize, |total, message| {
         total
             .checked_add(message_context_chars(message)?)
@@ -303,17 +220,23 @@ mod tests {
             ..Default::default()
         };
         assert!(matches!(
-            HistoryBudget::new(&too_many_messages),
+            validate_completion_request(&too_many_messages),
             Err(AgentError::Decode(_))
         ));
 
-        let request = CompletionRequest::default();
-        let mut history = HistoryBudget::new(&request).unwrap();
-        assert!(matches!(
-            history.append_message(&Message::user("next"), MAX_AGENT_TOOL_CALLS + 1),
-            Err(AgentError::Decode(_))
-        ));
-        assert!(validate_completion_request(&too_many_messages).is_err());
+        let call = ContentPart::ToolUse {
+            id: "call".into(),
+            name: "read_file".into(),
+            arguments: "{}".into(),
+            thought_signature: None,
+        };
+        let mut request = user_req(vec![call.clone(); MAX_AGENT_TOOL_CALLS]);
+        validate_completion_request(&request).unwrap();
+        request.messages[0].content.push(call);
+        assert_eq!(
+            validate_completion_request(&request),
+            Err(history_limit_error("agent tool-call count"))
+        );
 
         let excessive_context = CompletionRequest {
             messages: vec![Message::user("x".repeat(MAX_AGENT_CONTEXT_CHARS + 1))],
@@ -355,7 +278,7 @@ mod tests {
 
     #[test]
     fn limit_errors_are_recognizable_for_the_compaction_hook() {
-        let error = HistoryBudget::new(&CompletionRequest {
+        let error = validate_completion_request(&CompletionRequest {
             messages: vec![Message::user("x".repeat(MAX_AGENT_CONTEXT_CHARS + 1))],
             ..Default::default()
         })
@@ -382,7 +305,9 @@ mod tests {
             output: "o".into(),
             images: vec!["data:image/png;base64,AA".into(); MAX_AGENT_IMAGES + 1],
         }]);
-        assert!(is_history_limit(&HistoryBudget::new(&request).unwrap_err()));
+        assert!(is_history_limit(
+            &validate_completion_request(&request).unwrap_err()
+        ));
     }
 
     #[test]
@@ -398,13 +323,14 @@ mod tests {
                 .collect(),
         );
         assert!(is_history_limit(
-            &HistoryBudget::new(&too_many).unwrap_err()
+            &validate_completion_request(&too_many).unwrap_err()
         ));
         let one = user_req(vec![document("A".repeat(1024 * 1024))]);
-        let empty = HistoryBudget::new(&user_req(Vec::new()))
-            .unwrap()
-            .context_chars;
-        assert_eq!(HistoryBudget::new(&one).unwrap().context_chars, empty);
+        validate_completion_request(&one).unwrap();
+        assert_eq!(
+            completion_context_chars(&one).unwrap(),
+            completion_context_chars(&user_req(Vec::new())).unwrap()
+        );
     }
 
     #[test]
@@ -416,7 +342,7 @@ mod tests {
                 input_schema: serde_json::json!({"type": "object"}),
             })
             .collect();
-        let error = HistoryBudget::new(&CompletionRequest {
+        let error = validate_completion_request(&CompletionRequest {
             tools,
             ..Default::default()
         })
@@ -462,17 +388,17 @@ mod tests {
                     .collect(),
             });
         }
-        let budget = HistoryBudget::new(&CompletionRequest {
+        assert_eq!(count_tool_calls(&messages).unwrap(), 64);
+        validate_completion_request(&CompletionRequest {
             messages,
             ..Default::default()
         })
         .unwrap();
-        assert_eq!(budget.tool_calls, 64);
     }
 
     #[test]
     fn unresolved_attachments_are_refused_without_compacting() {
-        let error = HistoryBudget::new(&user_req(vec![ContentPart::Attachment {
+        let error = validate_completion_request(&user_req(vec![ContentPart::Attachment {
             sha256: "a".repeat(64),
             name: "x".into(),
             mime: "image/png".into(),
@@ -483,19 +409,17 @@ mod tests {
 
     #[test]
     fn chat_reasoning_counts_its_text() {
-        let budget = HistoryBudget::new(&user_req(vec![ContentPart::Reasoning {
+        let chars = completion_context_chars(&user_req(vec![ContentPart::Reasoning {
             text: "abcdef".into(),
         }]))
         .unwrap();
-        let empty = HistoryBudget::new(&user_req(Vec::new()))
-            .unwrap()
-            .context_chars;
-        assert_eq!(budget.context_chars, empty + 6);
+        let empty = completion_context_chars(&user_req(Vec::new())).unwrap();
+        assert_eq!(chars, empty + 6);
     }
 
     #[test]
     fn thinking_counts_its_text_and_redacted_thinking_counts_nothing() {
-        let budget = HistoryBudget::new(&user_req(vec![
+        let chars = completion_context_chars(&user_req(vec![
             ContentPart::Thinking {
                 thinking: "abcd".into(),
                 signature: "s".repeat(100),
@@ -505,9 +429,7 @@ mod tests {
             },
         ]))
         .unwrap();
-        let empty = HistoryBudget::new(&user_req(Vec::new()))
-            .unwrap()
-            .context_chars;
-        assert_eq!(budget.context_chars, empty + 4);
+        let empty = completion_context_chars(&user_req(Vec::new())).unwrap();
+        assert_eq!(chars, empty + 4);
     }
 }
