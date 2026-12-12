@@ -1186,17 +1186,17 @@
   "engine": {
     "choices": {
       "latexmk": {
-        "detail": "For trusted projects only. Runs a local TeX distribution that can read files available to your account. Supports full package sets and multi-pass workflows. Host command execution remains a separate per-project permission.",
-        "name": "latexmk (system TeX)"
+        "detail": "Use only for trusted projects. System TeX can read files available to your account. Running commands requires separate permission for each project.",
+        "name": "latexmk"
       },
       "tectonic": {
-        "detail": "Ships with Simpleafy. Fast, offline, zero setup. Covers plain LaTeX and most common packages.",
-        "name": "Tectonic (built in)"
+        "name": "Tectonic",
+        "status": "Built in"
       }
     },
     "defaultEngine": {
-      "heading": "Default compile engine",
-      "tooltip": "Applies to new projects. Each project pins its own engine in project.json, so collaborators opening the same project compile it the same way regardless of this setting."
+      "heading": "Default engine for new projects",
+      "hint": "To switch the current project, use the Compile menu."
     },
     "distributions": {
       "automatic": "Automatic",
@@ -1214,8 +1214,8 @@
       "tooltip": "Everything the latexmk engine can use on this machine. TinyTeX installs with no admin rights. System installs (MacTeX, TeX Live, MiKTeX) are detected automatically.",
       "use": "Use for compiles"
     },
-    "latexmkMissing": "no latexmk found",
-    "latexmkNeedsPerl": "latexmk needs Perl",
+    "latexmkMissing": "Missing latexmk",
+    "latexmkNeedsPerl": "Needs Perl",
     "packages": {
       "ariaLabel": "LaTeX packages",
       "badge": {
@@ -1298,7 +1298,17 @@
       "excludeHint": "Comma-separated macro names (ASCII letters, @, *) skipped by latexdiff.",
       "excludePlaceholder": "e.g. todo, mycustomcmd",
       "excludeInvalid": "Invalid macro name “{{token}}”. Only ASCII letters, @, and * are allowed."
-    }
+    },
+    "environment": {
+      "heading": "TeX environment",
+      "open": "TeX environment…",
+      "setup": "Set up TeX environment…"
+    },
+    "tools": "LaTeX tools",
+    "checking": "Checking…",
+    "available": "Available",
+    "back": "Back to {{page}}",
+    "resetDescription": "Reset the default engine for new projects and all latexdiff options? Existing projects, TeX distributions and installed packages will stay as they are."
   },
   "integrations": {
     "actions": {

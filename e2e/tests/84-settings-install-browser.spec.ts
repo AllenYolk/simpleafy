@@ -306,6 +306,7 @@ for (const browserType of [chromium, webkit]) {
       const page = await browser.newPage({ viewport: { width: 1200, height: 950 } });
       await setup(page);
       await page.getByTestId("settings-section-engine").click();
+      await page.getByRole("button", { name: "TeX environment…" }).click();
       const packages = page.getByRole("region", { name: "LaTeX packages" });
       const query = packages.getByRole("textbox", { name: "Find LaTeX packages" });
       await query.fill("tikz");

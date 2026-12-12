@@ -670,7 +670,7 @@ export function SettingsModal() {
 
       {(section === "ai" || section === "cliAgents") && <AISection key={section} section={section} />}
 
-      {section === "engine" && <EngineSection />}
+      {section === "engine" && <EngineSection searchTarget={search.pendingRow} scrollRef={settingsBodyRef} />}
       {section === "downloads" && <DownloadsSection />}
 
       {section === "integrations" && <IntegrationsSection />}

@@ -50,6 +50,12 @@ const engine = {
   version: "test",
 };
 
+function openPackages() {
+  const view = render(<EngineSection />);
+  fireEvent.click(screen.getByRole("button", { name: /TeX environment…/ }));
+  return view;
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.invoke.mockImplementation(async (command: string) => {
@@ -81,7 +87,7 @@ it("preserves the installer failure reason in the visible error", async () => {
 
 it("uses the TeX Live package owning tikz.sty when the Settings Add button is clicked", async () => {
   const owner = "pgf";
-  render(<EngineSection />);
+  openPackages();
   fireEvent.change(screen.getByPlaceholderText(enSettings.engine.packages.filterPlaceholder), { target: { value: "tikz" } });
   fireEvent.click(screen.getByRole("button", { name: enCommon.actions.add }));
   await waitFor(() => expect(mocks.invoke.mock.calls.some(([cmd]) => cmd === "tlmgr_install")).toBe(true));
@@ -96,7 +102,7 @@ it("searches TeX Live for packages beyond the suggested list", async () => {
     if (command === "tlmgr_installed" || command === "tex_distributions") return [];
     return null;
   });
-  render(<EngineSection />);
+  openPackages();
   fireEvent.change(screen.getByPlaceholderText(enSettings.engine.packages.filterPlaceholder), { target: { value: "classicthesis" } });
   fireEvent.click(screen.getByRole("button", { name: enSettings.engine.packages.search }));
   await screen.findByText("classicthesis");
@@ -113,7 +119,7 @@ it("recognizes installed packages under their TeX Live names and removes the sha
     if (command === "tex_distributions") return [];
     return null;
   });
-  render(<EngineSection />);
+  openPackages();
   fireEvent.change(screen.getByPlaceholderText(enSettings.engine.packages.filterPlaceholder), { target: { value: "tikz" } });
   await screen.findByRole("button", { name: enCommon.actions.remove });
   fireEvent.click(screen.getByRole("button", { name: enCommon.actions.remove }));
@@ -129,7 +135,7 @@ it("shows where a personal-tree installation landed", async () => {
     if (command === "tlmgr_install") return `${notice}\ntlmgr: installing pgf`;
     return null;
   });
-  render(<EngineSection />);
+  openPackages();
   fireEvent.change(screen.getByPlaceholderText(enSettings.engine.packages.filterPlaceholder), { target: { value: "tikz" } });
   fireEvent.click(screen.getByRole("button", { name: enCommon.actions.add }));
   expect(
@@ -150,7 +156,7 @@ it("lists personal-tree packages and removes them from that tree", async () => {
     if (command === "tex_distributions") return [];
     return null;
   });
-  render(<EngineSection />);
+  openPackages();
   fireEvent.change(screen.getByPlaceholderText(enSettings.engine.packages.filterPlaceholder), { target: { value: "tikz" } });
   await screen.findByText(enSettings.engine.packages.tree.user);
   expect(useEngineStore.getState().installed).toEqual(["tools", "pgf"]);
@@ -170,7 +176,7 @@ it("marks a package installed in both trees and removes the personal copy first"
     if (command === "tex_distributions") return [];
     return null;
   });
-  render(<EngineSection />);
+  openPackages();
   fireEvent.change(screen.getByPlaceholderText(enSettings.engine.packages.filterPlaceholder), { target: { value: "tikz" } });
   await screen.findByText(enSettings.engine.packages.tree.both);
   fireEvent.click(screen.getByRole("button", { name: enCommon.actions.remove }));
@@ -203,7 +209,7 @@ it("disables package changes when the detected distribution has no tlmgr", async
     command === "latex_engine_info" ? noManager : [],
   );
   useEngineStore.setState({ info: noManager });
-  render(<EngineSection />);
+  openPackages();
   fireEvent.change(screen.getByPlaceholderText(enSettings.engine.packages.filterPlaceholder), { target: { value: "tikz" } });
   expect(screen.getByRole("button", { name: enCommon.actions.add })).toBeDisabled();
   expect(screen.getByRole("button", { name: enSettings.engine.packages.search })).toBeDisabled();
@@ -215,7 +221,7 @@ it("points a distro TeX at its own package manager", async () => {
     command === "latex_engine_info" ? distro : [],
   );
   useEngineStore.setState({ info: distro });
-  const { rerender } = render(<EngineSection />);
+  const { rerender } = openPackages();
   expect(
     screen.getByText(enSettings.engine.packages.intro.systemManagedTinytex.replace("{{manager}}", "apt")),
   ).toBeInTheDocument();
@@ -228,7 +234,7 @@ it("points a distro TeX at its own package manager", async () => {
 });
 
 it("keeps installer details visible after the toast and supports retry", async () => {
-  render(<EngineSection />);
+  openPackages();
   fireEvent.change(screen.getByPlaceholderText(enSettings.engine.packages.filterPlaceholder), { target: { value: "tikz" } });
   fireEvent.click(screen.getByRole("button", { name: enCommon.actions.add }));
   expect(await screen.findByRole("alert")).toHaveTextContent(detail);
@@ -253,7 +259,7 @@ it("does not replace a newer search with a stale response", async () => {
     if (command === "tex_distributions" || command === "tlmgr_installed") return [];
     return null;
   });
-  render(<EngineSection />);
+  openPackages();
   const input = screen.getByPlaceholderText(enSettings.engine.packages.filterPlaceholder);
   fireEvent.change(input, { target: { value: "old" } });
   fireEvent.click(screen.getByRole("button", { name: enSettings.engine.packages.search }));

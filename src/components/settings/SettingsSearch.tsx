@@ -127,7 +127,7 @@ function visibleStandIn(container: HTMLElement, heading: HTMLElement): HTMLEleme
 
 function revealTarget(container: HTMLElement, element: HTMLElement): HTMLElement | null {
   if (element.closest(".sr-only")) return visibleStandIn(container, element);
-  const row = element.closest<HTMLElement>(ROW_SELECTOR);
+  const row = element.closest<HTMLElement>("[data-settings-row]") ?? element.closest<HTMLElement>(ROW_SELECTOR);
   return row && container.contains(row) ? row : element;
 }
 
@@ -370,7 +370,7 @@ export function useSettingsSearch<Id extends string>({
     setPendingRow((previous) => ({ ...row, id, serial: (previous?.serial ?? 0) + 1 }));
   };
 
-  return { store, hasQuery, setQuery, active, hits, revealRow };
+  return { store, hasQuery, setQuery, active, hits, revealRow, pendingRow };
 }
 
 export function SettingsSearchQueryField({

@@ -69,6 +69,16 @@ describe("Settings search", () => {
     fireEvent.click(await within(navigation()).findByRole("button", { name: label }));
   }
 
+  it("opens engine details from results and returns to the matching entry", async () => {
+    renderSettings();
+    await clickRow("latexdiff", "Diff PDF (latexdiff)");
+    await waitFor(() => expect(screen.getByTestId("latexdiff-markup-style")).toHaveFocus());
+    await clickRow("packages", "Packages");
+    await waitFor(() => expect(screen.getByLabelText("Find LaTeX packages")).toHaveFocus());
+    fireEvent.click(screen.getByRole("button", { name: "Back to Engines" }));
+    expect(screen.getByRole("button", { name: "TeX environment…" })).toHaveFocus();
+  });
+
   it("puts the cursor in the search field when Settings opens", async () => {
     renderSettings();
     await waitFor(() => expect(searchField()).toHaveFocus());
