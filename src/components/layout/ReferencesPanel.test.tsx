@@ -8,7 +8,10 @@ import { assembleProjectIntelligence } from "@/lib/project-intelligence/assemble
 import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";
 import { useReferencesStore } from "@/store/references";
+import { verifyProjectBibliography } from "@/lib/citation/verification";
 import { ReferencesPanel } from "./ReferencesPanel";
+
+vi.mock("@/lib/citation/verification", () => ({ verifyProjectBibliography: vi.fn() }));
 
 vi.mock("@/lib/project-intelligence/navigation", () => ({
   navigateToProjectRange: vi.fn(),
@@ -75,6 +78,12 @@ afterEach(() => {
 });
 
 describe("ReferencesPanel controls", () => {
+  it("starts full verification for the current project", async () => {
+    render(<ReferencesPanel />);
+    await userEvent.click(screen.getByRole("button", { name: "Verify bibliography" }));
+    expect(verifyProjectBibliography).toHaveBeenCalledWith("project");
+  });
+
   it("renders the view switch as the shared tab strip", () => {
     render(<ReferencesPanel />);
 

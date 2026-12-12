@@ -87,6 +87,7 @@ import {
   toggleInlineEdit,
   toggleSentenceSuggestions,
 } from "@/components/editor/cm/inline-ai/openSession";
+import { verifyProjectBibliography } from "@/lib/citation/verification";
 import { toast } from "@/lib/toast";
 import type { EditScopeKind } from "@/lib/edit-scope";
 import { openMissingCitations, openZoteroUpdates } from "@/features/zotero-actions";
@@ -350,6 +351,15 @@ export function registerPaletteCommands() {
   const latexEquation = ins("\\begin{equation}\n  \n\\end{equation}\n");
   const latexLabel = ins(String.raw`\label{}`);
   const palette: PaletteRegistrar = (cmd) => registerCommand({ ...cmd, surfaces: ["palette"] });
+  palette({
+    id: "palette.verify-bibliography",
+    order: 121,
+    group: () => i18n.t(($) => $.shell.commandGroups.project),
+    label: () => i18n.t(($) => $.references.verification.action),
+    icon: () => <ClipboardCheck className="size-4" />,
+    when: (ctx) => !!ctx.projectId,
+    run: (ctx) => { if (ctx.projectId) void verifyProjectBibliography(ctx.projectId); },
+  });
   const sourceEditing = onEditor(palette, sourceEditorShown);
   globalThis.document?.addEventListener("focusin", rememberFocus, true);
 

@@ -1,4 +1,8 @@
-import { Cloud } from "lucide-react";
+import { invoke } from "@tauri-apps/api/core";
+import { getConfig } from "@/lib/tauri";
+import { notifyError } from "@/lib/toast";
+import { SettingsToggleRow } from "./SettingsToggleRow";
+import { BookCheck, Cloud } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { McpBrandIcon } from "@/components/ai/McpBrandIcon";
@@ -19,10 +23,36 @@ const INTEGRATIONS_TABS = [
   "zotero",
   "simpleafy-mcp",
   "cloud",
+  "bibliography",
 ] as const;
 
+function BibliographySettings() {
+  const { t } = useTranslation(["references"]);
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void getConfig().then(config => {
+      if (active) setEnabled(config.citation_verification_online !== false);
+    }).catch(error => notifyError("load citation verification setting", error));
+    return () => { active = false; };
+  }, []);
+  const change = async (value: boolean) => {
+    setSaving(true);
+    try {
+      await invoke("set_citation_verification_online", { enabled: value });
+      setEnabled(value);
+    } catch (error) {
+      notifyError("save citation verification setting", error);
+    } finally {
+      setSaving(false);
+    }
+  };
+  return <SettingsToggleRow label={t(($) => $.references.verification.online)} description={t(($) => $.references.verification.privacy)} checked={enabled === true} disabled={enabled === null || saving} onChange={value => void change(value)} />;
+}
+
 export function IntegrationsSection() {
-  const { t } = useTranslation(["cloud"]);
+  const { t } = useTranslation(["cloud", "references"]);
   const [tab, setTab] = useSettingsTab("integrations", "overleaf", INTEGRATIONS_TABS);
   const [simpleafyMcpVisited, setSimpleafyMcpVisited] = useState(tab === "simpleafy-mcp");
   const [cloudVisited, setCloudVisited] = useState(tab === "cloud");
@@ -79,6 +109,10 @@ export function IntegrationsSection() {
           <McpBrandIcon className="mr-1.5 size-3.5" />
           {"Simpleafy MCP"}
         </TabsTrigger>
+        <TabsTrigger value="bibliography">
+          <BookCheck aria-hidden className="mr-1.5 size-3.5" />
+          {t(($) => $.references.verification.settings)}
+        </TabsTrigger>
         <TabsTrigger value="cloud" data-testid="integrations-tab-cloud">
           <Cloud aria-hidden strokeWidth={1.75} className="mr-1.5 size-3.5" />
           {t(($) => $.cloud.title)}
@@ -87,6 +121,7 @@ export function IntegrationsSection() {
       <TabsContent value="overleaf">
         <OverleafSection />
       </TabsContent>
+      <TabsContent value="bibliography"><BibliographySettings /></TabsContent>
       <TabsContent value="zotero">
         <ZoteroSection />
       </TabsContent>

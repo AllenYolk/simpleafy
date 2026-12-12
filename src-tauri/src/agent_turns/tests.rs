@@ -5,6 +5,32 @@ use tauri::Manager as _;
 
 const DAY_MS: u64 = 24 * 60 * 60 * 1000;
 
+#[test]
+fn turn_bibliographies_follow_the_snapshot_and_skip_unchanged_files() {
+    let project = Project::new("turn-bibliography");
+    let initial = "@misc{kept,note={one}}";
+    let changed = "@misc{kept,note={two}}";
+    project.write("refs.bib", initial);
+    let snapshot = project.begin();
+    project.write("main.tex", "Only the document changes.");
+    project.finish(&snapshot);
+    assert!(bibliography_changes(&project.id, &snapshot)
+        .unwrap()
+        .is_empty());
+
+    let snapshot = project.begin();
+    project.write("refs.bib", changed);
+    project.write("extra.bib", "@misc{added,note={new}}");
+    project.finish(&snapshot);
+    let changes = bibliography_changes(&project.id, &snapshot).unwrap();
+    assert_eq!(changes.len(), 2);
+    let modified = changes.iter().find(|lib| lib.path == "refs.bib").unwrap();
+    assert_eq!((&*modified.before, &*modified.after), (initial, changed));
+    let new = changes.iter().find(|lib| lib.path == "extra.bib").unwrap();
+    assert!(new.before.is_empty());
+    assert_eq!(new.after, project.read("extra.bib"));
+}
+
 fn scope_for(project: &Project, kind: &str, selected: &str) -> TurnScope {
     let text = project.read("main.tex");
     let from = text.find(selected).unwrap();

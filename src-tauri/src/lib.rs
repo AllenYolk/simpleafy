@@ -933,6 +933,8 @@ pub fn run() {
             attachments::attachment_gc,
             agent::usage::agent_provider_credit,
             citation::verify_citation,
+            citation::verify_project_bibliography,
+            citation::set_citation_verification_online,
             skills::skills_replace_with_builtin,
             literature::literature_search_all,
             acp::commands::acp_preferences,

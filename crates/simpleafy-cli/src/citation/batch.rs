@@ -35,33 +35,87 @@ impl CommandModule for Commands {
     async fn run(self, ctx: &Context) -> Result<Outcome, CliError> {
         let Self::VerifyBib { file } = self;
         let text = std::fs::read_to_string(ctx.project().join(file))?;
-        let library = parse_library(&text).map_err(|error| {
-            CliError::new(ErrorKind::InvalidInput, "citation.invalid_bib", error)
-        })?;
-        let client = super::client()
-            .map_err(|error| CliError::new(ErrorKind::System, "citation.client", error))?;
-        let cache = ctx
-            .data_root()
-            .map(|root| root.join("cache/citation-verification-v1"));
-        let mut entries = Vec::new();
-        for entry in library.iter() {
-            let result = verify_entry(entry, cache.as_deref(), |source, query| match source {
-                "doi" => super::doi_request(&client, query),
-                "crossref-doi" => super::crossref_doi_request(&client, query),
-                "arxiv" => super::arxiv_request(&client, query),
-                _ => super::crossref_request(&client, query),
-            })
-            .await?;
-            if !ctx.json() {
+        let report = verify_library(&text, None, None, ctx.data_root()).await?;
+        if !ctx.json() {
+            for result in &report.entries {
                 crate::human::out_line(&json!(result).to_string());
             }
-            entries.push(result);
+            if report.unchecked > 0 {
+                crate::human::out_line(&format!(
+                    "{} entries unchecked (online verification is off).",
+                    report.unchecked
+                ));
+            }
         }
-        Ok(Outcome::success(json!({ "entries": entries })))
+        Ok(Outcome::success(json!(report)))
     }
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct LibraryVerification {
+    pub entries: Vec<Verification>,
+    pub unchecked: usize,
+}
+
+pub async fn verify_library(
+    text: &str,
+    before: Option<&str>,
+    captured: Option<&str>,
+    data_root: Option<&Path>,
+) -> Result<LibraryVerification, CliError> {
+    let parse = |text: &str| {
+        parse_library(text)
+            .map_err(|error| CliError::new(ErrorKind::InvalidInput, "citation.invalid_bib", error))
+    };
+    let library = parse(text)?;
+    let baseline = before.map(parse).transpose()?;
+    let captured = captured.map(parse).transpose()?;
+    let mut changed = library.iter().filter(|entry| {
+        if let Some(captured) = &captured {
+            if captured
+                .get(&entry.key)
+                .is_none_or(|agent| agent.to_biblatex_string() != entry.to_biblatex_string())
+            {
+                return false;
+            }
+        }
+
+        baseline
+            .as_ref()
+            .and_then(|bib| bib.get(&entry.key))
+            .is_none_or(|old| old.to_biblatex_string() != entry.to_biblatex_string())
+    });
+    let mut report = LibraryVerification::default();
+    let client =
+        super::client().map_err(|e| CliError::new(ErrorKind::System, "citation.client", e))?;
+    let online = || {
+        data_root
+            .map(crate::app_config::citation_verification_online)
+            .transpose()
+            .map(|value| value.unwrap_or(true))
+            .map_err(|error| {
+                CliError::new(ErrorKind::InvalidInput, "citation.invalid_config", error)
+            })
+    };
+    let cache = data_root.map(|root| root.join("cache/citation-verification-v1"));
+    while let Some(entry) = changed.next() {
+        let request = |source: &str, query: &str| match source {
+            "doi" => super::doi_request(&client, query),
+            "crossref-doi" => super::crossref_doi_request(&client, query),
+            "arxiv" => super::arxiv_request(&client, query),
+            _ => super::crossref_request(&client, query),
+        };
+        if let Some(result) = verify_entry(entry, cache.as_deref(), online, request).await? {
+            report.entries.push(result);
+        } else {
+            report.unchecked = 1 + changed.count();
+            break;
+        }
+    }
+    Ok(report)
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Verdict {
     tier: Tier,
@@ -83,9 +137,9 @@ impl Verdict {
     }
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Verification {
+pub struct Verification {
     key: String,
     content_hash: String,
     #[serde(flatten)]
@@ -180,8 +234,20 @@ fn compare(source: &str, local: &Fields, fields: Fields) -> Verdict {
     }
 }
 
-async fn fetch(request: reqwest::RequestBuilder) -> Result<Option<String>, Reason> {
+enum FetchFailure {
+    Offline,
+    Config(CliError),
+    Service(Reason),
+}
+
+async fn fetch(
+    request: reqwest::RequestBuilder,
+    online: &impl Fn() -> Result<bool, CliError>,
+) -> Result<Option<String>, FetchFailure> {
     for attempt in 0..3 {
+        if !online().map_err(FetchFailure::Config)? {
+            return Err(FetchFailure::Offline);
+        }
         let response = request
             .try_clone()
             .expect("citation GET request")
@@ -192,7 +258,7 @@ async fn fetch(request: reqwest::RequestBuilder) -> Result<Option<String>, Reaso
                 return super::response_text(response)
                     .await
                     .map(Some)
-                    .map_err(|_| Reason::NetworkFailure)
+                    .map_err(|_| FetchFailure::Service(Reason::NetworkFailure))
             }
             Ok(response) if response.status() == reqwest::StatusCode::NOT_FOUND => return Ok(None),
             Ok(response) if response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS => {
@@ -202,17 +268,17 @@ async fn fetch(request: reqwest::RequestBuilder) -> Result<Option<String>, Reaso
                     .and_then(|value| value.to_str().ok())
                     .and_then(|value| value.parse::<u64>().ok());
                 if delay.is_some_and(|seconds| seconds > 8) {
-                    return Err(Reason::RateLimited);
+                    return Err(FetchFailure::Service(Reason::RateLimited));
                 }
                 (Reason::RateLimited, delay.map(Duration::from_secs))
             }
             Ok(response) if !response.status().is_server_error() => {
-                return Err(Reason::NetworkFailure)
+                return Err(FetchFailure::Service(Reason::NetworkFailure))
             }
             _ => (Reason::NetworkFailure, None),
         };
         if attempt == 2 {
-            return Err(reason);
+            return Err(FetchFailure::Service(reason));
         }
         tokio::time::sleep(delay.unwrap_or(Duration::from_millis(400 << attempt))).await;
     }
@@ -272,18 +338,15 @@ fn search_fields(body: &str, local: &Fields) -> Result<Option<Fields>, Reason> {
     Ok(candidates.into_iter().next())
 }
 
-async fn lookup(
-    request: reqwest::RequestBuilder,
+fn parse_record(
+    body: &str,
     source: &str,
     query: &str,
     local: &Fields,
 ) -> Result<Option<Fields>, Reason> {
-    let Some(body) = fetch(request).await? else {
-        return Ok(None);
-    };
     match source {
         "doi" => {
-            let bib = parse_library(&body).map_err(|_| Reason::TitleUnreadable)?;
+            let bib = parse_library(body).map_err(|_| Reason::TitleUnreadable)?;
             let mut fields = bib
                 .iter()
                 .next()
@@ -296,17 +359,17 @@ async fn lookup(
         }
         "crossref-doi" => {
             let data: serde_json::Value =
-                serde_json::from_str(&body).map_err(|_| Reason::NetworkFailure)?;
+                serde_json::from_str(body).map_err(|_| Reason::NetworkFailure)?;
             let record = crate::literature::sources::crossref_record(&data["message"], 0)
                 .ok_or(Reason::TitleUnreadable)?;
             Ok(Some(record_fields(record)))
         }
         "arxiv" => {
-            let xml = roxmltree::Document::parse(&body).map_err(|_| Reason::NetworkFailure)?;
+            let xml = roxmltree::Document::parse(body).map_err(|_| Reason::NetworkFailure)?;
             if xml.root_element().tag_name().name() != "feed" {
                 return Err(Reason::NetworkFailure);
             }
-            let records = parse_arxiv(&body);
+            let records = parse_arxiv(body);
             if records.is_empty() && xml.descendants().any(|node| node.has_tag_name("entry")) {
                 return Err(Reason::TitleUnreadable);
             }
@@ -315,15 +378,19 @@ async fn lookup(
                 .find(|record| record.arxiv_id.as_deref() == Some(query))
                 .map(record_fields))
         }
-        _ => search_fields(&body, local),
+        _ => search_fields(body, local),
     }
 }
 
 async fn verify_entry(
     entry: &Entry,
     cache: Option<&Path>,
+    online: impl Fn() -> Result<bool, CliError>,
     request: impl Fn(&str, &str) -> reqwest::RequestBuilder,
-) -> Result<Verification, CliError> {
+) -> Result<Option<Verification>, CliError> {
+    if !online()? {
+        return Ok(None);
+    }
     let local = bib_fields(entry);
     let doi = local.get("doi").and_then(|doi| normalize_doi(doi));
     let arxiv = field(entry, "eprint")
@@ -363,7 +430,13 @@ async fn verify_entry(
         let fields = if let Some(fields) = cached {
             Ok(fields)
         } else {
-            let fields = lookup(request(source, query), source, query, &local).await;
+            let fields = match fetch(request(source, query), &online).await {
+                Ok(Some(body)) => parse_record(&body, source, query, &local),
+                Ok(None) => Ok(None),
+                Err(FetchFailure::Service(reason)) => Err(reason),
+                Err(FetchFailure::Config(error)) => return Err(error),
+                Err(FetchFailure::Offline) => return Ok(None),
+            };
             if let (Some(dir), Some(path), Ok(value)) = (cache, &path, &fields) {
                 std::fs::create_dir_all(dir)?;
                 let file = tempfile::NamedTempFile::new_in(dir)?;
@@ -404,11 +477,11 @@ async fn verify_entry(
             Err(reason) => inconclusive = Some(Verdict::unresolved(source, reason)),
         }
     }
-    Ok(Verification {
+    Ok(Some(Verification {
         key: entry.key.clone(),
         content_hash,
         verdict: inconclusive.unwrap_or(verdict),
-    })
+    }))
 }
 
 #[cfg(test)]
@@ -416,6 +489,67 @@ mod tests {
     use super::*;
     use axum::{http::StatusCode, routing::get, Router};
     use std::sync::{Arc, Mutex};
+
+    #[tokio::test]
+    async fn only_surviving_new_or_changed_entries_are_verified_and_offline_only_counts_them() {
+        let root = tempfile::tempdir().unwrap();
+        let before = "@misc{keep,note={a}} @misc{edit,note={b}} @misc{gone,note={z}}";
+        let captured = "@misc{keep,note={a}} @misc{edit,note={c}} @misc{new,note={d}}";
+        let current = "@misc{keep, note = {a}} @misc{edit,note={c}} @misc{new,note={e}}";
+        let check = || verify_library(current, Some(before), Some(captured), Some(root.path()));
+        let result = check().await.unwrap();
+        assert_eq!(result.entries.len(), 1);
+        assert_eq!(result.entries[0].key, "edit");
+        std::fs::write(
+            root.path().join("config.json"),
+            r#"{"citation_verification_online":false}"#,
+        )
+        .unwrap();
+        let offline = check().await.unwrap();
+        assert!(offline.entries.is_empty());
+        assert_eq!(offline.unchecked, 1);
+        let manual = verify_library(
+            "@article{x,doi={10.1/test},title={Example}}",
+            None,
+            None,
+            Some(root.path()),
+        )
+        .await
+        .unwrap();
+        assert_eq!(manual.unchecked, 1);
+        assert!(manual.entries.is_empty());
+        assert!(!root.path().join("cache").exists());
+    }
+
+    #[tokio::test]
+    async fn switching_off_during_rate_limit_backoff_prevents_every_later_request() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let calls = Arc::new(AtomicUsize::new(0));
+        let seen = Arc::clone(&calls);
+        let app = Router::new().route(
+            "/",
+            get(move || {
+                seen.fetch_add(1, Ordering::SeqCst);
+                async { (StatusCode::TOO_MANY_REQUESTS, [("retry-after", "0")], "") }
+            }),
+        );
+        let socket = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = socket.local_addr().unwrap();
+        let server = tokio::spawn(async move { axum::serve(socket, app).await.unwrap() });
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+        let bib = parse_library("@article{key,doi={10.1/example},title={A title}}").unwrap();
+        let result = verify_entry(
+            bib.get("key").unwrap(),
+            None,
+            || Ok(calls.load(Ordering::SeqCst) == 0),
+            |_, _| client.get(format!("http://{address}/")),
+        )
+        .await
+        .unwrap();
+        assert!(result.is_none());
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        server.abort();
+    }
 
     #[tokio::test]
     async fn batch_resolves_identifiers_then_titles_and_reuses_only_unchanged_records() {
@@ -461,8 +595,9 @@ mod tests {
         let mut results = Vec::new();
         for entry in library.iter() {
             results.push(
-                verify_entry(entry, Some(cache.path()), request)
+                verify_entry(entry, Some(cache.path()), || Ok(true), request)
                     .await
+                    .unwrap()
                     .unwrap()
                     .verdict,
             );
@@ -498,9 +633,14 @@ mod tests {
             ]
         );
         requests.lock().unwrap().clear();
-        verify_entry(library.get("correct").unwrap(), Some(cache.path()), request)
-            .await
-            .unwrap();
+        verify_entry(
+            library.get("correct").unwrap(),
+            Some(cache.path()),
+            || Ok(true),
+            request,
+        )
+        .await
+        .unwrap();
         assert!(requests.lock().unwrap().is_empty());
         let changed = parse_library(
             &authority
@@ -508,10 +648,15 @@ mod tests {
                 .replace("2024", "2025"),
         )
         .unwrap();
-        let result = verify_entry(changed.get("correct").unwrap(), Some(cache.path()), request)
-            .await
-            .unwrap();
-        assert_eq!(result.verdict.differences, ["year"]);
+        let result = verify_entry(
+            changed.get("correct").unwrap(),
+            Some(cache.path()),
+            || Ok(true),
+            request,
+        )
+        .await
+        .unwrap();
+        assert_eq!(result.unwrap().verdict.differences, ["year"]);
         assert_eq!(requests.lock().unwrap().len(), 1);
         let crossref = Router::new().route("/crossref-doi", get(|| async {
             r#"{"message":{"title":["An example"],"DOI":"10.1/test","issued":{"date-parts":[[2024]]}}}"#
@@ -519,11 +664,15 @@ mod tests {
         let socket = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = socket.local_addr().unwrap();
         let exact = tokio::spawn(async move { axum::serve(socket, crossref).await.unwrap() });
-        let result = verify_entry(library.get("correct").unwrap(), None, |source, _| {
-            client.get(format!("http://{address}/{source}"))
-        })
+        let result = verify_entry(
+            library.get("correct").unwrap(),
+            None,
+            || Ok(true),
+            |source, _| client.get(format!("http://{address}/{source}")),
+        )
         .await
         .unwrap();
+        let result = result.unwrap();
         assert_eq!(result.verdict.tier, Tier::Consistent);
         assert_eq!(result.verdict.source, "crossref-doi");
         exact.abort();
