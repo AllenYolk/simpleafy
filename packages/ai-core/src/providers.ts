@@ -201,21 +201,6 @@ export function suggestedFirst<T extends { id: string }>(providers: readonly T[]
   return [first, ...providers.slice(0, index), ...providers.slice(index + 1)];
 }
 
-export interface CustomProviderPreset {
-  id: string;
-  name: string;
-  baseURL: string;
-}
-
-export const CUSTOM_PROVIDER_PRESETS: readonly CustomProviderPreset[] = [
-  { id: "llamacpp", name: "llama.cpp", baseURL: "http://localhost:9931/v1" },
-  { id: "qwen", name: "Qwen (DashScope)", baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1" },
-  { id: "kimi", name: "Kimi (Moonshot)", baseURL: "https://api.moonshot.cn/v1" },
-  { id: "zhipu", name: "Zhipu GLM", baseURL: "https://open.bigmodel.cn/api/paas/v4" },
-  { id: "siliconflow", name: "SiliconFlow", baseURL: "https://api.siliconflow.cn/v1" },
-  { id: "volcengine-ark", name: "Volcengine Ark", baseURL: "https://ark.cn-beijing.volces.com/api/v3" },
-];
-
 export interface CustomProviderLike {
   id: string;
   name: string;

@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import {
-  CUSTOM_PROVIDER_PRESETS,
   PROVIDERS,
   getProvider,
   defaultModel,
@@ -269,25 +268,5 @@ describe("suggested provider", () => {
     expect(ids(suggestedFirst(list, "openai"))).toEqual(["openai", "anthropic", "deepseek", "zai"]);
     expect(ids(suggestedFirst(list, "missing"))).toEqual(["openai", "anthropic", "deepseek", "zai"]);
     expect(suggestedFirst(list, "openai")).not.toBe(list);
-  });
-});
-
-describe("custom provider presets", () => {
-  it("fills in OpenAI-compatible endpoints with ids no built-in provider uses", () => {
-    expect(CUSTOM_PROVIDER_PRESETS.map((preset) => preset.id)).toEqual([
-      "llamacpp",
-      "qwen",
-      "kimi",
-      "zhipu",
-      "siliconflow",
-      "volcengine-ark",
-    ]);
-    for (const preset of CUSTOM_PROVIDER_PRESETS) {
-      expect(preset.id).toMatch(/^[a-z0-9][a-z0-9-]*$/u);
-      expect(getProvider(preset.id)).toBeUndefined();
-      const url = new URL(preset.baseURL);
-      expect(url.protocol === "https:" || url.hostname === "localhost").toBe(true);
-      expect(preset.baseURL.endsWith("/")).toBe(false);
-    }
   });
 });

@@ -822,7 +822,6 @@ export function AISection({ section }: Readonly<{ section: AiSettingsSection }>)
         }}
         onSubmit={customDialog?.mode === "edit" ? editCustomProvider : addCustomProvider}
         editing={customDialog?.mode === "edit" ? customDialog.target : null}
-        takenIds={cfg.ai_custom_providers.map((provider) => provider.id)}
       />
 
       {msg && (

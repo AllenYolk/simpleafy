@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { i18n } from "@/i18n";
-import { ProviderLogo } from "@/components/ai/ProviderLogo";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input, LITERAL_INPUT } from "@/components/ui/input";
@@ -17,8 +16,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
-import { CUSTOM_PROVIDER_PRESETS, type CustomProviderPreset } from "@/lib/ai-providers";
-import { cn } from "@/lib/utils";
 import { trimEndpointPath } from "./custom-provider-discovery";
 
 export interface AddCustomProviderInput {
@@ -51,7 +48,6 @@ export interface AddCustomProviderDialogProps {
     options?: { force?: boolean },
   ) => Promise<CustomProviderSubmitResult>;
   editing?: CustomProviderEditTarget | null;
-  takenIds?: readonly string[];
 }
 
 const EMPTY: AddCustomProviderInput = { id: "", name: "", baseURL: "", apiKey: "", reasoningEffort: false };
@@ -122,15 +118,12 @@ export function AddCustomProviderDialog({
   onOpenChange,
   onSubmit,
   editing = null,
-  takenIds = [],
 }: Readonly<AddCustomProviderDialogProps>) {
   const { t } = useTranslation(["common", "settings"]);
   const [form, setForm] = useState<AddCustomProviderInput>(EMPTY);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const keyRef = useRef<HTMLInputElement>(null);
-  const presets = editing ? [] : CUSTOM_PROVIDER_PRESETS.filter((preset) => !takenIds.includes(preset.id));
   const [forceReady, setForceReady] = useState(false);
   const editingId = editing?.id ?? "";
   const editingName = editing?.name ?? "";
@@ -172,14 +165,6 @@ export function AddCustomProviderDialog({
     setForm((f) => ({ ...f, [key]: value }));
     setFieldErrors((e) => ({ ...e, [key]: undefined }));
     setForceReady(false);
-  };
-
-  const applyPreset = (preset: CustomProviderPreset) => {
-    setForm((f) => ({ ...f, id: preset.id, name: preset.name, baseURL: preset.baseURL }));
-    setFieldErrors({});
-    setError("");
-    setForceReady(false);
-    keyRef.current?.focus();
   };
 
   const submit = async () => {
@@ -250,35 +235,6 @@ export function AddCustomProviderDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
-          {presets.length > 0 && (
-            <fieldset className="space-y-1">
-              <legend className="text-xs font-medium text-muted-foreground">
-                {t(($) => $.settings.ai.customProvider.presetsLabel)}
-              </legend>
-              <div className="flex flex-wrap gap-1.5">
-                {presets.map((preset) => {
-                  const chosen = form.id === preset.id && normalizeBaseURL(form.baseURL) === preset.baseURL;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      data-testid={`custom-provider-preset-${preset.id}`}
-                      aria-pressed={chosen}
-                      disabled={busy}
-                      onClick={() => applyPreset(preset)}
-                      className={cn(
-                        "inline-flex items-center gap-1.5 rounded-full border py-1 pr-3 pl-2 text-xs transition-colors disabled:opacity-50",
-                        chosen ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-accent",
-                      )}
-                    >
-                      <ProviderLogo providerId={preset.id} size={14} />
-                      {preset.name}
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
-          )}
           <div className="space-y-1">
             <label htmlFor="custom-provider-id" className="text-xs font-medium text-muted-foreground">
               {t(($) => $.settings.ai.customProvider.idLabel)}
@@ -349,7 +305,6 @@ export function AddCustomProviderDialog({
               {keyLabel}
             </label>
             <Input
-              ref={keyRef}
               id="custom-provider-key"
               data-testid="custom-provider-key"
               type="password"
