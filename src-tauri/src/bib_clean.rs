@@ -75,6 +75,117 @@ pub async fn clean_bibtex_library(
     })
 }
 
+pub(crate) async fn clean_after_turn<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    state: &crate::state::AppState,
+    project: &str,
+    changes: crate::agent_turns::TurnChanges,
+    scope: Option<crate::agent_turns::ResolvedScope>,
+) -> Result<crate::agent_turns::TurnChanges, String> {
+    let Some(snapshot) = changes.snapshot_id.clone() else {
+        return Ok(changes);
+    };
+    if changes.unavailable.is_some()
+        || (changes.more_files == 0
+            && !changes.files.iter().any(|file| {
+                !file.build
+                    && file.change != crate::agent_turns::TurnChangeKind::Deleted
+                    && file.path.to_ascii_lowercase().ends_with(".bib")
+            }))
+    {
+        return Ok(changes);
+    }
+    let project_id = project.to_owned();
+    let operation_project = project_id.clone();
+    let guard = crate::cloud::gate::acquire_turn_work_guard(project);
+    let mutation =
+        crate::project::mutate_project_worktree(state, project_id.clone(), None, move |root| {
+            let _guard = guard;
+            let libraries =
+                crate::agent_turns::bibliography_changes(&operation_project, &snapshot)?;
+            let mut result = changes;
+            let mut wrote = false;
+            let mut notes = Vec::new();
+            for library in libraries {
+                let target = crate::project::resolve_in_project(&operation_project, &library.path)?;
+                if std::fs::read_to_string(&target).map_err(|e| e.to_string())? != library.after {
+                    continue;
+                }
+                let plan = simpleafy_doctools::bib_clean::plan_turn_cleanup(
+                    root,
+                    &library.path,
+                    |path, _, after| {
+                        scope
+                            .as_ref()
+                            .is_none_or(|scope| scope.path == path && !scope.touches_frozen(after))
+                    },
+                )
+                .map_err(|e| e.message)?;
+                notes.extend(plan.outcome().actions.iter().filter_map(|action| {
+                    action
+                        .field
+                        .as_ref()
+                        .map(|field| format!("{}: {field}", library.path))
+                }));
+                if !plan.changes_files() {
+                    continue;
+                }
+                let edits = plan
+                    .changes()
+                    .map(|(path, before, after)| {
+                        (
+                            simpleafy_core::slash_path(
+                                path.strip_prefix(root).expect("planned project path"),
+                            ),
+                            before.to_owned(),
+                            after.to_owned(),
+                        )
+                    })
+                    .collect::<Vec<_>>();
+                // Persist undo data before the filesystem transaction, so a crash cannot lose the originals.
+                result =
+                    crate::agent_turns::append_tool_changes(&operation_project, &snapshot, &edits)?;
+                let token = plan.token().to_owned();
+                match apply_plan_to(plan, &token, &backup_location(&operation_project)?) {
+                    Ok(_) => wrote = true,
+                    Err(error) => {
+                        // The plan rolls back committed files. Keep its recorded originals available
+                        // if any rollback failed, and publish the resulting state for review.
+                        notes.push(format!("{}: {}", library.path, error.message));
+                        wrote = true;
+                        break;
+                    }
+                }
+            }
+            Ok(((result, notes, wrote), wrote))
+        })
+        .await?;
+    crate::project::publish_project_state_changed(
+        app,
+        state,
+        &project_id,
+        mutation.project,
+        "automatic-reference-cleanup",
+        mutation
+            .value
+            .as_ref()
+            .map_or(true, |(_, _, changed)| *changed),
+        Some(mutation.generation),
+    )?;
+    let (changes, notes, _) = mutation.value?;
+    if !notes.is_empty() {
+        use tauri::Emitter;
+        if let Some(label) = crate::project_windows::owner_of(&project_id) {
+            let _ = app.emit_to(
+                tauri::EventTarget::webview_window(label),
+                "bibliography-cleanup-notice",
+                serde_json::json!({"projectId":project_id,"notes":notes}),
+            );
+        }
+    }
+    Ok(changes)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

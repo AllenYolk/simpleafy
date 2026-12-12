@@ -2027,11 +2027,11 @@ impl AcpRuntime {
         let recovered = self
             .silent_turn_error(session, record, &result, started)
             .await;
-        let changes = match &turn_copy {
+        let mut changes = match &turn_copy {
             Some(begin) => review::finish_turn(&self.review, &record.project_id, begin).await,
             None => None,
         };
-        let reconciliation = match (scope, turn_copy.as_ref()) {
+        let reconciliation = match (scope.clone(), turn_copy.as_ref()) {
             (Some(scope), Some(begin)) => Some(
                 review::reconcile_scope(
                     &self.review,
@@ -2058,6 +2058,27 @@ impl AcpRuntime {
                 crate::cloud::gate::mark_reconcile_blocked(&record.project_id);
             } else if matches!(&reconciliation, Some(Ok(report)) if report.unresolved.is_empty()) {
                 crate::cloud::gate::clear_reconcile_blocked(&record.project_id);
+            }
+        }
+        if record.task_id.is_none() && reconciliation_error.is_none() {
+            if let (Some(cleanup), Some(before)) = (&self.review.cleanup, changes.as_ref()) {
+                match cleanup(record.project_id.clone(), before.clone(), scope).await {
+                    Ok(after) => changes = Some(after),
+                    Err(error) => {
+                        if let Ok(mut state) = session.state.lock() {
+                            let _ = self.emit_locked(
+                                session,
+                                &mut state,
+                                "notice",
+                                json!({
+                                    "severity": "warning",
+                                    "title": "Bibliography cleanup failed",
+                                    "description": redacted(&session.redactor, &error),
+                                }),
+                            );
+                        }
+                    }
+                }
             }
         }
         let closed = session.client.is_closed();

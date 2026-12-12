@@ -149,6 +149,45 @@ fn kinds(events: &[AcpEvent]) -> Vec<&str> {
 }
 
 #[tokio::test]
+async fn the_published_turn_contains_the_cleanup_changes_before_completion() {
+    let calls = Arc::new(Calls::default());
+    let mut review = hooks(
+        &calls,
+        copied("snap-clean"),
+        one_change("snap-clean"),
+        None,
+        Duration::ZERO,
+    );
+    review.cleanup = Some(Arc::new(|_, mut changes, _| {
+        Box::pin(async move {
+            let mut bib = changes.files[0].clone();
+            bib.path = "refs.bib".into();
+            bib.index = 1;
+            changes.files.push(bib);
+            Ok(changes)
+        })
+    }));
+    let harness = start(Vec::new(), review, interactive()).await;
+    harness
+        .runtime
+        .prompt(&harness.id(), "Hello".into(), Vec::new())
+        .await
+        .unwrap();
+    let events = harness.events();
+    let changed = events
+        .iter()
+        .position(|event| event.kind == "turn_changes")
+        .unwrap();
+    let complete = events
+        .iter()
+        .position(|event| event.kind == "turn_complete")
+        .unwrap();
+    assert!(changed < complete);
+    assert_eq!(events[changed].data["files"][1]["path"], "refs.bib");
+    harness.runtime.close(&harness.id()).await.unwrap();
+}
+
+#[tokio::test]
 async fn changed_files_are_reported_before_the_turn_completes() {
     let calls = Arc::new(Calls::default());
     let review = hooks(

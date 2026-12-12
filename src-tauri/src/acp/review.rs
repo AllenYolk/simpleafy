@@ -19,11 +19,20 @@ type ReconcileHook = dyn Fn(
     + Send
     + Sync;
 
+type CleanupHook = dyn Fn(
+        String,
+        TurnChanges,
+        Option<ResolvedScope>,
+    ) -> Pin<Box<dyn Future<Output = Result<TurnChanges, String>> + Send>>
+    + Send
+    + Sync;
+
 #[derive(Clone)]
 pub(crate) struct ReviewHooks {
     pub turn_begin: Arc<BeginHook>,
     pub turn_finish: Arc<FinishHook>,
     pub head_state: Arc<HeadStateHook>,
+    pub cleanup: Option<Arc<CleanupHook>>,
     pub scope_reconcile: Option<Arc<ReconcileHook>>,
 }
 
@@ -36,13 +45,28 @@ impl ReviewHooks {
                 crate::agent_turns::finish(project_id, snapshot_id, None)
             }),
             head_state: Arc::new(crate::git::head_state),
+            cleanup: None,
             scope_reconcile: None,
         }
     }
 
     pub(crate) fn for_app<R: tauri::Runtime>(app: tauri::AppHandle<R>) -> Self {
         use tauri::Manager as _;
+        let cleanup_app = app.clone();
         Self {
+            cleanup: Some(Arc::new(move |project, changes, scope| {
+                let app = cleanup_app.clone();
+                Box::pin(async move {
+                    crate::bib_clean::clean_after_turn(
+                        &app,
+                        &app.state::<crate::state::AppState>(),
+                        &project,
+                        changes,
+                        scope,
+                    )
+                    .await
+                })
+            })),
             scope_reconcile: Some(Arc::new(move |project, snapshot, scope| {
                 let app = app.clone();
                 Box::pin(async move {
@@ -66,6 +90,7 @@ impl ReviewHooks {
             turn_begin: Arc::new(|_, _, _| TurnBegin::default()),
             turn_finish: Arc::new(|_, _| TurnChanges::default()),
             head_state: Arc::new(|_| None),
+            cleanup: None,
             scope_reconcile: None,
         }
     }
