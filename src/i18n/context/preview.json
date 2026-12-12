@@ -34,8 +34,8 @@
     "invertPage": "Toolbar button that darkens the web page preview, like the PDF invert button."
   },
   "stale": {
-    "badge": "Short badge over the document meaning the PDF is older than the editor content",
-    "explanation": "Fallback sentence interpolated into stale.tooltip"
+    "badgeLabel": "Tooltip and accessible label for the amber recompile button beside PDF and Logs",
+    "explanation": "Screen reader announcement when the displayed PDF is out of date"
   },
   "save": {
     "namePlaceholder": "Example file name shown in an empty input, keep a plausible name for the locale",

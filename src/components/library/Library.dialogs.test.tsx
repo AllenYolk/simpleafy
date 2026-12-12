@@ -165,7 +165,11 @@ describe("Library states", () => {
   it("invites a first project inside a floating surface card when the library is empty (#243)", () => {
     useFilesStore.setState({ projects: [], projectsLoaded: true });
     render(<Library />);
-    expect(screen.getByTestId("library-welcome-card")).toHaveClass(
+    const welcome = screen.getByTestId("library-welcome-card");
+    expect(welcome.parentElement).toHaveClass("min-h-full", "justify-center");
+    expect(welcome).toHaveClass(
+      "mx-auto",
+      "max-w-[40rem]",
       "rounded-[11px]",
       "bg-[var(--surface-card)]",
       "border-[var(--surface-card-border)]",

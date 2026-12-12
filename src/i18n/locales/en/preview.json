@@ -3,7 +3,6 @@
     "pdf": "PDF",
     "logs": "Logs",
     "compiling": "Compiling…",
-    "staleWithShortcut": "{{label}} · {{shortcut}}",
     "showLogs": "Show compile logs",
     "showPdf": "Show PDF preview",
     "askAi": "Ask AI",
@@ -119,14 +118,9 @@
     "compile": "Compile"
   },
   "stale": {
-    "badge": "Stale",
-    "badgeLabel": "Stale, non-current preview. Recompile.",
-    "tooltip": "The preview is stale against the editor changes. {{explanation}} {{syncTex}} Click to recompile.",
+    "badgeLabel": "Recompile to update PDF",
     "explanation": "This PDF does not represent the active project revision.",
-    "revisionExplanation": "Showing project revision {{displayed}}. The active project is revision {{active}}.",
-    "noIdentity": "The displayed PDF has no verified compile identity for the active revision.",
-    "syncTexAvailable": "Source sync uses the nearest unchanged line for edits.",
-    "syncTexUnavailable": "Source sync needs a current compile."
+    "noIdentity": "The displayed PDF has no verified compile identity for the active revision."
   },
   "save": {
     "title": "Save PDF to project",

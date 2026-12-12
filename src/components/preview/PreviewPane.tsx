@@ -621,41 +621,6 @@ function PreviewStartupProgress({
   return <DocumentStartupProgress stages={stages} />;
 }
 
-function StaleTooltipLabel({
-  projectId,
-  checkpoint,
-  pdfIsStale,
-  retainedLoadFailure,
-  syncTexAvailable,
-}: Readonly<{
-  projectId: string | null;
-  checkpoint: CompileSuccessCheckpoint | null;
-  pdfIsStale: boolean;
-  retainedLoadFailure: string | null;
-  syncTexAvailable: boolean;
-}>) {
-  const { t } = useTranslation(["preview"]);
-  const activeRevision = useProjectAnalysisStore((state) =>
-    state.snapshot.identity.projectId === projectId
-      ? state.snapshot.identity.projectRevision
-      : 0,
-  );
-  const revisionExplanation = checkpoint
-    ? t(($) => $.preview.stale.revisionExplanation, {
-        displayed: checkpoint.projectRevision,
-        active: activeRevision,
-      })
-    : t(($) => $.preview.stale.noIdentity);
-  return t(($) => $.preview.stale.tooltip, {
-    explanation:
-      retainedLoadFailure ??
-      (pdfIsStale ? revisionExplanation : t(($) => $.preview.stale.explanation)),
-    syncTex: syncTexAvailable
-      ? t(($) => $.preview.stale.syncTexAvailable)
-      : t(($) => $.preview.stale.syncTexUnavailable),
-  });
-}
-
 export function PreviewPane({ active = true }: { active?: boolean } = {}) {
   const { t } = useTranslation(["common", "preview", "shell"]);
   const paneBar = usePaneBar();
@@ -844,7 +809,6 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
   const pdfIsStale = viewerDocument !== null && !pdfIsCurrent;
   const displayedBytes = viewerDocument?.bytes ?? null;
   const syncTexAvailable = canUseSyncTexForCheckpoint(displayedCheckpoint);
-  const staleSyncTexAvailable = pdfIsStale && syncTexAvailable;
   const commentable = false;
   const annotationLayerRef = useRef<HTMLDivElement>(null);
   const [annotationSlot, setAnnotationSlot] = useState<HTMLDivElement | null>(null);
@@ -1137,17 +1101,6 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
         stale={pdfIsStale || Boolean(retainedLoadFailure)}
         hasDocument={Boolean(displayedBytes && viewerDocument)}
         onRecompile={() => void recompile()}
-        staleTooltip={
-          pdfIsStale || retainedLoadFailure ? (
-            <StaleTooltipLabel
-              projectId={projectId}
-              checkpoint={displayedCheckpoint}
-              pdfIsStale={pdfIsStale}
-              retainedLoadFailure={retainedLoadFailure}
-              syncTexAvailable={staleSyncTexAvailable}
-            />
-          ) : undefined
-        }
       />
 
       {tab === "logs" && (hasError || offer !== null) && (
