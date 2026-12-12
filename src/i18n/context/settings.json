@@ -67,7 +67,6 @@
       "namePlaceholder": "Example display name for a fictional company",
       "saveAnyway": "Button that replaces Save after the model list could not be read from the address. Saves the provider without models.",
       "submitAdd": "Button that creates the new provider",
-      "presetsLabel": "Label above buttons that each fill in the name and address of a well known provider. The provider names on the buttons are not translated.",
       "submitAddAnyway": "Button that replaces Add provider after the model list could not be read from the address. Adds the provider without any models. The person then adds a model by name."
     },
     "instructions": {

@@ -31,6 +31,7 @@ describe("AddCustomProviderDialog", () => {
     expect(
       screen.getByRole("heading", { name: enSettings.ai.customProvider.addTitle }),
     ).toBeInTheDocument();
+    expect(screen.queryByText("Common providers")).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId("custom-provider-submit"));
     expect(screen.getByTestId("custom-provider-id-error")).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
@@ -303,82 +304,6 @@ describe("AddCustomProviderDialog", () => {
     expect(normalizeBaseURL(`https://api.acme.test${"/".repeat(5000)}`)).toBe(
       "https://api.acme.test",
     );
-  });
-});
-
-describe("AddCustomProviderDialog presets", () => {
-  it("fills in a known endpoint in one click and leaves the key to the user", async () => {
-    const onSubmit = vi.fn().mockResolvedValue({ ok: true });
-    render(<AddCustomProviderDialog open onOpenChange={vi.fn()} onSubmit={onSubmit} />);
-
-    expect(screen.getByRole("group", { name: enSettings.ai.customProvider.presetsLabel })).toBeInTheDocument();
-    const qwen = screen.getByTestId("custom-provider-preset-qwen");
-    expect(qwen).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(qwen);
-
-    expect(screen.getByTestId("custom-provider-id")).toHaveValue("qwen");
-    expect(screen.getByTestId("custom-provider-name")).toHaveValue("Qwen (DashScope)");
-    expect(screen.getByTestId("custom-provider-baseurl")).toHaveValue(
-      "https://dashscope.aliyuncs.com/compatible-mode/v1",
-    );
-    expect(qwen).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByTestId("custom-provider-key")).toHaveFocus();
-
-    fill("custom-provider-key", "sk-qwen");
-    fireEvent.click(screen.getByTestId("custom-provider-submit"));
-    await waitFor(() =>
-      expect(onSubmit).toHaveBeenCalledWith({
-        id: "qwen",
-        name: "Qwen (DashScope)",
-        baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1",
-        apiKey: "sk-qwen",
-        reasoningEffort: false,
-      }),
-    );
-  });
-
-  it("hides presets already added and every preset while editing", () => {
-    const { rerender } = render(
-      <AddCustomProviderDialog open onOpenChange={vi.fn()} onSubmit={vi.fn()} takenIds={["kimi"]} />,
-    );
-    expect(screen.queryByTestId("custom-provider-preset-kimi")).toBeNull();
-    expect(screen.getByTestId("custom-provider-preset-zhipu")).toBeInTheDocument();
-
-    rerender(<AddCustomProviderDialog open onOpenChange={vi.fn()} onSubmit={vi.fn()} editing={ACME} />);
-    expect(screen.queryByRole("group", { name: enSettings.ai.customProvider.presetsLabel })).toBeNull();
-  });
-
-  it("checks a preset picked after a failed address instead of adding it anyway", async () => {
-    const onSubmit = vi
-      .fn()
-      .mockResolvedValueOnce({ ok: false, canForce: true, message: "Could not reach it." })
-      .mockResolvedValue({ ok: true });
-    render(<AddCustomProviderDialog open onOpenChange={vi.fn()} onSubmit={onSubmit} />);
-
-    fireEvent.click(screen.getByTestId("custom-provider-preset-qwen"));
-    fill("custom-provider-key", "sk-qwen");
-    fireEvent.click(screen.getByTestId("custom-provider-submit"));
-    expect(await screen.findByTestId("custom-provider-error")).toHaveTextContent("Could not reach it.");
-    expect(screen.getByTestId("custom-provider-submit")).toHaveTextContent(
-      enSettings.ai.customProvider.submitAddAnyway,
-    );
-
-    fireEvent.click(screen.getByTestId("custom-provider-preset-kimi"));
-    expect(screen.getByTestId("custom-provider-submit")).toHaveTextContent(
-      enSettings.ai.customProvider.submitAdd,
-    );
-    expect(screen.queryByTestId("custom-provider-error")).toBeNull();
-    fireEvent.click(screen.getByTestId("custom-provider-submit"));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2));
-    expect(onSubmit.mock.calls[1]).toEqual([
-      {
-        id: "kimi",
-        name: "Kimi (Moonshot)",
-        baseURL: "https://api.moonshot.cn/v1",
-        apiKey: "sk-qwen",
-        reasoningEffort: false,
-      },
-    ]);
   });
 });
 

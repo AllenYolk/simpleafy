@@ -216,7 +216,6 @@
       "keyPlaceholder": "Leave blank if none is required",
       "keyPlaceholderStored": "Saved key stays unless you enter a new one",
       "namePlaceholder": "Acme",
-      "presetsLabel": "Common providers",
       "reasoningEffortDescription": "Allow writing requests to send reasoning_effort when the server supports it.",
       "reasoningEffortLabel": "Send reasoning effort",
       "saveAnyway": "Save anyway",
