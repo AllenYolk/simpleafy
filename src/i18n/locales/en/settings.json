@@ -1277,28 +1277,41 @@
     },
     "latexdiff": {
       "heading": "Diff PDF (latexdiff)",
-      "tooltip": "Configure how Simpleafy runs latexdiff when generating PDF diffs. Triggering Diff PDF from the editor uses these defaults directly without opening a dialog.",
-      "sourceLabel": "Tool source",
+      "description": "latexdiff compares LaTeX sources. Your project’s engine compiles the marked-up file.",
       "sourceExternal": "External latexdiff",
-      "sourceBundled": "Bundled latexdiff {{version}} (system Perl)",
-      "sourceMissing": "Unavailable (install TeX Live / MacTeX or Perl)",
-      "sourceChecking": "Checking…",
-      "markupStyleLabel": "Markup style",
-      "markupStyleHint": "Visual style for added and deleted text in Diff PDF.",
-      "markupUnderline": "Underline (blue underline / red strike)",
-      "markupChangebar": "Changebar (margin bars only)",
-      "markupCfont": "Color font (color differentiation)",
-      "mathMarkupLabel": "Equation markup granularity",
-      "mathMarkupHint": "Controls how differences inside equations are marked.",
-      "mathCoarse": "Coarse (balanced default)",
-      "mathOff": "Off (most reliable for complex equations)",
-      "mathWhole": "Whole equation",
-      "flattenLabel": "Flatten multi-file documents (--flatten)",
-      "flattenHint": "Expand \\input, \\include, and \\subfile chapters before diffing.",
-      "excludeLabel": "Exclude custom macros (--exclude-textcmd)",
-      "excludeHint": "Comma-separated macro names (ASCII letters, @, *) skipped by latexdiff.",
-      "excludePlaceholder": "e.g. todo, mycustomcmd",
-      "excludeInvalid": "Invalid macro name “{{token}}”. Only ASCII letters, @, and * are allowed."
+      "sourceBundled": "Bundled script {{version}}",
+      "sourceMissing": "Unavailable",
+      "installHint": "Install Perl for the bundled script or install latexdiff with TeX Live or MacTeX.",
+      "markup": {
+        "label": "Markup style",
+        "hint": "Visual style for added and deleted text in Diff PDF.",
+        "underline": "Underline and strikeout",
+        "changebar": "Margin bars",
+        "cfont": "Colored text"
+      },
+      "math": {
+        "label": "Equation markup",
+        "hint": "Controls how differences inside equations are marked.",
+        "coarse": "Coarse",
+        "off": "Off",
+        "whole": "Whole equation"
+      },
+      "advanced": {
+        "heading": "Advanced",
+        "flatten": {
+          "label": "Expand included files",
+          "hint": "Expand \\input, \\include, and \\subfile chapters before diffing."
+        },
+        "exclude": {
+          "label": "Exclude custom macros",
+          "hint": "Comma-separated macro names (ASCII letters, @, *) skipped by latexdiff.",
+          "placeholder": "e.g. todo, mycustomcmd",
+          "invalid": "Invalid macro name “{{token}}”. Only ASCII letters, @, and * are allowed."
+        },
+        "paths": {
+          "label": "Program paths"
+        }
+      }
     },
     "environment": {
       "heading": "TeX environment",

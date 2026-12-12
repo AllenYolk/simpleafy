@@ -439,3 +439,71 @@ describe("EngineSection", () => {
     expect(useSettingsStore.getState().defaultLatexEngine).toBe("tectonic");
   });
 });
+
+describe("latexdiff settings", () => {
+  beforeEach(() => {
+    useSettingsStore.getState().resetEnginePreferences();
+  });
+
+  function openDiff() {
+    render(<EngineSection />);
+    fireEvent.click(screen.getByRole("button", { name: "latexdiff" }));
+  }
+
+  it.each(["external", "bundled"] as const)("reports the %s tool and hides paths until requested", async (source) => {
+    const path = "/opt/tex/live/bin/latexdiff";
+    backend({ latexdiff_probe: { available: true, source, version: "1.4.0", latexdiffPath: path } });
+    openDiff();
+    const badge = screen.getByTestId("latexdiff-probe-badge");
+    expect(badge).toHaveTextContent(engineCopy.checking);
+    await waitFor(() => expect(badge).toHaveTextContent(source === "external" ? "External latexdiff" : "Bundled script 1.4.0"));
+    expect(screen.queryByText(path)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
+    expect(screen.getByText(path)).toBeVisible();
+  });
+
+  it("keeps the missing tool guidance and editing controls available", async () => {
+    backend({ latexdiff_probe: { available: false, source: "missing", message: "Install Perl to continue." } });
+    openDiff();
+    expect(await screen.findByText("Install Perl to continue.")).toBeVisible();
+    expect(screen.getByTestId("latexdiff-probe-badge")).toHaveTextContent(engineCopy.latexdiff.sourceMissing);
+    expect(screen.getByRole("combobox", { name: "Markup style" })).toBeEnabled();
+  });
+
+  it("shows saved values, keeps invalid macros visible and persists corrections", async () => {
+    useSettingsStore.setState({
+      latexdiffMarkupStyle: "CFONT",
+      latexdiffMathMarkup: "whole",
+      latexdiffFlatten: false,
+      latexdiffExcludeTextcmd: "good, bad-name",
+    });
+    openDiff();
+    const style = screen.getByRole("combobox", { name: "Markup style" });
+    const math = screen.getByRole("combobox", { name: "Equation markup" });
+    expect(style).toHaveValue("CFONT");
+    expect(math).toHaveValue("whole");
+    fireEvent.change(style, { target: { value: "CHANGEBAR" } });
+    fireEvent.change(math, { target: { value: "off" } });
+    const advanced = screen.getByRole("button", { name: "Advanced" });
+    const exclude = screen.getByRole("textbox", { name: "Exclude custom macros" });
+    expect(exclude).toHaveAccessibleDescription(/bad-name/);
+    expect(exclude).toBeInvalid();
+    fireEvent.click(advanced);
+    expect(screen.getByRole("alert")).toBeVisible();
+    fireEvent.change(exclude, { target: { value: "good, todo*" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(exclude).toBeValid();
+    const flatten = screen.getByRole("switch", { name: "Expand included files" });
+    expect(flatten).not.toBeChecked();
+    fireEvent.click(flatten);
+    fireEvent.click(advanced);
+    expect(advanced).toHaveAttribute("aria-expanded", "false");
+    expect(useSettingsStore.getState()).toMatchObject({
+      latexdiffMarkupStyle: "CHANGEBAR",
+      latexdiffMathMarkup: "off",
+      latexdiffFlatten: true,
+      latexdiffExcludeTextcmd: "good, todo*",
+    });
+    expect(localStorage.getItem("simpleafy.latexdiff.excludeTextcmd")).toBe("good, todo*");
+  });
+});

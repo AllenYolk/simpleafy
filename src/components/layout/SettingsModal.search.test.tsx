@@ -88,6 +88,17 @@ describe("Settings search", () => {
     await waitFor(() => expect(body.getByRole("button", { name: "Choose a TeX folder" })).toHaveFocus());
   });
 
+  it("reveals specific latexdiff controls even when Advanced is collapsed", async () => {
+    renderSettings();
+    await clickRow("equation markup", "Equation markup");
+    await waitFor(() => expect(screen.getByTestId("latexdiff-math-markup")).toHaveFocus());
+    await clickRow("exclude custom", "Exclude custom macros");
+    await waitFor(() => expect(screen.getByTestId("latexdiff-exclude-input")).toHaveFocus());
+    fireEvent.click(within(screen.getByTestId("settings-body")).getByRole("button", { name: "Advanced" }));
+    await clickRow("included files", "Expand included files");
+    await waitFor(() => expect(screen.getByTestId("latexdiff-flatten-switch")).toHaveFocus());
+  });
+
   it("puts the cursor in the search field when Settings opens", async () => {
     renderSettings();
     await waitFor(() => expect(searchField()).toHaveFocus());

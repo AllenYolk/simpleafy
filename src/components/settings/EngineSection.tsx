@@ -11,9 +11,8 @@ import {
   type LatexdiffMathMarkup,
 } from "@/store/settings";
 import { TexPackagesSection } from "./TexPackagesSection";
-import * as tauri from "@/lib/tauri";
+import { latexdiffProbe, setCustomTexFolder, setTexDistribution, texDistributions } from "@/lib/tauri";
 import type { LatexdiffProbeResult, TexDistribution } from "@/lib/tauri";
-const { setCustomTexFolder, setTexDistribution, texDistributions } = tauri;
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { notifyError } from "@/lib/toast";
@@ -127,7 +126,7 @@ export function EngineSection({
       {(page === "environment" || page === "packages") && (
         <TexEnvironment packages={page === "packages"} onPackages={() => navigate("packages")} searchTarget={searchTarget} />
       )}
-      {page === "latexdiff" && <LatexdiffSettings />}
+      {page === "latexdiff" && <LatexdiffSettings searchTarget={searchTarget} />}
       {page === "overview" && (
         <>
           <section className="space-y-3" data-settings-row="">
@@ -452,7 +451,7 @@ function TexEnvironment({
   );
 }
 
-function LatexdiffSettings() {
+function LatexdiffSettings({ searchTarget }: Readonly<{ searchTarget?: SettingsSearchRowHit | null }>) {
   const { t } = useTranslation(["common", "settings"]);
   const latexdiffMarkupStyle = useSettingsStore((s) => s.latexdiffMarkupStyle);
   const setLatexdiffMarkupStyle = useSettingsStore((s) => s.setLatexdiffMarkupStyle);
@@ -462,185 +461,191 @@ function LatexdiffSettings() {
   const setLatexdiffFlatten = useSettingsStore((s) => s.setLatexdiffFlatten);
   const latexdiffExcludeTextcmd = useSettingsStore((s) => s.latexdiffExcludeTextcmd);
   const setLatexdiffExcludeTextcmd = useSettingsStore((s) => s.setLatexdiffExcludeTextcmd);
-  const [ldProbe, setLdProbe] = useState<LatexdiffProbeResult | null>(null);
+  const [probe, setProbe] = useState<LatexdiffProbeResult | null | undefined>(undefined);
   useEffect(() => {
+    if (!isTauri()) {
+      setProbe(null);
+      return;
+    }
     let cancelled = false;
-    let probeFn: (() => Promise<LatexdiffProbeResult>) | undefined;
-    try {
-      probeFn = typeof tauri.latexdiffProbe === "function" ? tauri.latexdiffProbe : undefined;
-    } catch {
-      probeFn = undefined;
-    }
-    if (isTauri() && probeFn) {
-      void probeFn()
-        .then((res) => {
-          if (!cancelled) setLdProbe(res ?? null);
-        })
-        .catch(() => {
-          if (!cancelled) setLdProbe(null);
-        });
-    }
-    return () => {
-      cancelled = true;
-    };
+    void latexdiffProbe()
+      .then((result) => {
+        if (!cancelled) setProbe(result ?? null);
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setProbe(null);
+          notifyError("detect latexdiff", error);
+        }
+      });
+    return () => { cancelled = true; };
   }, []);
   const invalidExcludeToken = validateExcludeTextcmdInput(latexdiffExcludeTextcmd);
+  const [advanced, setAdvanced] = useState(false);
+  useLayoutEffect(() => {
+    if (invalidExcludeToken || searchTarget?.path[2] === "advanced") setAdvanced(true);
+  }, [invalidExcludeToken, searchTarget]);
+
+  const source = probe === undefined
+    ? t(($) => $.settings.engine.checking)
+    : !probe?.available
+      ? t(($) => $.settings.engine.latexdiff.sourceMissing)
+      : probe.source === "external"
+        ? t(($) => $.settings.engine.latexdiff.sourceExternal)
+        : t(($) => $.settings.engine.latexdiff.sourceBundled, { version: probe.version ?? "" }).trim();
 
   return (
-    <section className="space-y-3" data-settings-row="">
-      <div className="flex items-center gap-1.5">
-        <SectionHeading>
-          {t(($) => $.settings.engine.latexdiff.heading)}
-        </SectionHeading>
-        <Tooltip
-          wide
-          side="right"
-          label={t(($) => $.settings.engine.latexdiff.tooltip)}
-        >
-          <Info className="size-3.5 cursor-help text-muted-foreground/60 hover:text-muted-foreground" />
-        </Tooltip>
-      </div>
-
-      <div
-        data-testid="settings-latexdiff-section"
-        className="space-y-3 rounded-lg border p-3"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-foreground">
-            {t(($) => $.settings.engine.latexdiff.sourceLabel)}
-          </span>
+    <section className="min-w-0 space-y-4 [overflow-wrap:anywhere]" data-testid="settings-latexdiff-section" data-settings-row="">
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <SectionHeading>{t(($) => $.settings.engine.latexdiff.heading)}</SectionHeading>
           <Badge
             data-testid="latexdiff-probe-badge"
-            variant={
-              ldProbe?.available
-                ? "success"
-                : ldProbe === null
-                  ? "muted"
-                  : "warning"
-            }
-            size="sm"
+            variant={probe === undefined ? "secondary" : probe?.available ? "success" : "warning"}
+            className="max-w-full whitespace-normal leading-snug"
+            aria-live="polite"
           >
-            {!ldProbe
-              ? t(($) => $.settings.engine.latexdiff.sourceChecking)
-              : ldProbe.source === "external"
-                ? t(($) => $.settings.engine.latexdiff.sourceExternal)
-                : ldProbe.source === "bundled"
-                  ? t(($) => $.settings.engine.latexdiff.sourceBundled, {
-                      version: ldProbe.version ?? "1.4.0",
-                    })
-                  : t(($) => $.settings.engine.latexdiff.sourceMissing)}
+            {source}
           </Badge>
         </div>
-        {ldProbe?.latexdiffPath ? (
-          <p className="truncate font-mono text-[0.625rem] text-muted-foreground">
-            <SettingsPath path={ldProbe.latexdiffPath} />
-          </p>
-        ) : null}
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1 text-xs">
-            <span className="block font-medium text-foreground">
-              {t(($) => $.settings.engine.latexdiff.markupStyleLabel)}
-            </span>
-            <select
-              aria-label={t(($) => $.settings.engine.latexdiff.markupStyleLabel)}
-              data-testid="latexdiff-markup-style"
-              value={latexdiffMarkupStyle}
-              onChange={(e) =>
-                setLatexdiffMarkupStyle(e.target.value as LatexdiffMarkupStyle)
-              }
-              className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs text-foreground"
-            >
-              <option value="UNDERLINE">
-                {t(($) => $.settings.engine.latexdiff.markupUnderline)}
-              </option>
-              <option value="CHANGEBAR">
-                {t(($) => $.settings.engine.latexdiff.markupChangebar)}
-              </option>
-              <option value="CFONT">
-                {t(($) => $.settings.engine.latexdiff.markupCfont)}
-              </option>
-            </select>
-            <span className="block text-[0.6875rem] text-muted-foreground">
-              {t(($) => $.settings.engine.latexdiff.markupStyleHint)}
-            </span>
-          </label>
-
-          <label className="space-y-1 text-xs">
-            <span className="block font-medium text-foreground">
-              {t(($) => $.settings.engine.latexdiff.mathMarkupLabel)}
-            </span>
-            <select
-              aria-label={t(($) => $.settings.engine.latexdiff.mathMarkupLabel)}
-              data-testid="latexdiff-math-markup"
-              value={latexdiffMathMarkup}
-              onChange={(e) =>
-                setLatexdiffMathMarkup(e.target.value as LatexdiffMathMarkup)
-              }
-              className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs text-foreground"
-            >
-              <option value="coarse">
-                {t(($) => $.settings.engine.latexdiff.mathCoarse)}
-              </option>
-              <option value="off">
-                {t(($) => $.settings.engine.latexdiff.mathOff)}
-              </option>
-              <option value="whole">
-                {t(($) => $.settings.engine.latexdiff.mathWhole)}
-              </option>
-            </select>
-            <span className="block text-[0.6875rem] text-muted-foreground">
-              {t(($) => $.settings.engine.latexdiff.mathMarkupHint)}
-            </span>
-          </label>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 pt-1">
-          <div className="min-w-0">
-            <span className="block text-xs font-medium text-foreground">
-              {t(($) => $.settings.engine.latexdiff.flattenLabel)}
-            </span>
-            <span className="block text-[0.6875rem] text-muted-foreground">
-              {t(($) => $.settings.engine.latexdiff.flattenHint)}
-            </span>
-          </div>
-          <Switch
-            aria-label={t(($) => $.settings.engine.latexdiff.flattenLabel)}
-            data-testid="latexdiff-flatten-switch"
-            checked={latexdiffFlatten}
-            onCheckedChange={setLatexdiffFlatten}
-          />
-        </div>
-
-        <div className="block space-y-1 text-xs">
-          <label
-            htmlFor="latexdiff-exclude-input"
-            className="block font-medium text-foreground"
+        <p className="text-xs text-muted-foreground">{t(($) => $.settings.engine.latexdiff.description)}</p>
+        {probe !== undefined && !probe?.available && (
+          <p className="text-xs">{probe?.message || t(($) => $.settings.engine.latexdiff.installHint)}</p>
+        )}
+      </div>
+      <div className="grid gap-4 rounded-lg border bg-background p-3 @xl:grid-cols-2">
+        <label className="min-w-0 space-y-1.5 text-xs" data-settings-row="">
+          <span className="block font-medium text-foreground">
+            {t(($) => $.settings.engine.latexdiff.markup.label)}
+          </span>
+          <select
+            aria-label={t(($) => $.settings.engine.latexdiff.markup.label)}
+            data-testid="latexdiff-markup-style"
+            value={latexdiffMarkupStyle}
+            onChange={(e) =>
+              setLatexdiffMarkupStyle(e.target.value as LatexdiffMarkupStyle)
+            }
+            className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-xs text-foreground"
           >
-            {t(($) => $.settings.engine.latexdiff.excludeLabel)}
-          </label>
-          <Input
-            id="latexdiff-exclude-input"
-            data-testid="latexdiff-exclude-input"
-            aria-label={t(($) => $.settings.engine.latexdiff.excludeLabel)}
-            value={latexdiffExcludeTextcmd}
-            onChange={(e) => setLatexdiffExcludeTextcmd(e.target.value)}
-            placeholder={t(($) => $.settings.engine.latexdiff.excludePlaceholder)}
-            className="h-8 font-mono text-xs"
-          />
-          {invalidExcludeToken ? (
-            <span className="block text-[0.6875rem] text-destructive" role="alert">
-              {t(($) => $.settings.engine.latexdiff.excludeInvalid, {
-                token: invalidExcludeToken,
-              })}
-            </span>
-          ) : (
-            <span className="block text-[0.6875rem] text-muted-foreground">
-              {t(($) => $.settings.engine.latexdiff.excludeHint)}
-            </span>
+            <option value="UNDERLINE">
+              {t(($) => $.settings.engine.latexdiff.markup.underline)}
+            </option>
+            <option value="CHANGEBAR">
+              {t(($) => $.settings.engine.latexdiff.markup.changebar)}
+            </option>
+            <option value="CFONT">
+              {t(($) => $.settings.engine.latexdiff.markup.cfont)}
+            </option>
+          </select>
+          <span className="block text-[0.6875rem] text-muted-foreground">
+            {t(($) => $.settings.engine.latexdiff.markup.hint)}
+          </span>
+        </label>
+
+        <label className="min-w-0 space-y-1.5 text-xs" data-settings-row="">
+          <span className="block font-medium text-foreground">
+            {t(($) => $.settings.engine.latexdiff.math.label)}
+          </span>
+          <select
+            aria-label={t(($) => $.settings.engine.latexdiff.math.label)}
+            data-testid="latexdiff-math-markup"
+            value={latexdiffMathMarkup}
+            onChange={(e) =>
+              setLatexdiffMathMarkup(e.target.value as LatexdiffMathMarkup)
+            }
+            className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-xs text-foreground"
+          >
+            <option value="coarse">
+              {t(($) => $.settings.engine.latexdiff.math.coarse)}
+            </option>
+            <option value="off">
+              {t(($) => $.settings.engine.latexdiff.math.off)}
+            </option>
+            <option value="whole">
+              {t(($) => $.settings.engine.latexdiff.math.whole)}
+            </option>
+          </select>
+          <span className="block text-[0.6875rem] text-muted-foreground">
+            {t(($) => $.settings.engine.latexdiff.math.hint)}
+          </span>
+        </label>
+      </div>
+
+      <Button
+        type="button"
+        variant="ghost"
+        className="w-full justify-start px-1"
+        aria-expanded={advanced}
+        aria-controls="latexdiff-advanced"
+        disabled={!!invalidExcludeToken}
+        onClick={() => setAdvanced(!advanced)}
+        data-settings-row=""
+      >
+        {advanced ? <ChevronDown /> : <ChevronRight />}
+        {t(($) => $.settings.engine.latexdiff.advanced.heading)}
+      </Button>
+      {advanced && (
+        <div id="latexdiff-advanced" className="space-y-4 rounded-lg border bg-background p-3">
+          <div className="flex items-center justify-between gap-3" data-settings-row="">
+            <div className="min-w-0">
+              <span className="block text-xs font-medium text-foreground">
+                {t(($) => $.settings.engine.latexdiff.advanced.flatten.label)}
+              </span>
+              <span className="block text-[0.6875rem] text-muted-foreground">
+                {t(($) => $.settings.engine.latexdiff.advanced.flatten.hint)}
+              </span>
+            </div>
+            <Switch
+              aria-label={t(($) => $.settings.engine.latexdiff.advanced.flatten.label)}
+              data-testid="latexdiff-flatten-switch"
+              checked={latexdiffFlatten}
+              onCheckedChange={setLatexdiffFlatten}
+            />
+          </div>
+
+          <div className="space-y-1.5 text-xs" data-settings-row="">
+            <label
+              htmlFor="latexdiff-exclude-input"
+              className="block font-medium text-foreground"
+            >
+              {t(($) => $.settings.engine.latexdiff.advanced.exclude.label)}
+            </label>
+            <Input
+              id="latexdiff-exclude-input"
+              data-testid="latexdiff-exclude-input"
+              aria-label={t(($) => $.settings.engine.latexdiff.advanced.exclude.label)}
+              aria-invalid={!!invalidExcludeToken}
+              aria-describedby="latexdiff-exclude-hint"
+              value={latexdiffExcludeTextcmd}
+              onChange={(e) => setLatexdiffExcludeTextcmd(e.target.value)}
+              placeholder={t(($) => $.settings.engine.latexdiff.advanced.exclude.placeholder)}
+              className="h-8 font-mono text-xs"
+            />
+            {invalidExcludeToken ? (
+              <span id="latexdiff-exclude-hint" className="block text-xs text-destructive" role="alert">
+                {t(($) => $.settings.engine.latexdiff.advanced.exclude.invalid, {
+                  token: invalidExcludeToken,
+                })}
+              </span>
+            ) : (
+              <span id="latexdiff-exclude-hint" className="block text-xs text-muted-foreground">
+                {t(($) => $.settings.engine.latexdiff.advanced.exclude.hint)}
+              </span>
+            )}
+          </div>
+          {(probe?.latexdiffPath || probe?.perlPath) && (
+            <div data-settings-row="" className="space-y-1 border-t pt-3 text-xs">
+              <p className="font-medium">{t(($) => $.settings.engine.latexdiff.advanced.paths.label)}</p>
+              {probe.latexdiffPath && (
+                <p className="font-mono text-muted-foreground"><SettingsPath path={probe.latexdiffPath} /></p>
+              )}
+              {probe.perlPath && (
+                <p className="font-mono text-muted-foreground"><SettingsPath path={probe.perlPath} /></p>
+              )}
+            </div>
           )}
         </div>
-      </div>
+      )}
     </section>
   );
 }
