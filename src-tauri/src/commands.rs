@@ -237,7 +237,10 @@ pub(crate) fn reveal_canonical_path(canonical: &std::path::Path) -> Result<(), S
     Ok(())
 }
 
-async fn stop_running(cancel: &crate::state::CompileCancel, project_id: Option<&str>) -> bool {
+pub(crate) async fn stop_running(
+    cancel: &crate::state::CompileCancel,
+    project_id: Option<&str>,
+) -> bool {
     match cancel.request_for(project_id) {
         Some(pid) => {
             crate::proc::terminate_process_tree(pid).await;
@@ -760,7 +763,7 @@ pub async fn export_project_image(
     Ok(())
 }
 
-fn write_export_bytes(dest: &str, bytes: &[u8]) -> Result<(), String> {
+pub(crate) fn write_export_bytes(dest: &str, bytes: &[u8]) -> Result<(), String> {
     let transaction = crate::sandbox::AtomicFile::for_export(dest)?;
     std::fs::write(transaction.staging_path(), bytes)
         .map_err(|e| format!("failed to write staged artifact: {e}"))?;

@@ -75,6 +75,9 @@ import type {
   GitWorktreeOperationResult,
   GitDiffFile,
   GitFileChange,
+  LatexdiffGenerateRequest,
+  LatexdiffGenerateResult,
+  LatexdiffProbeResult,
   GitWorkspaceSnapshot,
   GitPullResult,
   GitPublishPreflight,
@@ -1627,6 +1630,27 @@ export const gitShow = (projectId: string, rev: string, path: string) =>
 
 export const gitDiffFiles = (projectId: string, leftRev: string, rightRev: string) =>
   invoke<GitDiffFile[]>("git_diff_files", { projectId, leftRev, rightRev });
+
+export const latexdiffProbe = () =>
+  invoke<LatexdiffProbeResult>("latexdiff_probe");
+
+export const latexdiffGenerate = (request: LatexdiffGenerateRequest) =>
+  invoke<LatexdiffGenerateResult>("latexdiff_generate", { request });
+
+export const latexdiffCancel = () =>
+  invoke<boolean>("latexdiff_cancel");
+
+export const latexdiffReadPdf = (runId: string) =>
+  invoke<ArrayBuffer>("latexdiff_read_pdf", { runId });
+
+export const latexdiffExportPdf = (runId: string, dest: string) =>
+  invoke<void>("latexdiff_export_pdf", { runId, dest });
+
+export const latexdiffExportTex = (runId: string, dest: string) =>
+  invoke<void>("latexdiff_export_tex", { runId, dest });
+
+export const latexdiffCleanup = (runId: string) =>
+  invoke<void>("latexdiff_cleanup", { runId });
 
 export const duplicateProject = (projectId: string, newName: string) =>
   invoke<string>("duplicate_project", { projectId, newName });

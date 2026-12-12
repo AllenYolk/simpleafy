@@ -14,6 +14,17 @@ pub struct AppState {
     pub table_import_allowlist: Mutex<VecDeque<PathBuf>>,
     pub compile_cancel: CompileCancel,
     pub figure_cancel: CompileCancel,
+    pub diff_pdf_lock: Mutex<()>,
+    pub diff_pdf_cancel: CompileCancel,
+    pub diff_pdf_runs: Mutex<HashMap<String, DiffPdfRun>>,
+}
+
+#[derive(Clone, Debug)]
+pub struct DiffPdfRun {
+    pub project_id: String,
+    pub run_dir: PathBuf,
+    pub diff_tex_path: Option<PathBuf>,
+    pub diff_pdf_path: Option<PathBuf>,
 }
 
 #[derive(Clone, Default)]
@@ -152,6 +163,9 @@ impl Default for AppState {
             table_import_allowlist: Mutex::new(VecDeque::new()),
             compile_cancel: CompileCancel::default(),
             figure_cancel: CompileCancel::default(),
+            diff_pdf_lock: Mutex::new(()),
+            diff_pdf_cancel: CompileCancel::default(),
+            diff_pdf_runs: Mutex::new(HashMap::new()),
         }
     }
 }

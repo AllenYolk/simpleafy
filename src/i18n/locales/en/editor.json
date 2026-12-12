@@ -520,7 +520,9 @@
     "revHead": "HEAD",
     "revEmpty": "Empty",
     "revBranchPrefix": "Branch:",
-    "revCheckpointPrefix": "Checkpoint"
+    "revCheckpointPrefix": "Checkpoint",
+    "generateDiffPdf": "Diff PDF",
+    "generateDiffPdfTooltip": "Generate Diff PDF for these revisions using latexdiff"
   },
   "hotkeys": {
     "title": "Keyboard Shortcuts",
@@ -708,7 +710,9 @@
       "compareWithCurrent": "Compare with current workspace",
       "compareWithCheckpoint": "Compare with another checkpoint",
       "deleteFor": "Delete {{version}}",
-      "current": "Current"
+      "current": "Current",
+      "diffPdf": "Diff PDF",
+      "diffPdfFor": "Generate Diff PDF for {{version}}"
     },
     "toast": {
       "copyIdFailed": "Couldn't copy that checkpoint id.",

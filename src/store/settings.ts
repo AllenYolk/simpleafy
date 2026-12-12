@@ -1116,6 +1116,14 @@ interface SettingsState {
   setAiCompletionModel: (providerId: string, modelId: string) => void;
   defaultLatexEngine: DefaultLatexEngine;
   setDefaultLatexEngine: (v: DefaultLatexEngine) => void;
+  latexdiffMarkupStyle: LatexdiffMarkupStyle;
+  setLatexdiffMarkupStyle: (v: LatexdiffMarkupStyle) => void;
+  latexdiffMathMarkup: LatexdiffMathMarkup;
+  setLatexdiffMathMarkup: (v: LatexdiffMathMarkup) => void;
+  latexdiffFlatten: boolean;
+  setLatexdiffFlatten: (v: boolean) => void;
+  latexdiffExcludeTextcmd: string;
+  setLatexdiffExcludeTextcmd: (v: string) => void;
   resetGeneralPreferences: () => void;
   resetAppearancePreferences: () => void;
   resetAiPreferences: () => void;
@@ -1125,6 +1133,29 @@ interface SettingsState {
 }
 
 export type DefaultLatexEngine = "tectonic" | "latexmk";
+export type LatexdiffMarkupStyle = "UNDERLINE" | "CHANGEBAR" | "CFONT";
+export type LatexdiffMathMarkup = "coarse" | "off" | "whole";
+
+const EXCLUDE_TEXTCMD_TOKEN = /^[A-Za-z@*]{1,64}$/;
+
+export function validateExcludeTextcmdInput(raw: string): string | null {
+  for (const part of raw.split(",")) {
+    const trimmed = part.trim().replace(/^\\+/, "");
+    if (!trimmed) continue;
+    if (!EXCLUDE_TEXTCMD_TOKEN.test(trimmed)) return trimmed;
+  }
+  return null;
+}
+
+function readLatexdiffMarkupStyle(raw: string): LatexdiffMarkupStyle {
+  if (raw === "CHANGEBAR" || raw === "CFONT") return raw;
+  return "UNDERLINE";
+}
+
+function readLatexdiffMathMarkup(raw: string): LatexdiffMathMarkup {
+  if (raw === "off" || raw === "whole") return raw;
+  return "coarse";
+}
 
 function readDefaultLatexEngine(raw: string): DefaultLatexEngine {
   return raw === "latexmk" ? "latexmk" : "tectonic";
@@ -1288,6 +1319,10 @@ const PREF_DEFAULTS = {
   aiCompletionProvider: "",
   aiCompletionModel: "",
   defaultLatexEngine: "tectonic" as DefaultLatexEngine,
+  latexdiffMarkupStyle: "UNDERLINE" as LatexdiffMarkupStyle,
+  latexdiffMathMarkup: "coarse" as LatexdiffMathMarkup,
+  latexdiffFlatten: true,
+  latexdiffExcludeTextcmd: "",
 } as const;
 
 type PrefKey = keyof typeof PREF_DEFAULTS;
@@ -1386,6 +1421,10 @@ export const SECTION_SETTINGS = {
   },
   engine: {
     defaultLatexEngine: "simpleafy.defaultLatexEngine",
+    latexdiffMarkupStyle: "simpleafy.latexdiff.markupStyle",
+    latexdiffMathMarkup: "simpleafy.latexdiff.mathMarkup",
+    latexdiffFlatten: "simpleafy.latexdiff.flatten",
+    latexdiffExcludeTextcmd: "simpleafy.latexdiff.excludeTextcmd",
   },
   snippets: {
     snippetsInList: "simpleafy.snippets.list",
@@ -2184,6 +2223,26 @@ const settingsState: StateCreator<SettingsState> = (set, get) => ({
   setDefaultLatexEngine: (v) => {
     saveLs("simpleafy.defaultLatexEngine", v);
     set({ defaultLatexEngine: v });
+  },
+  latexdiffMarkupStyle: readLatexdiffMarkupStyle(ls("simpleafy.latexdiff.markupStyle", "UNDERLINE")),
+  setLatexdiffMarkupStyle: (v) => {
+    saveLs("simpleafy.latexdiff.markupStyle", v);
+    set({ latexdiffMarkupStyle: v });
+  },
+  latexdiffMathMarkup: readLatexdiffMathMarkup(ls("simpleafy.latexdiff.mathMarkup", "coarse")),
+  setLatexdiffMathMarkup: (v) => {
+    saveLs("simpleafy.latexdiff.mathMarkup", v);
+    set({ latexdiffMathMarkup: v });
+  },
+  latexdiffFlatten: ls("simpleafy.latexdiff.flatten", "true") !== "false",
+  setLatexdiffFlatten: (v) => {
+    saveLs("simpleafy.latexdiff.flatten", String(v));
+    set({ latexdiffFlatten: v });
+  },
+  latexdiffExcludeTextcmd: ls("simpleafy.latexdiff.excludeTextcmd", ""),
+  setLatexdiffExcludeTextcmd: (v) => {
+    saveLs("simpleafy.latexdiff.excludeTextcmd", v);
+    set({ latexdiffExcludeTextcmd: v });
   },
   resetGeneralPreferences: () => {
     get().setUiLocalePreference(PREF_DEFAULTS.uiLocalePreference);

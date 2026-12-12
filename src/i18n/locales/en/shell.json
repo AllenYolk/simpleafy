@@ -1293,7 +1293,8 @@
     "workingChangeCount_one": "{{count}} working change",
     "workingChangeCount_other": "{{count}} working changes",
     "useCurrent": "Use current",
-    "useIncoming": "Use incoming"
+    "useIncoming": "Use incoming",
+    "commitDiffPdf": "Generate Diff PDF"
   },
   "splash": {
     "initializing": "Initializing Simpleafy",
