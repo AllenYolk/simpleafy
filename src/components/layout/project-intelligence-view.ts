@@ -12,6 +12,7 @@ import type {
 import { latexUnitScope } from "@/lib/project-intelligence/latex-units";
 import { projectDiagnosticText } from "@/lib/project-intelligence/reason";
 import { definitionFile } from "@/lib/project-intelligence/resolution";
+import { verificationLabel, type VerifiedEntry } from "@/lib/citation/verification";
 import { basename } from "@/lib/path-utils";
 import type {
   IntelligenceNodeKind,
@@ -424,6 +425,7 @@ function groupUsesByFile(
 
 export function buildCitationNodes(
   snapshot: ProjectIntelligenceSnapshot,
+  verified?: Record<string, Record<string, VerifiedEntry>>,
 ): readonly IntelligenceTreeNode[] {
   const citations = snapshot.uses.filter((use) => use.kind === "citation");
   const unresolved = citations.filter(
@@ -510,6 +512,7 @@ export function buildCitationNodes(
       children: entries.map((entry) => {
         const metadata = bibliographyMetadata(entry);
         const entryCitations = citationsByKey.get(entry.key) ?? [];
+        const result = verified?.[entry.file]?.[entry.key];
         const completeBadge = entry.complete
           ? metadata.badge
           : i18n.t(($) => $.workspace.intelligence.badges.incomplete);
@@ -526,8 +529,8 @@ export function buildCitationNodes(
             .filter(Boolean)
             .join(" "),
           provenance: `${basename(entry.file)}:${entry.range.startLine}:${entry.range.startColumn + 1}`,
-          badge: entry.duplicate ? `${entry.duplicateIndex + 1}/${entry.duplicateCount}` : completeBadge,
-          tone: entry.duplicate ? ("warning" as const) : completeTone,
+          badge: [entry.duplicate ? `${entry.duplicateIndex + 1}/${entry.duplicateCount}` : completeBadge, result && verificationLabel(result.tier)].filter(Boolean).join(" · "),
+          tone: entry.duplicate || (result && result.tier !== "consistent") ? ("warning" as const) : completeTone,
           searchText: `${entry.file} ${entry.type} ${entry.display}`,
           target: rangeTarget(entry.file, entry.keyRange),
           defaultExpanded: false,

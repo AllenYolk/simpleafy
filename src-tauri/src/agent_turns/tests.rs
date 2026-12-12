@@ -1446,6 +1446,30 @@ const PAPER_BEFORE: &str = "Intro text.\n\nThe value is $x=1$ here.\n\nEnd.\n";
 const PAPER_AFTER: &str = "Intro words.\n\nThe value is $x=2$ here.\n\nThe end.\n";
 
 #[tokio::test]
+async fn a_verified_entry_update_can_be_undone_as_a_review_unit() {
+    let project = Project::new("bib-field-update");
+    let before = "@article{old, title={The paper}, year={2023}}\n";
+    let after = before.replace("2023", "2024");
+    project.write("refs.bib", before);
+    let change = record_tool_edit(&project.id, "refs.bib", before, &after).unwrap();
+    project.write("refs.bib", &after);
+    let id = change.snapshot_id.unwrap();
+    let view = preview(&project.id, &id, 0).unwrap();
+    assert_eq!(view.units.len(), 1);
+    let result = apply_units_now(
+        &app(),
+        &project,
+        &id,
+        0,
+        &[&view.units[0].id],
+        Direction::Undo,
+    )
+    .await;
+    assert_eq!(result.done.len(), 1);
+    assert_eq!(project.read("refs.bib"), before);
+}
+
+#[tokio::test]
 async fn one_change_inside_a_file_is_undone_and_redone() {
     let project = Project::new("turns-units");
     project.write("main.tex", PAPER_BEFORE);

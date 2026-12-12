@@ -165,3 +165,84 @@ pub async fn set_citation_verification_online(
     .await
     .map_err(|e| e.to_string())?
 }
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EntryUpdate {
+    path: String,
+    key: String,
+    content_hash: String,
+    source: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReviewedEntryUpdate {
+    changes: TurnChanges,
+    project_state: crate::project::ProjectStateChanged,
+}
+
+#[tauri::command]
+pub async fn update_verified_entry(
+    app: tauri::AppHandle,
+    webview: tauri::Webview,
+    state: tauri::State<'_, crate::state::AppState>,
+    project_id: String,
+    update: EntryUpdate,
+    expected_generation: u64,
+) -> Result<ReviewedEntryUpdate, String> {
+    if !crate::project_windows::is_project_webview(&webview)
+        || !update.path.to_ascii_lowercase().ends_with(".bib")
+    {
+        return Err("Select a project bibliography entry.".into());
+    }
+    crate::project_windows::refuse_if_open_elsewhere(&webview, &project_id)?;
+    let project = project_id.clone();
+    let mutation = crate::project::mutate_project_worktree(
+        &state,
+        project_id.clone(),
+        Some(expected_generation),
+        move |_| {
+            let target = crate::project::resolve_in_project(&project, &update.path)?;
+            let bytes = crate::commands::read_regular_file_limited(
+                &target,
+                &update.path,
+                16 * 1024 * 1024,
+            )?;
+            let before = String::from_utf8(bytes).map_err(|e| e.to_string())?;
+            let after = simpleafy_cli::citation::batch::apply_verified_fields(
+                &before,
+                &update.key,
+                &update.content_hash,
+                &update.source,
+                &crate::paths::simpleafy_root()?,
+            )?;
+            if after == before {
+                return Err("The entry already matches the verified fields.".into());
+            }
+            let changes =
+                crate::agent_turns::record_tool_edit(&project, &update.path, &before, &after)?;
+            let changed = crate::project::write_project_bytes(
+                &project,
+                &target,
+                &update.path,
+                after.as_bytes(),
+            )?;
+            Ok((changes, changed))
+        },
+    )
+    .await?;
+    let project_state = crate::project::publish_project_state_changed(
+        &app,
+        &state,
+        &project_id,
+        mutation.project,
+        "update-verified-entry",
+        true,
+        Some(mutation.generation),
+    )?;
+    Ok(ReviewedEntryUpdate {
+        changes: mutation.value?,
+        project_state,
+    })
+}

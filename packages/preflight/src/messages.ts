@@ -1,6 +1,9 @@
 import type { MessageParams } from "@simpleafy/i18n-contract";
 
 export const PREFLIGHT_MESSAGE_KEYS = [
+  "verification.update",
+  "verification.title",
+  "verification.evidence",
   "checks.a11y.detail",
   "checks.a11y.info",
   "checks.a11y.label",

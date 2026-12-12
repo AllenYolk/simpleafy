@@ -1438,6 +1438,66 @@ fn preview_text(bytes: Option<Vec<u8>>) -> Result<Option<String>, ()> {
     }
 }
 
+pub(crate) fn record_tool_edit(
+    project: &str,
+    path: &str,
+    before: &str,
+    after: &str,
+) -> Result<TurnChanges, String> {
+    let limits = Limits::DEFAULT;
+    let now = now_ms();
+    let store = lock_store_for_turn(project, Instant::now() + limits.budget, true)
+        .map_err(|_| "Could not open the change review store.")?
+        .ok_or(STORE_BUSY)?;
+    let used = store.retain(
+        limits.keep_newest,
+        limits.keep_age.as_millis() as u64,
+        now,
+        &open_snapshot_ids(project),
+    );
+    let mut budget = Budget::known(used, limits.store_bytes);
+    let mut side = |text: &str| -> Result<Side, String> {
+        let bytes = text.as_bytes();
+        let sha = store::sha256_hex(bytes);
+        if bytes.len() as u64 > limits.max_file_bytes
+            || !store.put_blob(&sha, bytes, &mut budget)?
+        {
+            return Err("The change exceeds the review store limit.".into());
+        }
+        Ok(Side {
+            size: bytes.len() as u64,
+            mtime: None,
+            sha256: Some(sha),
+        })
+    };
+    let mut change = stored_change(
+        path,
+        TurnChangeKind::Modified,
+        Some(side(before)?),
+        Some(side(after)?),
+    );
+    if let Some((added, removed)) = lines::line_counts(before.as_bytes(), after.as_bytes()) {
+        change.added = Some(added);
+        change.removed = Some(removed);
+    }
+    let record = FinishRecord {
+        changes: vec![change],
+        shown: 1,
+        ..Default::default()
+    };
+    let id = store::new_snapshot_id(now);
+    let changes = payload(&id, &record);
+    store.save_snapshot(&Snapshot {
+        version: store::SNAPSHOT_VERSION,
+        id,
+        created_ms: now,
+        started_ns: now_ns(),
+        finish: Some(record),
+        ..Default::default()
+    })?;
+    Ok(changes)
+}
+
 /// Read bibliography changes from the complete snapshot, including files beyond the review card's display limit.
 pub(crate) fn bibliography_changes(
     project_id: &str,

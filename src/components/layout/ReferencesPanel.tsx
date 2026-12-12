@@ -330,9 +330,10 @@ export function ReferencesPanel() {
     (state) => state.intelligenceState.status === "running",
   );
   const notice = useAnalysisNotice();
+  const verified = useReferencesStore(s => s.verifiedProjectId === projectId ? s.verified : undefined);
   const citationNodes = useMemo(
-    () => (snapshot ? buildCitationNodes(snapshot) : []),
-    [snapshot],
+    () => (snapshot ? buildCitationNodes(snapshot, verified) : []),
+    [snapshot, verified],
   );
   const symbolNodes = useMemo(
     () => (snapshot ? buildSymbolNodes(snapshot) : []),

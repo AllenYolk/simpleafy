@@ -19,6 +19,10 @@ import {
 } from "lucide-react";
 import { askAiAboutFindings } from "@/features/ask-ai-preflight";
 import { fixWritingFindings } from "@/features/writing-actions";
+import { verificationFinding, updateVerifiedEntry } from "@/lib/citation/verification";
+import { useReferencesStore } from "@/store/references";
+import { TurnChangesCard } from "@/components/ai/turns/TurnChangesCard";
+import { notifyError } from "@/lib/toast";
 import { useScrollMemory } from "@/hooks/use-scroll-memory";
 import { usePreflightStore } from "@/store/preflight";
 import { useFilesStore } from "@/store/files";
@@ -95,6 +99,9 @@ export function PreflightPanel() {
 
   const mainDoc = useFilesStore((s) => s.mainDoc);
   const projectId = useFilesStore((s) => s.projectId);
+  const verified = useReferencesStore(s => s.verifiedProjectId === projectId ? s.verified : undefined);
+  const verificationRows = useMemo(() => Object.entries(verified ?? {}).flatMap(([path, entries]) =>
+    Object.values(entries).map(entry => ({ path, entry, finding: verificationFinding(path, entry) }))), [verified]);
   const checksRef = useRef<HTMLDivElement>(null);
   useScrollMemory({ scrollRef: checksRef, projectId, slot: "preflight" });
   const lastCompiledAt = useCompileStore((s) => s.lastCompiledAt);
@@ -319,10 +326,21 @@ export function PreflightPanel() {
                       {t(($) => $.preflight.panel.engineUnsupported, { engine: engineLabel })}
                     </p>
                   )}
+                  {on && c.id === "refs" && projectId && verificationRows.map(({ path, entry, finding }) => (
+                      <FindingRow key={JSON.stringify([path, entry.key])} finding={finding}>
+                        {entry.review && <TurnChangesCard projectId={projectId} changes={entry.review.changes} />}
+                        {entry.review?.hash !== entry.contentHash && entry.tier === "fieldMismatch" && (
+                          <button type="button" className={PREFLIGHT_RUN_CHIP_CLASS}
+                            onClick={() => void updateVerifiedEntry(projectId, path, entry).catch(error => notifyError("update verified bibliography entry", error))}>
+                            {t(($) => $.preflight.verification.update)}
+                          </button>
+                        )}
+                      </FindingRow>
+                    ))}
                   {showResults ? (
-                    <CheckResults id={c.id} report={report} />
+                    <CheckResults id={c.id} report={report} hasVerification={c.id === "refs" && verificationRows.length > 0} />
                   ) : (
-                    on && (
+                    on && (c.id !== "refs" || !verificationRows.length) && (
                       <p className="mt-2 text-[0.6875rem] italic text-muted-foreground">
                         {t(($) => $.preflight.panel.runToSeeResults)}
                       </p>
@@ -345,7 +363,7 @@ export function PreflightPanel() {
   );
 }
 
-const CheckResults = memo(function CheckResults({ id, report }: { id: CheckId; report: PreflightReport }) {
+const CheckResults = memo(function CheckResults({ id, report, hasVerification }: { id: CheckId; report: PreflightReport; hasVerification: boolean }) {
   const { t } = useTranslation(["common", "preflight"]);
   const tp = t as unknown as PreflightTranslate;
   const coverage = report.coverage[id];
@@ -420,7 +438,7 @@ const CheckResults = memo(function CheckResults({ id, report }: { id: CheckId; r
         </button>
       )}
 
-      {findings.length === 0 && coverage === "evaluated" && (
+      {findings.length === 0 && !hasVerification && coverage === "evaluated" && (
         <p className="mt-2 rounded-md border border-[var(--surface-card-border)] bg-[var(--nav-track)]/60 px-2.5 py-4 text-center text-xs text-muted-foreground">
           {t(($) => $.preflight.panel.noProblems)}
         </p>

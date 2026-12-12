@@ -1015,7 +1015,7 @@ fn metadata_is_reparse_point(_metadata: &std::fs::Metadata) -> bool {
     false
 }
 
-fn read_regular_file_limited(
+pub(crate) fn read_regular_file_limited(
     target: &std::path::Path,
     display_path: &str,
     max_bytes: u64,

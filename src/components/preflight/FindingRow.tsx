@@ -1,4 +1,4 @@
-import { memo, useState } from "react";
+import { memo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertCircle, AlertTriangle, ChevronRight, CornerDownLeft, EyeOff, Info, Sparkles, Wand2 } from "lucide-react";
 import { standardChips, type Finding, type Severity } from "@simpleafy/preflight";
@@ -16,7 +16,7 @@ const SEV: Record<Severity, { icon: typeof Info; color: string }> = {
   info: { icon: Info, color: "text-muted-foreground" },
 };
 
-export const FindingRow = memo(function FindingRow({ finding }: { finding: Finding }) {
+export const FindingRow = memo(function FindingRow({ finding, children }: { finding: Finding; children?: ReactNode }) {
   const { t } = useTranslation(["common", "preflight"]);
   const tp = t as unknown as PreflightTranslate;
   const [open, setOpen] = useState(false);
@@ -57,6 +57,7 @@ export const FindingRow = memo(function FindingRow({ finding }: { finding: Findi
       {open && (
         <div className="border-t border-sidebar-border px-2.5 py-2">
           <p className="text-xs leading-relaxed text-muted-foreground">{renderDetail(tp, finding)}</p>
+          {children}
           {citations.length > 0 && (
             <p className="mt-1.5 flex flex-wrap items-center gap-x-1 text-[0.625rem] text-muted-foreground">
               {citations.map((citation, index) => (
