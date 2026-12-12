@@ -295,19 +295,16 @@ describe("PreviewPane viewer states", () => {
     expect(screen.getByText(announcement)).toBeInTheDocument();
     expect(previewMenuItem(enPreview.actions.downloadStalePdf)).toBeInTheDocument();
 
-    fireEvent.mouseEnter(badge.parentElement as HTMLElement);
-    expect(
-      await screen.findByText((text) =>
-        text.includes("Showing project revision 2. The active project is revision 3."),
-      ),
-    ).toBeInTheDocument();
+    expect(badge.textContent).toBe("");
+    expect(badge).toHaveAccessibleName(enPreview.stale.badgeLabel);
+    fireEvent.mouseEnter(badge);
+    const tooltip = await screen.findByRole("tooltip");
+    expect(tooltip).toHaveTextContent(enPreview.stale.badgeLabel);
+    expect(tooltip.querySelector("kbd")).toBeInTheDocument();
+    expect(tooltip).not.toHaveTextContent(/revision|SyncTeX/i);
 
     act(() => useProjectAnalysisStore.getState().setProjectRevision(4));
-    expect(
-      await screen.findByText((text) =>
-        text.includes("Showing project revision 2. The active project is revision 4."),
-      ),
-    ).toBeInTheDocument();
+    expect(tooltip).not.toHaveTextContent(/revision/i);
     expect(screen.getByText(announcement)).toBeInTheDocument();
   });
 

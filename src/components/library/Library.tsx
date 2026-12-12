@@ -850,9 +850,9 @@ export function Library() {
       projectsLoaded ? (
       <div
         data-testid="library-welcome-card"
-        className={cn("mt-4 px-6 py-10 sm:px-10", HOME_CARD_SURFACE)}
+        className={cn("mx-auto w-full max-w-[40rem] p-6 sm:p-8", HOME_CARD_SURFACE)}
       >
-      <Empty className="min-h-[56vh] py-4">
+      <Empty>
         <EmptyHeader className="max-w-2xl">
           <EmptyMedia className="size-12 rounded-[10px] border-[0.5px] border-[var(--surface-card-border)] bg-[var(--workspace-shell)] text-foreground">
             <span
@@ -874,7 +874,7 @@ export function Library() {
       </Empty>
       </div>
       ) : (
-        <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="flex items-center justify-center">
           <output
             aria-live="polite"
             className="flex flex-col items-center gap-3"
@@ -1127,7 +1127,10 @@ export function Library() {
                 : "pl-[4.75rem] pr-4 pb-10 sm:pl-[5rem] sm:pr-6 lg:px-[5rem]",
           )}
         >
-          <div className="mx-auto w-full max-w-6xl">
+          <div className={cn(
+            "mx-auto w-full max-w-6xl",
+            projects.length === 0 && "flex min-h-full flex-col justify-center",
+          )}>
             {renderFirstRunWelcome()}
             {projects.length > 0 ? <OpenFolderNotice className="mb-3" /> : null}
             {renderNoMatchesEmpty()}

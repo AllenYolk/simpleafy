@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
 import type { CompileState } from "@/store/compile";
@@ -15,7 +14,6 @@ export function CompileLogControls({
   compileTimeMs,
   stale = false,
   hasDocument = false,
-  staleTooltip,
   onRecompile,
 }: Readonly<
   Pick<CompileState, "status" | "errors" | "compileTimeMs"> & {
@@ -23,7 +21,6 @@ export function CompileLogControls({
     onToggle: () => void;
     stale?: boolean;
     hasDocument?: boolean;
-    staleTooltip?: ReactNode;
     onRecompile?: () => void;
   }
 >) {
@@ -67,37 +64,27 @@ export function CompileLogControls({
         </span>
       );
       return (
-        <Tooltip label={stale && hasDocument && staleTooltip ? staleTooltip : errorTitle} side="bottom">
+        <Tooltip label={errorTitle} side="bottom">
           {pill}
         </Tooltip>
       );
     }
 
-    // 3. stale (outdated source with displayed PDF — clickable amber pill)
     if (stale && hasDocument) {
-      const staleBase = t(($) => $.preview.stale.badge);
-      const chipText = recompileKey
-        ? t(($) => $.preview.toolbar.staleWithShortcut, { label: staleBase, shortcut: recompileKey })
-        : staleBase;
-      const chip = (
-        <button
-          type="button"
-          onClick={() => onRecompile?.()}
-          data-testid="preview-stale-status"
-          data-severity="stale"
-          aria-label={t(($) => $.preview.stale.badgeLabel)}
-          className="inline-flex h-[23px] shrink-0 items-center gap-[5px] rounded-full bg-[rgba(245,158,11,0.11)] px-[8px] text-[0.6875rem] font-[550] whitespace-nowrap text-[#B45309] transition-colors hover:bg-[rgba(245,158,11,0.18)] focus-visible:bg-focus focus-visible:text-focus-foreground dark:bg-[rgba(245,158,11,0.14)] dark:text-[#FBBF24] dark:hover:bg-[rgba(245,158,11,0.22)]"
-        >
-          <span aria-hidden="true" className="size-[5.5px] shrink-0 rounded-full bg-[#F59E0B]" />
-          <span>{chipText}</span>
-        </button>
-      );
-      return staleTooltip ? (
-        <Tooltip label={staleTooltip} side="bottom">
-          {chip}
+      const label = t(($) => $.preview.stale.badgeLabel);
+      return (
+        <Tooltip label={label} keys={recompileKey} side="bottom">
+          <button
+            type="button"
+            onClick={onRecompile}
+            data-testid="preview-stale-status"
+            data-severity="stale"
+            aria-label={label}
+            className="inline-flex size-6 items-center justify-center rounded-full focus-visible:bg-focus"
+          >
+            <span aria-hidden className="size-2 rounded-full bg-amber-500 dark:bg-amber-400" />
+          </button>
         </Tooltip>
-      ) : (
-        chip
       );
     }
 
