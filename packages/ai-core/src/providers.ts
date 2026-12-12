@@ -95,6 +95,18 @@ export const PROVIDERS: AIProvider[] = [
     ],
   },
   {
+    id: "minimax-cn",
+    name: "MiniMax (China)",
+    blurb: "MiniMax models with a China region API key.",
+    signupUrl: "https://platform.minimax.cn/user-center/basic-information/interface-key",
+    baseURL: "https://api.minimax.cn/anthropic/v1",
+    models: [
+      { id: "MiniMax-M3", name: "MiniMax M3" },
+      { id: "MiniMax-M3.1-Flash", name: "MiniMax M3.1 Flash" },
+      { id: "MiniMax-M4", name: "MiniMax M4" },
+    ],
+  },
+  {
     id: "mistral",
     name: "Mistral",
     blurb: "Mistral & Codestral models.",

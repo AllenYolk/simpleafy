@@ -585,6 +585,9 @@ pub(crate) fn auth_headers(resolved: &Resolved) -> reqwest::header::HeaderMap {
         Wire::OpenAiResponses { .. } | Wire::OpenAiChat { .. } => {
             ("authorization", format!("Bearer {token}"))
         }
+        Wire::Anthropic { .. } if resolved.provider_id == "minimax-cn" => {
+            ("authorization", format!("Bearer {token}"))
+        }
         Wire::Anthropic { .. } => ("x-api-key", token.to_string()),
         Wire::Google { .. } => ("x-goog-api-key", token.to_string()),
     };

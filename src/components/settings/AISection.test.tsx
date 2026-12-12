@@ -984,6 +984,19 @@ describe("AISection custom provider editing", () => {
     expect(screen.getByText(providerUpdated("Local Lab"))).toBeInTheDocument();
   });
 
+  it("saves a MiniMax China key with the built-in writing models", async () => {
+    await readySection();
+    act(() => captured.providersTab?.setKeys((keys) => ({ ...keys, "minimax-cn": "cn-key" })));
+    await act(async () => {
+      await captured.providersTab?.validateAndSave("minimax-cn");
+    });
+    const written = lastConfigWrite();
+    expect(written.ai_keys["minimax-cn"]).toBe("cn-key");
+    expect(written.ai_provider_models["minimax-cn"].map((model) => model.id)).toEqual([
+      "MiniMax-M3", "MiniMax-M3.1-Flash", "MiniMax-M4",
+    ]);
+  });
+
   it("stamps the refresh time and keeps trust when a key is saved", async () => {
     listedModels = [
       { id: "gpt-4o-mini", name: "GPT-4o mini", trust: "verified" },

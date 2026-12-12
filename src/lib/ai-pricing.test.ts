@@ -66,6 +66,12 @@ describe("lookupPrice", () => {
 });
 
 describe("estimateUsd", () => {
+  it("uses MiniMax M3 long prompt rates only above 512K and keeps Flash independent", () => {
+    expect(estimateUsd("MiniMax-M3", 512_000, 0).usd).toBeCloseTo(0.512 * 0.3137);
+    expect(estimateUsd("MiniMax-M3", 600_000, 0).usd).toBeCloseTo(0.6 * 0.6275);
+    expect(estimateUsd("MiniMax-M3.1-Flash", 600_000, 0).usd).toBeCloseTo(0.6 * 0.1494);
+  });
+
   it("scales with tokens", () => {
     // 1M in + 1M out at gpt-4o-mini → 0.15 + 0.6
     const { usd } = estimateUsd("gpt-4o-mini", 1_000_000, 1_000_000);

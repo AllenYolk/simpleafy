@@ -54,6 +54,14 @@ const PRICES: Record<string, ModelPrice> = {
   "qwen/qwen3.8-27b": { inputPerMTok: 0.24, outputPerMTok: 2.2 },
   "google/gemini-2.5-flash": { inputPerMTok: 0.3, outputPerMTok: 2.5 },
   "meta-llama/llama-3.3-70b-instruct": { inputPerMTok: 0.1, outputPerMTok: 0.3 },
+  // USD per million tokens from Pi's minimax-cn catalog (1.10.0).
+  "MiniMax-M3": {
+    inputPerMTok: 0.3137,
+    outputPerMTok: 1.2549,
+    longPrompt: { aboveInputTokens: 512_000, inputPerMTok: 0.6275, outputPerMTok: 2.5098 },
+  },
+  "MiniMax-M3.1-Flash": { inputPerMTok: 0.1494, outputPerMTok: 0.5976 },
+  "MiniMax-M4": { inputPerMTok: 0.7491, outputPerMTok: 2.9963 },
   // DeepSeek (peak-hour cache-miss rates; off-peak is half)
   "deepseek-flash": { inputPerMTok: 0.3, outputPerMTok: 1.2 },
   "deepseek-v4-flash": { inputPerMTok: 0.3, outputPerMTok: 1.2 },

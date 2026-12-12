@@ -23,6 +23,7 @@ export const PROVIDER_IDS = {
   openrouter: "openrouter",
   groq: "groq",
   deepseek: "deepseek",
+  "minimax-cn": "minimax-cn",
   mistral: "mistral",
   xai: "xai",
   perplexity: "perplexity",

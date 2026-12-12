@@ -87,6 +87,12 @@ pub const CATALOG: &[CatalogEntry] = &[
         is_host: false,
     },
     CatalogEntry {
+        id: "minimax-cn",
+        base_url: Some("https://api.minimax.cn/anthropic/v1"),
+        default_model: "MiniMax-M3",
+        is_host: false,
+    },
+    CatalogEntry {
         id: "mistral",
         base_url: Some("https://api.mistral.ai/v1"),
         default_model: "mistral-large-latest",
@@ -295,6 +301,12 @@ pub fn wire_for(provider_id: &str, credential: &str, custom_base: Option<&str>) 
         },
         "anthropic" => Wire::Anthropic {
             base_url: ANTHROPIC_BASE.to_string(),
+        },
+        "minimax-cn" => Wire::Anthropic {
+            base_url: catalog_entry(provider_id)
+                .and_then(|entry| entry.base_url)
+                .expect("MiniMax China has a catalog endpoint")
+                .to_string(),
         },
         "google" => Wire::Google {
             base_url: GOOGLE_BASE.to_string(),
