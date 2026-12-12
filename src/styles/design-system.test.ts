@@ -32,7 +32,6 @@ const NATIVE_TITLE_BACKLOG: Record<string, number> = {
   "src/components/editor/EditorTabStrip.tsx": 1,
   "src/components/editor/FileTabStatus.tsx": 1,
   "src/components/editor/FontFamilyPicker.tsx": 1,
-  "src/components/editor/diff/DiffView.tsx": 2,
   "src/components/files/FileReferencesDialog.tsx": 1,
   "src/components/files/FileTree.tsx": 1,
   "src/components/files/gitStatus.tsx": 2,

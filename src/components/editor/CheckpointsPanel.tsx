@@ -18,6 +18,7 @@ import {
   Download,
   FileUp,
   FolderOpen,
+  GitCompare,
   Pencil,
   RotateCcw,
   Save,
@@ -28,6 +29,14 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/empty";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useCopyStatus } from "@/components/ui/use-copy-status";
@@ -61,6 +70,7 @@ import { pickOpenPath, pickSavePath } from "@/lib/native-file-dialog";
 import { notifyError, toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { showInFileManagerLabel } from "@/lib/file-manager-label";
+import { useDiffStore } from "@/store/diff";
 import { runWithEditorMutationLease, useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
 import { Spinner } from "@/components/ui/spinner";
@@ -431,9 +441,12 @@ interface TimelineEntryProps {
   savingLabel: boolean;
   preview?: ReactNode;
   restoreLabel?: string;
+  compareTargets: readonly { snapshotRoot: string; label: string }[];
   onToggleFiles: () => void;
   onConfirm: (confirmation: Confirmation) => void;
   onRestore: () => void;
+  onCompareCurrent: () => void;
+  onCompareWith: (otherSnapshotRoot: string, otherLabel: string) => void;
   onDelete: () => void;
   onCopyRoot: () => void;
   onRetryFiles: () => void;
@@ -459,9 +472,12 @@ function TimelineEntry({
   savingLabel,
   preview,
   restoreLabel,
+  compareTargets,
   onToggleFiles,
   onConfirm,
   onRestore,
+  onCompareCurrent,
+  onCompareWith,
   onDelete,
   onCopyRoot,
   onRetryFiles,
@@ -521,6 +537,52 @@ function TimelineEntry({
     }
     return (
       <>
+        {compareTargets.length > 1 ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={t(($) => $.editor.checkpoints.entry.compareFor, { version })}
+                disabled={busy}
+              >
+                <GitCompare className="size-3.5" />
+                {t(($) => $.editor.checkpoints.entry.compare)}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => onCompareCurrent()}>
+                {t(($) => $.editor.checkpoints.entry.compareWithCurrent)}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>
+                {t(($) => $.editor.checkpoints.entry.compareWithCheckpoint)}
+              </DropdownMenuLabel>
+              {compareTargets
+                .filter((target) => target.snapshotRoot !== root)
+                .slice(0, 15)
+                .map((target) => (
+                  <DropdownMenuItem
+                    key={target.snapshotRoot}
+                    onSelect={() => onCompareWith(target.snapshotRoot, target.label)}
+                  >
+                    {target.label}
+                  </DropdownMenuItem>
+                ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={t(($) => $.editor.checkpoints.entry.compareFor, { version })}
+            disabled={busy}
+            onClick={onCompareCurrent}
+          >
+            <GitCompare className="size-3.5" />
+            {t(($) => $.editor.checkpoints.entry.compare)}
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="sm"
@@ -769,6 +831,13 @@ interface TimelineActions {
   toggleFiles: (snapshotRoot: string) => void;
   confirm: (next: Confirmation) => void;
   restore: (checkpoint: CheckpointSummary) => void;
+  compareCurrent: (checkpoint: CheckpointSummary, version: string) => void;
+  compareWith: (
+    checkpoint: CheckpointSummary,
+    version: string,
+    otherSnapshotRoot: string,
+    otherLabel: string,
+  ) => void;
   remove: (checkpoint: CheckpointSummary) => void;
   copyRoot: (snapshotRoot: string) => void;
   retryFiles: (snapshotRoot: string) => void;
@@ -795,10 +864,11 @@ type TimelineRowProps = Pick<
   | "savingLabel"
   | "preview"
   | "restoreLabel"
+  | "compareTargets"
 > & { actions: TimelineActions };
 
 const TimelineRow = memo(function TimelineRow({ actions, ...entry }: Readonly<TimelineRowProps>) {
-  const { checkpoint } = entry;
+  const { checkpoint, version } = entry;
   const root = checkpoint.snapshot_root;
   return (
     <TimelineEntry
@@ -806,6 +876,10 @@ const TimelineRow = memo(function TimelineRow({ actions, ...entry }: Readonly<Ti
       onToggleFiles={() => actions.toggleFiles(root)}
       onConfirm={actions.confirm}
       onRestore={() => actions.restore(checkpoint)}
+      onCompareCurrent={() => actions.compareCurrent(checkpoint, version)}
+      onCompareWith={(otherRoot, otherLabel) =>
+        actions.compareWith(checkpoint, version, otherRoot, otherLabel)
+      }
       onDelete={() => actions.remove(checkpoint)}
       onCopyRoot={() => actions.copyRoot(root)}
       onRetryFiles={() => actions.retryFiles(root)}
@@ -908,6 +982,10 @@ export function CheckpointsPanel({
       toggleFiles: (snapshotRoot) => timelineActionsRef.current?.toggleFiles(snapshotRoot),
       confirm: (next) => timelineActionsRef.current?.confirm(next),
       restore: (checkpoint) => timelineActionsRef.current?.restore(checkpoint),
+      compareCurrent: (checkpoint, version) =>
+        timelineActionsRef.current?.compareCurrent(checkpoint, version),
+      compareWith: (checkpoint, version, otherSnapshotRoot, otherLabel) =>
+        timelineActionsRef.current?.compareWith(checkpoint, version, otherSnapshotRoot, otherLabel),
       remove: (checkpoint) => timelineActionsRef.current?.remove(checkpoint),
       copyRoot: (snapshotRoot) => timelineActionsRef.current?.copyRoot(snapshotRoot),
       retryFiles: (snapshotRoot) => timelineActionsRef.current?.retryFiles(snapshotRoot),
@@ -1110,6 +1188,13 @@ export function CheckpointsPanel({
     () => (timelineMore ? visibleCheckpoints.slice(0, timelineLimit) : visibleCheckpoints),
     [timelineLimit, timelineMore, visibleCheckpoints],
   );
+  const compareTargets = useMemo(() => {
+    const fallback = t(($) => $.editor.checkpoints.fallbackName);
+    return visibleCheckpoints.map((cp) => ({
+      snapshotRoot: cp.snapshot_root,
+      label: cp.label?.trim() || (cp.number ? `V${cp.number}` : fallback),
+    }));
+  }, [t, visibleCheckpoints]);
 
   const pagedTimelineLimit = timelineMore ? timelineLimit : null;
   useEffect(() => {
@@ -1434,6 +1519,28 @@ export function CheckpointsPanel({
     toggleFiles,
     confirm,
     restore: (checkpoint) => void restore(checkpoint),
+    compareCurrent: (checkpoint, version) => {
+      const label = checkpoint.label?.trim() || version;
+      useDiffStore.getState().openCompare({
+        left: { kind: "checkpoint", snapshotRoot: checkpoint.snapshot_root, label },
+        right: { kind: "worktree" },
+        showFileList: true,
+        title: label,
+      });
+      if (source) source.close();
+      else closeVersioning();
+    },
+    compareWith: (checkpoint, version, otherSnapshotRoot, otherLabel) => {
+      const label = checkpoint.label?.trim() || version;
+      useDiffStore.getState().openCompare({
+        left: { kind: "checkpoint", snapshotRoot: otherSnapshotRoot, label: otherLabel },
+        right: { kind: "checkpoint", snapshotRoot: checkpoint.snapshot_root, label },
+        showFileList: true,
+        title: `${otherLabel} ↔ ${label}`,
+      });
+      if (source) source.close();
+      else closeVersioning();
+    },
     remove: (checkpoint) => void deleteCheckpoint(checkpoint),
     copyRoot: (snapshotRoot) => void copyRoot(snapshotRoot),
     retryFiles: ensureFiles,
@@ -1539,6 +1646,7 @@ export function CheckpointsPanel({
               savingLabel={busyAction === `label:${root}`}
               preview={source && restoring ? source.preview(root) : undefined}
               restoreLabel={source?.restoreLabel}
+              compareTargets={compareTargets}
               actions={timelineActions}
             />
           );

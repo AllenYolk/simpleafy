@@ -926,6 +926,7 @@ pub fn run() {
             git::git_continue_merge,
             git::git_abort_merge,
             git::git_show,
+            git::git_diff_files,
             attachments::attachment_put,
             attachments::attachment_put_text,
             attachments::attachment_read,

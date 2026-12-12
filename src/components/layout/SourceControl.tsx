@@ -20,6 +20,7 @@ import {
   Files,
   GitBranch,
   GitCommitHorizontal,
+  GitCompare,
   GitMerge,
   GitPullRequest,
   MoreHorizontal,
@@ -127,6 +128,7 @@ export function SourceControl() {
   const pullFromGit = useFilesStore((s) => s.pullFromGit);
   const restoreFromGit = useFilesStore((s) => s.restoreFromGit);
   const openDiff = useDiffStore((s) => s.openDiff);
+  const openCompare = useDiffStore((s) => s.openCompare);
   const clearActiveDiff = useDiffStore((s) => s.clearActiveDiff);
   const [remembered] = useState(() => readSidebarView(projectId, "sourceControl"));
   const [snapshot, setSnapshot] = useState<GitWorkspaceSnapshot | null>(
@@ -1089,6 +1091,42 @@ export function SourceControl() {
                       {commit.author ?? commit.short}
                     </span>
                   </div>
+                  <Tooltip label={t(($) => $.shell.sourceControl.compareCommit)}>
+                    <button
+                      type="button"
+                      aria-label={t(($) => $.shell.sourceControl.compareCommit)}
+                      onClick={() =>
+                        openCompare?.({
+                          left: commit.parents[0]
+                            ? { kind: "git", rev: commit.parents[0], label: commit.parents[0].slice(0, 7) }
+                            : { kind: "git", rev: "EMPTY_TREE", label: "Empty" },
+                          right: { kind: "git", rev: commit.oid, label: commit.short },
+                          showFileList: true,
+                          title: commit.short,
+                        })
+                      }
+                      className="flex size-6 items-center justify-center rounded text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-accent"
+                    >
+                      <GitCompare className="size-3" />
+                    </button>
+                  </Tooltip>
+                  <Tooltip label={t(($) => $.shell.sourceControl.compareCommitWithWorking)}>
+                    <button
+                      type="button"
+                      aria-label={t(($) => $.shell.sourceControl.compareCommitWithWorking)}
+                      onClick={() =>
+                        openCompare?.({
+                          left: { kind: "git", rev: commit.oid, label: commit.short },
+                          right: { kind: "worktree" },
+                          showFileList: true,
+                          title: `${commit.short} ↔ Working`,
+                        })
+                      }
+                      className="flex size-6 items-center justify-center rounded text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-accent"
+                    >
+                      <Diff className="size-3" />
+                    </button>
+                  </Tooltip>
                   <button
                     type="button"
                     aria-label={t(($) => $.shell.sourceControl.copyCommitId)}

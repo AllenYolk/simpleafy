@@ -1205,6 +1205,8 @@
     "confirmDiscard": "Confirm discard",
     "continueMerge": "Complete merge",
     "copyCommitId": "Copy commit ID",
+    "compareCommit": "View commit changes",
+    "compareCommitWithWorking": "Compare with working tree",
     "create": "Create",
     "createBranch": "Create branch…",
     "credentialRemoved": "Removed the saved credential from this Git remote.",

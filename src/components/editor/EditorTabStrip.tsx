@@ -39,6 +39,7 @@ const DIFF_TAB_SIDE_LABEL = {
   working: "diffWorkingTree",
   staged: "diffIndex",
   disk: "diffOnDisk",
+  compare: "diffCompare",
 } as const satisfies Record<DiffSide, string>;
 
 const MIDDLE_BUTTON = 1;
@@ -259,7 +260,7 @@ const DiffTab = memo(function DiffTab({
       closeLabel={closeLabel}
       onActivate={() => useDiffStore.getState().setActiveDiff(id)}
     >
-      {basename(diff.path)}
+      {diff.path ? basename(diff.path) : null}
       <span className="text-muted-foreground">{sideLabel}</span>
     </EditorTabItem>
   );
@@ -308,9 +309,11 @@ export function EditorTabStrip({ diffFocused }: Readonly<{ diffFocused: boolean 
         key={`d:${tab.id}`}
         id={tab.id}
         diff={tab.d}
-        active={activeKey === tab.id && fileFocused}
-        closeLabel={t(($) => $.editor.shell.closeDiffTab, { name: basename(tab.d.path) })}
-        sideLabel={t(($) => $.editor.shell[DIFF_TAB_SIDE_LABEL[tab.d.side]])}
+        active={activeKey === tab.id && diffFocused}
+        closeLabel={t(($) => $.editor.shell.closeDiffTab, {
+          name: tab.d.path ? basename(tab.d.path) : (tab.d.title ?? t(($) => $.editor.shell.diffCompare)),
+        })}
+        sideLabel={tab.d.title ?? t(($) => $.editor.shell[DIFF_TAB_SIDE_LABEL[tab.d.side]])}
       />
     );
   };

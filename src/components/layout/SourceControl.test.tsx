@@ -34,6 +34,7 @@ const mocks = vi.hoisted(() => ({
   refreshGit: vi.fn(),
   applyGit: vi.fn(),
   openDiff: vi.fn(),
+  openCompare: vi.fn(),
   clearActiveDiff: vi.fn(),
   publishDialog: vi.fn(),
 }));
@@ -98,11 +99,13 @@ vi.mock("@/store/diff", () => ({
   useDiffStore: (
     selector: (state: {
       openDiff: typeof mocks.openDiff;
+      openCompare: typeof mocks.openCompare;
       clearActiveDiff: typeof mocks.clearActiveDiff;
     }) => unknown,
   ) =>
     selector({
       openDiff: mocks.openDiff,
+      openCompare: mocks.openCompare,
       clearActiveDiff: mocks.clearActiveDiff,
     }),
 }));
@@ -1715,5 +1718,28 @@ describe("SourceControl commit, sync and publish flows", () => {
     expect(changeName).toHaveClass("text-[0.78125rem]", "text-foreground");
     const commitTitle = screen.getByText("Add methods");
     expect(commitTitle).toHaveClass("text-[0.78125rem]", "text-foreground");
+  });
+
+  it("opens universal diff comparison from commit history entries (#237)", async () => {
+    const user = userEvent.setup();
+    render(<SourceControl />);
+
+    const viewChangesBtn = await screen.findByRole("button", { name: "View commit changes" });
+    await user.click(viewChangesBtn);
+    expect(mocks.openCompare).toHaveBeenCalledWith({
+      left: { kind: "git", rev: "EMPTY_TREE", label: "Empty" },
+      right: { kind: "git", rev: "abc123", label: "abc123" },
+      showFileList: true,
+      title: "abc123",
+    });
+
+    const compareWorkingBtn = screen.getByRole("button", { name: "Compare with working tree" });
+    await user.click(compareWorkingBtn);
+    expect(mocks.openCompare).toHaveBeenLastCalledWith({
+      left: { kind: "git", rev: "abc123", label: "abc123" },
+      right: { kind: "worktree" },
+      showFileList: true,
+      title: "abc123 ↔ Working",
+    });
   });
 });
