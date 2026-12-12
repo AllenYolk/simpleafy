@@ -1438,6 +1438,73 @@ fn preview_text(bytes: Option<Vec<u8>>) -> Result<Option<String>, ()> {
     }
 }
 
+pub(crate) fn append_tool_changes(
+    project: &str,
+    snapshot: &str,
+    edits: &[(String, String, String)],
+) -> Result<TurnChanges, String> {
+    let store = lock_store(project)?.ok_or(EXPIRED)?;
+    let mut saved = store.load_snapshot(snapshot).ok_or(EXPIRED)?;
+    let record = saved.finish.as_mut().ok_or(EXPIRED)?;
+    let mut budget = Budget::lazy(Limits::DEFAULT.store_bytes);
+    for (path, before, after) in edits {
+        if before.len() as u64 > Limits::DEFAULT.max_file_bytes
+            || after.len() as u64 > Limits::DEFAULT.max_file_bytes
+        {
+            return Err("Bibliography cleanup exceeds the review file limit.".into());
+        }
+        let mut side = |text: &str| -> Result<Side, String> {
+            let sha = store::sha256_hex(text.as_bytes());
+            if !store.put_blob(&sha, text.as_bytes(), &mut budget)? {
+                return Err("Review store is full.".into());
+            }
+            Ok(Side {
+                size: text.len() as u64,
+                mtime: None,
+                sha256: Some(sha),
+            })
+        };
+        if let Some(change) = record
+            .changes
+            .iter_mut()
+            .find(|change| change.path == *path)
+        {
+            change.after = Some(side(after)?);
+        } else {
+            let mut change = stored_change(
+                path,
+                TurnChangeKind::Modified,
+                Some(side(before)?),
+                Some(side(after)?),
+            );
+            change.index = record.changes.len() as u32;
+            record.changes.push(change);
+        }
+    }
+    for change in &mut record.changes {
+        if let (Some(before), Some(after)) = (&change.before, &change.after) {
+            let original = before
+                .sha256
+                .as_deref()
+                .and_then(|sha| store.read_blob(sha, before.size));
+            let updated = after
+                .sha256
+                .as_deref()
+                .and_then(|sha| store.read_blob(sha, after.size));
+            if let (Some(original), Some(updated)) = (original, updated) {
+                if let Some((added, removed)) = lines::line_counts(&original, &updated) {
+                    change.added = Some(added);
+                    change.removed = Some(removed);
+                }
+            }
+        }
+    }
+    record.shown = shown_count(&record.changes, &record.skipped, &Limits::DEFAULT);
+    let result = payload(snapshot, record);
+    store.save_snapshot(&saved)?;
+    Ok(result)
+}
+
 pub(crate) fn record_tool_edit(
     project: &str,
     path: &str,
@@ -2103,6 +2170,15 @@ pub async fn agent_turn_finish(
 ) -> Result<TurnChanges, String> {
     let project = project_id.clone();
     let changes = blocking(move || finish(&project, &snapshot_id, tool_paths.as_deref())).await?;
+    use tauri::Manager;
+    let changes = crate::bib_clean::clean_after_turn(
+        &app,
+        &app.state::<crate::state::AppState>(),
+        &project_id,
+        changes,
+        None,
+    )
+    .await?;
     crate::citation::verify_after_turn(&app, &project_id, &changes);
     Ok(changes)
 }

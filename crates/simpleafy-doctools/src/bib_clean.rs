@@ -1013,7 +1013,143 @@ fn rewrite_project_source(
     Ok(rewrite_citations(source, extension, renames))
 }
 
+fn clean_turn_source(
+    source: &str,
+    mut may_merge: impl FnMut(&str, &str) -> Result<bool, DocError>,
+) -> Result<CleanOutcome, DocError> {
+    let bibliography = crate::bib_parse::parse_library(source)?;
+    let raw = RawBibliography::parse(source).map_err(|e| e.to_string())?;
+    let links = crate::bib_parse::entry_links(source, &raw);
+    let commented: std::collections::HashSet<_> = raw
+        .entries
+        .iter()
+        .filter(|entry| source[entry.span.clone()].contains('%'))
+        .map(|entry| entry.v.key.v)
+        .collect();
+    let mut kept: Vec<Entry> = Vec::new();
+    let mut actions = Vec::new();
+    let title = |entry: &Entry| {
+        (
+            normalize_title(&field_string(entry, "title").unwrap_or_default()),
+            year_string(entry).parse::<i64>().unwrap_or(0),
+        )
+    };
+    for entry in bibliography.iter() {
+        let doi = field_string(entry, "doi").map(|doi| normalize_doi(&doi));
+        let duplicate = kept.iter().position(|other| {
+            if commented.contains(entry.key.as_str())
+                || commented.contains(other.key.as_str())
+                || linked(&links, &other.key, &entry.key)
+            {
+                return false;
+            }
+            let other_doi = field_string(other, "doi").map(|doi| normalize_doi(&doi));
+            let doi_matches = doi
+                .as_ref()
+                .is_some_and(|doi| !doi.is_empty() && Some(doi) == other_doi.as_ref());
+            let title_matches = titles_are_similar(&title(entry), &title(other));
+            doi_matches
+                || (title_matches && (doi.is_none() || other_doi.is_none() || doi == other_doi))
+        });
+        if let Some(index) = duplicate {
+            let keeper = &mut kept[index];
+            if may_merge(&entry.key, &keeper.key)? {
+                for (name, value) in &entry.fields {
+                    keeper
+                        .fields
+                        .entry(name.clone())
+                        .or_insert_with(|| value.clone());
+                }
+                actions.push(CleanAction::removed_duplicate(
+                    entry.key.clone(),
+                    keeper.key.clone(),
+                    "doi-or-title",
+                ));
+                continue;
+            }
+            actions.push(CleanAction::advisory(
+                entry.key.clone(),
+                format!(
+                    "Merge into {} would rewrite a protected citation. Both entries were kept.",
+                    keeper.key
+                ),
+            ));
+        }
+        kept.push(entry.clone());
+    }
+    let renames = citation_renames(&actions);
+    let mut edits = Vec::new();
+    for raw_entry in raw.entries {
+        let end = raw_entry.span.end
+            + source[raw_entry.span.end..]
+                .find('}')
+                .ok_or("Incomplete entry")?
+            + 1;
+        if commented.contains(raw_entry.v.key.v) {
+            edits.extend(relation_key_edits(source, raw_entry.v.fields, &renames));
+            continue;
+        }
+        let updated =
+            if let Some(entry) = kept.iter_mut().find(|entry| entry.key == raw_entry.v.key.v) {
+                for name in ["file", "owner", "timestamp"] {
+                    entry.fields.remove(name);
+                }
+                if let Some(pages) = field_string(entry, "pages") {
+                    let pages = pages.replace(['–', '—', '−'], "--");
+                    entry.fields.insert(
+                        "pages".into(),
+                        vec![Spanned::new(biblatex::Chunk::Normal(pages), 0..0)],
+                    );
+                }
+                // Preserve case-sensitive titles when BibTeX styles apply sentence casing.
+                if let Some(chunks) = entry.fields.get_mut("title") {
+                    for chunk in chunks {
+                        if let biblatex::Chunk::Normal(text) = &chunk.v {
+                            chunk.v = biblatex::Chunk::Verbatim(text.clone());
+                        }
+                    }
+                }
+                let formatted = entry.to_bibtex_string().map_err(|e| e.to_string())?;
+                rewrite_project_source(&formatted, "bib", &renames)?
+            } else {
+                String::new()
+            };
+        edits.push((raw_entry.span.start..end, updated));
+    }
+    let cleaned = edit_text(source, edits);
+    crate::bib_parse::parse_library(&cleaned)?;
+    Ok(CleanOutcome {
+        original: source.into(),
+        cleaned,
+        entries_before: bibliography.len(),
+        entries_after: kept.len(),
+        actions,
+        applied: false,
+        preview_token: String::new(),
+        changed_files: vec![],
+        backup_path: None,
+    })
+}
+
+pub fn plan_turn_cleanup(
+    root: &Path,
+    bib_path: &str,
+    permits: impl Fn(&str, &str, &str) -> bool,
+) -> Result<CleanPlan, DocError> {
+    plan_project_with(root, bib_path, Some(&permits))
+}
+
+type PermitsEdit<'a> = dyn Fn(&str, &str, &str) -> bool + 'a;
+
 pub fn plan_project(root: &Path, bib_path: &str) -> Result<CleanPlan, DocError> {
+    plan_project_with(root, bib_path, None)
+}
+
+fn plan_project_with(
+    root: &Path,
+    bib_path: &str,
+    permits: Option<&PermitsEdit<'_>>,
+) -> Result<CleanPlan, DocError> {
     let target = simpleafy_core::resolve_project_path(root, bib_path)
         .map_err(|error| DocError::other(error.to_string()))?;
     if target.extension().and_then(OsStr::to_str) != Some("bib") {
@@ -1024,11 +1160,28 @@ pub fn plan_project(root: &Path, bib_path: &str) -> Result<CleanPlan, DocError> 
         return Err("The bibliography is not a regular project file.".into());
     }
     let snapshots = read_project_sources(root, paths)?;
-    let mut outcome = clean_bibtex_source(
-        snapshots
-            .get(&target)
-            .ok_or("The bibliography is missing.")?,
-    )?;
+    let source = snapshots
+        .get(&target)
+        .ok_or("The bibliography is missing.")?;
+    let mut outcome = match permits {
+        Some(permits) => clean_turn_source(source, |from, to| {
+            let renames = HashMap::from([(from.to_owned(), to.to_owned())]);
+            for (path, source) in &snapshots {
+                if path == &target {
+                    continue;
+                }
+                let extension = path.extension().and_then(OsStr::to_str).unwrap_or("");
+                let updated = rewrite_project_source(source, extension, &renames)?;
+                let relative =
+                    simpleafy_core::slash_path(path.strip_prefix(root).map_err(|e| e.to_string())?);
+                if updated != *source && !permits(&relative, source, &updated) {
+                    return Ok(false);
+                }
+            }
+            Ok(true)
+        })?,
+        None => clean_bibtex_source(source)?,
+    };
     let renames = citation_renames(&outcome.actions);
     check_other_libraries(root, &target, &snapshots, &renames)?;
     let mut digest = Sha256::new();
@@ -1153,6 +1306,16 @@ pub fn apply_plan_to(
 }
 
 impl CleanPlan {
+    pub fn changes(&self) -> impl Iterator<Item = (&Path, &str, &str)> {
+        self.changes.iter().map(|change| {
+            (
+                change.path.as_path(),
+                change.original.as_str(),
+                change.updated.as_str(),
+            )
+        })
+    }
+
     pub fn outcome(&self) -> &CleanOutcome {
         &self.outcome
     }
@@ -1173,6 +1336,51 @@ impl CleanPlan {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn turn_cleanup_freezes_keys_merges_citations_and_is_idempotent() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let source="@article{first,title={Graph Models},author={Ada Smith},year={2024},pages={1–9},file={local.pdf}}\n@article{second,title={Graph Models},author={Ada Smith},year={2024},journal={Journal}}";
+        std::fs::write(root.join("refs.bib"), source).unwrap();
+        std::fs::write(root.join("main.tex"), r"\cite{second}").unwrap();
+        let plan = plan_turn_cleanup(root, "refs.bib", |_, _, _| true).unwrap();
+        assert!(plan
+            .outcome()
+            .actions
+            .iter()
+            .all(|action| action.kind != "renamed-key"));
+        assert_eq!(plan.outcome().entries_after, 1);
+        let token = plan.token().to_owned();
+        apply_plan(plan, &token).unwrap();
+        let final_bib = std::fs::read_to_string(root.join("refs.bib")).unwrap();
+        assert!(final_bib.contains("@article{first,"));
+        assert!(!final_bib.contains("local.pdf"));
+        assert!(final_bib.contains("1--9"));
+        assert_eq!(
+            std::fs::read_to_string(root.join("main.tex")).unwrap(),
+            r"\cite{first}"
+        );
+        let second = plan_turn_cleanup(root, "refs.bib", |_, _, _| true).unwrap();
+        assert!(!second.changes_files(), "{}", second.outcome().cleaned);
+    }
+
+    #[test]
+    fn protected_citations_keep_both_entries_and_report_the_blocked_merge() {
+        let temp = tempfile::tempdir().unwrap();
+        let source="@article{a,title={A study},doi={10.1/test}}\n@article{b,title={A study},doi={10.1/test}}";
+        std::fs::write(temp.path().join("refs.bib"), source).unwrap();
+        std::fs::write(temp.path().join("main.tex"), r"\cite{b}").unwrap();
+        let plan = plan_turn_cleanup(temp.path(), "refs.bib", |_, _, _| false).unwrap();
+        assert_eq!(plan.outcome().entries_after, 2);
+        assert!(plan.outcome().actions.iter().any(|action| action
+            .field
+            .as_ref()
+            .is_some_and(|field| field.contains("protected"))));
+        assert!(plan
+            .changes()
+            .all(|(path, _, _)| path.ends_with("refs.bib")));
+    }
 
     fn mapping(pairs: &[(&str, &str)]) -> HashMap<String, String> {
         pairs

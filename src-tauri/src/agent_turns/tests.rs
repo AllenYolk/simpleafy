@@ -31,6 +31,39 @@ fn turn_bibliographies_follow_the_snapshot_and_skip_unchanged_files() {
     assert_eq!(new.after, project.read("extra.bib"));
 }
 
+#[tokio::test]
+async fn automatic_cleanup_records_bib_and_tex_units_in_the_original_turn() {
+    let project = Project::new("auto-bib-clean");
+    let initial = "@article{first,title={A study},author={Ada},year={2024},doi={10.1/test}}";
+    project.write("refs.bib", initial);
+    project.write("main.tex", r"\cite{second}");
+    let snapshot = project.begin();
+    project.write("refs.bib",format!("{initial}\n@article{{second,title={{A study}},author={{Ada}},year={{2024}},doi={{10.1/test}}}}"));
+    let changes = project.finish(&snapshot);
+    let app = app();
+    let cleaned = crate::bib_clean::clean_after_turn(
+        app.handle(),
+        &app.state::<crate::state::AppState>(),
+        &project.id,
+        changes,
+        None,
+    )
+    .await
+    .unwrap();
+    assert_eq!(cleaned.files.len(), 2);
+    assert_eq!(project.read("main.tex"), r"\cite{first}");
+    for path in ["main.tex", "refs.bib"] {
+        let index = file(&cleaned, path).index;
+        let view = preview(&project.id, &snapshot, index).unwrap();
+        assert!(!view.units.is_empty());
+        let ids: Vec<_> = view.units.iter().map(|unit| unit.id.as_str()).collect();
+        let result = apply_units_now(&app, &project, &snapshot, index, &ids, Direction::Undo).await;
+        assert!(result.skipped.is_empty());
+    }
+    assert_eq!(project.read("refs.bib"), initial);
+    assert_eq!(project.read("main.tex"), r"\cite{second}");
+}
+
 fn scope_for(project: &Project, kind: &str, selected: &str) -> TurnScope {
     let text = project.read("main.tex");
     let from = text.find(selected).unwrap();

@@ -1,3 +1,4 @@
+import { toast } from "@/lib/toast";
 import { receiveVerification, type ProjectVerification } from "@/lib/citation/verification";
 import { startPreviewWorkspaceBridge } from "@/lib/preview-workspace";
 import { usePreviewDetachedStore } from "@/store/preview-detached";
@@ -635,6 +636,9 @@ function AppContent() {
     (payload) => void applyRemoteCompileSuccess(payload, getCurrentWindow().label),
     native,
   );
+  useWindowEvent<{projectId:string; notes:string[]}>("bibliography-cleanup-notice", report => {
+    if (useFilesStore.getState().projectId === report.projectId) toast.info(report.notes.join("\n"));
+  }, native);
   useWindowEvent<ProjectVerification>("bibliography-verified", receiveVerification, native);
   useTauriEvent<unknown>(CHECKPOINT_PUBLICATION_EVENT, applyCheckpointPublicationEvent, native);
   useTauriEvent<{ projectId?: string; path?: string }>(
