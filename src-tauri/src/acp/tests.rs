@@ -1,13 +1,16 @@
 use super::preferences::AgentRuntimeInfo;
 use super::{
-    catalog, protocol,
-    redact::Redactor,
+    catalog,
     runtime::{permission_paths_allowed, prompt_usage, AcpRuntime},
     store::Store,
     types::*,
 };
 use crate::test_wait::{self, CHILD_PATIENCE};
 use serde_json::{json, Value};
+use simpleafy_acp::{
+    error::reads_as_command_help, limits::MAX_FRAME, redact::Redactor, transport::read_frame,
+    RpcError,
+};
 use std::{path::Path, sync::Arc, time::Duration};
 
 pub(crate) fn fixture_temp() -> tempfile::TempDir {
@@ -127,22 +130,20 @@ fn distribution_registration_rejects_ranges_credentials_and_path_traversal() {
 async fn malformed_oversized_and_truncated_frames_fail() {
     use tokio::io::BufReader;
     let value = b"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}\n";
-    assert!(protocol::read_frame(&mut BufReader::new(&value[..]))
+    assert!(read_frame(&mut BufReader::new(&value[..]))
         .await
         .unwrap()
         .is_some());
+    assert!(read_frame(&mut BufReader::new(&b"not json\n"[..]))
+        .await
+        .is_err());
     assert!(
-        protocol::read_frame(&mut BufReader::new(&b"not json\n"[..]))
+        read_frame(&mut BufReader::new(&b"{\"jsonrpc\":\"2.0\"}"[..]))
             .await
             .is_err()
     );
-    assert!(
-        protocol::read_frame(&mut BufReader::new(&b"{\"jsonrpc\":\"2.0\"}"[..]))
-            .await
-            .is_err()
-    );
-    let oversized = vec![b'x'; protocol::MAX_FRAME + 1];
-    assert!(protocol::read_frame(&mut BufReader::new(&oversized[..]))
+    let oversized = vec![b'x'; MAX_FRAME + 1];
+    assert!(read_frame(&mut BufReader::new(&oversized[..]))
         .await
         .is_err());
 }
@@ -426,26 +427,26 @@ async fn a_failed_turn_keeps_the_agent_connected_and_reports_its_message() {
 
 #[test]
 fn a_cli_that_prints_its_usage_is_not_quoted_back_at_the_reader() {
-    assert!(protocol::reads_as_command_help(
+    assert!(reads_as_command_help(
         "-d, --debug Run in debug mode? [boolean] Options: --experimental-acp Starts the agent in ACP mode"
     ));
-    assert!(protocol::reads_as_command_help(
+    assert!(reads_as_command_help(
         "Usage: gemini [options] Run --help for the full list"
     ));
-    assert!(!protocol::reads_as_command_help(
+    assert!(!reads_as_command_help(
         "Traceback: the agent could not open paper.tex"
     ));
 }
 
 #[test]
 fn an_agents_wording_decides_whether_a_failure_needs_a_sign_in() {
-    assert!(protocol::RpcError::agent(-32000, "Authentication required".into()).auth_required());
-    assert!(protocol::RpcError::local(
+    assert!(RpcError::agent(-32000, "Authentication required".into()).auth_required());
+    assert!(RpcError::local(
         "Internal error: Failed to authenticate: OAuth session expired and could not be refreshed"
     )
     .auth_required());
-    assert!(!protocol::RpcError::local("Agent failure sk-fixture-credential").auth_required());
-    assert!(!protocol::RpcError::local("The agent could not read paper.tex").auth_required());
+    assert!(!RpcError::local("Agent failure sk-fixture-credential").auth_required());
+    assert!(!RpcError::local("The agent could not read paper.tex").auth_required());
 }
 
 #[tokio::test]
@@ -1544,24 +1545,15 @@ async fn a_folder_restricted_after_the_agent_started_gets_no_more_prompts() {
     assert!(refused.contains("\"code\":\"trust.agents\""), "{refused}");
 }
 
-#[tokio::test]
-async fn an_agent_bridge_is_never_started_for_a_restricted_folder() {
-    let _restricted = crate::trust::testing::restrict("acp-bridge-restricted-project");
-    let started = std::sync::atomic::AtomicBool::new(false);
-    let refused = super::admit_agent_bridge("acp-bridge-restricted-project", async {
-        started.store(true, std::sync::atomic::Ordering::SeqCst);
-        Ok(())
-    })
-    .await
-    .unwrap_err();
-    assert!(refused.contains("\"code\":\"trust.agents\""), "{refused}");
-    assert!(!started.load(std::sync::atomic::Ordering::SeqCst));
-    assert_eq!(
-        super::admit_agent_bridge("acp-bridge-trusted-project", async { Ok(7) })
-            .await
-            .unwrap(),
-        7
-    );
+#[test]
+fn project_tool_bridges_require_a_trusted_folder() {
+    let project = "acp-bridge-restricted-project";
+    let _restricted = crate::trust::testing::restrict(project);
+    for agent in ["codex", "antigravity"] {
+        let refused = super::commands::admit_agent_bridges(project, agent).unwrap_err();
+        assert!(refused.contains("\"code\":\"trust.agents\""), "{refused}");
+        super::commands::admit_agent_bridges("acp-bridge-trusted-project", agent).unwrap();
+    }
 }
 
 #[test]

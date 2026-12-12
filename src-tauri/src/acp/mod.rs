@@ -12,9 +12,7 @@ mod options;
 mod permission_view;
 mod pi_turn;
 pub(crate) mod preferences;
-mod protocol;
 mod providers;
-mod redact;
 mod review;
 mod runtime;
 mod sessions;
@@ -23,7 +21,6 @@ mod signin;
 mod skill_block;
 mod store;
 mod task_launch;
-mod transcript;
 pub mod types;
 mod updates;
 mod usage_probe;
@@ -35,14 +32,6 @@ pub use types::*;
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 use tauri::{Emitter, Manager};
-
-pub(crate) async fn admit_agent_bridge<T>(
-    project_id: &str,
-    bridge: impl std::future::Future<Output = Result<T, String>>,
-) -> Result<T, String> {
-    crate::trust::require_trusted(project_id, crate::trust::Capability::ExternalAgents)?;
-    bridge.await
-}
 
 static CLI_PROGRAM: OnceLock<PathBuf> = OnceLock::new();
 

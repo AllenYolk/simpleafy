@@ -1,5 +1,6 @@
-use super::{redact::Redactor, types::PermissionDiff};
+use super::types::PermissionDiff;
 use serde_json::{json, Value};
+use simpleafy_acp::redact::Redactor;
 use std::{
     collections::HashMap,
     path::{Component, Path, PathBuf},

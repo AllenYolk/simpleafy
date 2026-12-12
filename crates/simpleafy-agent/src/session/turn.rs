@@ -10,7 +10,9 @@ use crate::run::{
     RunConfig, RunOutcome, SteeredInput, TokenBudget, ToolOutput, ToolPipeline, ToolRunner,
 };
 use crate::session::compact;
-use crate::session::context_window::{completion_context_chars, is_history_limit, HistoryBudget};
+use crate::session::context_window::{
+    completion_context_chars, is_history_limit, validate_completion_request,
+};
 use crate::stream::{
     is_output_limit_stop, is_refusal_stop, stream_completion, AssistantBlock, StreamOutcome,
     ToolCall, MAX_TOOL_CALLS_PER_TURN,
@@ -214,30 +216,24 @@ async fn ensure_budget<F>(
 where
     F: FnMut(AgentEvent),
 {
-    match HistoryBudget::new(request) {
-        Ok(_) => Ok(()),
-        Err(error)
-            if config.auto_compact
-                && is_history_limit(&error)
-                && compact::compaction_would_shrink(&request.messages, &resolved.caps) =>
-        {
-            let summary =
-                compact_with_usage(client, resolved, request, &pipeline.token, ledger, on_event)
-                    .await;
-            match summary {
-                Ok(summary) => {
-                    let dropped = compact::apply_compaction(request, summary, &resolved.caps);
-                    on_event(AgentEvent::Compacted {
-                        dropped_messages: u32::try_from(dropped).unwrap_or(u32::MAX),
-                        reason: "context_limit".to_string(),
-                    });
-                    HistoryBudget::new(request).map(|_| ())
-                }
-                Err(failure) => Err(compaction_failure(error, failure)),
-            }
-        }
-        Err(error) => Err(error),
+    let Err(limit) = validate_completion_request(request) else {
+        return Ok(());
+    };
+    if !config.auto_compact
+        || !is_history_limit(&limit)
+        || !compact::compaction_would_shrink(&request.messages, &resolved.caps)
+    {
+        return Err(limit);
     }
+    let summary = compact_with_usage(client, resolved, request, &pipeline.token, ledger, on_event)
+        .await
+        .map_err(|failure| compaction_failure(limit, failure))?;
+    let dropped = compact::apply_compaction(request, summary, &resolved.caps);
+    on_event(AgentEvent::Compacted {
+        dropped_messages: u32::try_from(dropped).unwrap_or(u32::MAX),
+        reason: "context_limit".to_string(),
+    });
+    validate_completion_request(request)
 }
 
 fn compaction_failure(limit: AgentError, failure: AgentError) -> AgentError {

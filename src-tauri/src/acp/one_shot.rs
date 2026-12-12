@@ -450,7 +450,7 @@ async fn run_turn(
     let reply = host.take();
     if let Some(held) = &reply.system_error {
         let message = super::codex::system_error_message(held);
-        let kind = if super::protocol::reads_as_auth_failure(&message) {
+        let kind = if simpleafy_acp::error::reads_as_auth_failure(&message) {
             "auth"
         } else {
             "agent"

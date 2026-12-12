@@ -89,9 +89,8 @@ pub async fn acp_start(
     let generation = runtime.owner_generation(owner.as_str());
     let project_path = crate::paths::project_dir(&project_id)?;
     super::runtime::note_launch_root(&project_path);
-    admit_agent_bridges(&project_id, &agent_id).await?;
-    let servers: Vec<serde_json::Value> = Vec::new();
-    let result = runtime
+    admit_agent_bridges(&project_id, &agent_id)?;
+    runtime
         .start_with_mcp_at_generation(
             StartSession {
                 project_id,
@@ -100,11 +99,10 @@ pub async fn acp_start(
                 owner: Some(owner.as_str().into()),
                 ..StartSession::default()
             },
-            servers,
+            Vec::new(),
             Some(generation),
         )
-        .await?;
-    Ok(result)
+        .await
 }
 
 #[tauri::command]
@@ -117,15 +115,11 @@ pub async fn acp_cancel_start(
     Ok(runtime.cancel_start(owner.as_str(), &project_id).await)
 }
 
-pub(super) fn takes_project_tools(agent_id: &str) -> bool {
-    agent_id != "pi"
-}
-
-async fn admit_agent_bridges(project_id: &str, agent_id: &str) -> Result<(), String> {
-    if !takes_project_tools(agent_id) {
-        return Ok(());
+pub(super) fn admit_agent_bridges(project_id: &str, agent_id: &str) -> Result<(), String> {
+    if agent_id != "pi" {
+        crate::trust::require_trusted(project_id, crate::trust::Capability::ExternalAgents)?;
     }
-    super::admit_agent_bridge(project_id, async { Ok(()) }).await
+    Ok(())
 }
 
 #[tauri::command]
@@ -150,16 +144,15 @@ pub async fn acp_reconnect(
     if root != std::path::Path::new(&record.project_path) {
         return Err("The saved session uses a different project directory.".into());
     }
-    admit_agent_bridges(&project_id, &record.agent_id).await?;
-    let result = runtime
+    admit_agent_bridges(&project_id, &record.agent_id)?;
+    runtime
         .reconnect_with_mcp_at_generation(
             &session_id,
             Some(owner.as_str().into()),
             Vec::new(),
             Some(generation),
         )
-        .await?;
-    Ok(result)
+        .await
 }
 
 #[tauri::command]
@@ -170,19 +163,13 @@ pub async fn acp_prompt(
     session_id: String,
     input: PromptInput,
 ) -> Result<SessionSnapshot, super::PromptFailure> {
-    let owner = caller_label(&webview)?;
-    check_project(&runtime, &session_id, &project_id)?;
-    runtime.assert_owner(&session_id, owner.as_str()).await?;
+    owned(&webview, &runtime, &project_id, &session_id).await?;
     let skill = match input.skill_id.clone().filter(|id| !id.trim().is_empty()) {
         Some(skill_id) => {
             let app = webview.app_handle().clone();
-            let project = project_id.clone();
             Some(
-                tauri::async_runtime::spawn_blocking(move || {
-                    super::skill_block::prompt_skill(&app, &project, &skill_id)
-                })
-                .await
-                .map_err(|e| e.to_string())??,
+                off_thread(move || super::skill_block::prompt_skill(&app, &project_id, &skill_id))
+                    .await?,
             )
         }
         None => None,
@@ -198,9 +185,7 @@ pub async fn acp_cancel(
     project_id: String,
     session_id: String,
 ) -> Result<(), String> {
-    let owner = caller_label(&webview)?;
-    check_project(&runtime, &session_id, &project_id)?;
-    runtime.assert_owner(&session_id, owner.as_str()).await?;
+    owned(&webview, &runtime, &project_id, &session_id).await?;
     let cancelled = runtime.cancel(&session_id).await;
     crate::commands::stop_figure_compile(app_state.inner()).await;
     cancelled
@@ -213,9 +198,7 @@ pub async fn acp_disconnect(
     project_id: String,
     session_id: String,
 ) -> Result<(), String> {
-    let owner = caller_label(&webview)?;
-    check_project(&runtime, &session_id, &project_id)?;
-    runtime.assert_owner(&session_id, owner.as_str()).await?;
+    owned(&webview, &runtime, &project_id, &session_id).await?;
     runtime.close(&session_id).await
 }
 
@@ -229,9 +212,7 @@ pub async fn acp_authenticate(
     api_key: Option<String>,
 ) -> Result<SessionSnapshot, String> {
     let api_key = api_key.map(Zeroizing::new);
-    let owner = caller_label(&webview)?;
-    check_project(&runtime, &session_id, &project_id)?;
-    runtime.assert_owner(&session_id, owner.as_str()).await?;
+    owned(&webview, &runtime, &project_id, &session_id).await?;
     runtime.authenticate(&session_id, &method_id, api_key).await
 }
 
@@ -243,9 +224,7 @@ pub async fn acp_set_model(
     session_id: String,
     model_id: String,
 ) -> Result<SessionSnapshot, String> {
-    let owner = caller_label(&webview)?;
-    check_project(&runtime, &session_id, &project_id)?;
-    runtime.assert_owner(&session_id, owner.as_str()).await?;
+    owned(&webview, &runtime, &project_id, &session_id).await?;
     runtime.set_model(&session_id, &model_id).await
 }
 
@@ -258,9 +237,7 @@ pub async fn acp_permission(
     permission_id: String,
     option_id: Option<String>,
 ) -> Result<(), String> {
-    let owner = caller_label(&webview)?;
-    check_project(&runtime, &session_id, &project_id)?;
-    runtime.assert_owner(&session_id, owner.as_str()).await?;
+    owned(&webview, &runtime, &project_id, &session_id).await?;
     runtime
         .resolve_permission(&session_id, &permission_id, option_id)
         .await
@@ -458,7 +435,7 @@ pub async fn acp_set_preferences(
     prefs: AcpPreferences,
 ) -> Result<AcpPreferences, String> {
     super::setup::require_project_window(caller_label(&webview)?.as_str())?;
-    runtime.inner().clone().set_preferences(prefs).await
+    runtime.set_preferences(prefs).await
 }
 
 #[tauri::command]
@@ -483,11 +460,7 @@ pub async fn acp_set_agent_preferences(
     prefs: AgentPreferences,
 ) -> Result<AgentPreferences, String> {
     super::setup::require_project_window(caller_label(&webview)?.as_str())?;
-    runtime
-        .inner()
-        .clone()
-        .set_agent_preferences(&agent_id, prefs)
-        .await
+    runtime.set_agent_preferences(&agent_id, prefs).await
 }
 
 #[tauri::command]
@@ -499,11 +472,7 @@ pub async fn acp_set_agent_preference(
     value: serde_json::Value,
 ) -> Result<AgentPreferences, String> {
     super::setup::require_project_window(caller_label(&webview)?.as_str())?;
-    runtime
-        .inner()
-        .clone()
-        .set_agent_preference(&agent_id, &slot, value)
-        .await
+    runtime.set_agent_preference(&agent_id, &slot, value).await
 }
 
 #[tauri::command]
@@ -545,8 +514,6 @@ pub async fn acp_set_config_option(
 ) -> Result<SessionSnapshot, String> {
     owned(&webview, &runtime, &project_id, &session_id).await?;
     runtime
-        .inner()
-        .clone()
         .set_config_option(&session_id, &config_id, value)
         .await
 }
@@ -602,11 +569,7 @@ pub async fn acp_set_mode(
             .enable_full_access(&session_id, &mode_id, remember)
             .await;
     }
-    runtime
-        .inner()
-        .clone()
-        .set_mode(&session_id, &mode_id)
-        .await
+    runtime.set_mode(&session_id, &mode_id).await
 }
 
 #[tauri::command]
@@ -617,11 +580,7 @@ pub async fn acp_refresh_plan_usage(
     session_id: String,
 ) -> Result<SessionSnapshot, String> {
     owned(&webview, &runtime, &project_id, &session_id).await?;
-    runtime
-        .inner()
-        .clone()
-        .refresh_plan_usage(&session_id)
-        .await
+    runtime.refresh_plan_usage(&session_id).await
 }
 
 #[tauri::command]
@@ -655,7 +614,7 @@ pub async fn acp_logout(
     session_id: String,
 ) -> Result<SessionSnapshot, String> {
     owned(&webview, &runtime, &project_id, &session_id).await?;
-    runtime.inner().clone().logout(&session_id).await
+    runtime.logout(&session_id).await
 }
 
 #[tauri::command]
@@ -683,7 +642,7 @@ pub async fn acp_steer(
     text: String,
 ) -> Result<SteerOutcome, String> {
     owned(&webview, &runtime, &project_id, &session_id).await?;
-    runtime.inner().clone().steer(&session_id, text).await
+    runtime.steer(&session_id, text).await
 }
 
 #[tauri::command]
@@ -717,11 +676,7 @@ pub async fn acp_session_delete(
             return Err(error);
         }
     }
-    runtime
-        .inner()
-        .clone()
-        .delete_session(&session_id, from_agent)
-        .await
+    runtime.delete_session(&session_id, from_agent).await
 }
 
 #[tauri::command]
@@ -734,11 +689,7 @@ pub async fn acp_agent_sessions(
 ) -> Result<AgentSessionPage, String> {
     caller_label(&webview)?;
     crate::paths::project_dir(&project_id)?;
-    runtime
-        .inner()
-        .clone()
-        .agent_sessions(&project_id, &agent_id, cursor)
-        .await
+    runtime.agent_sessions(&project_id, &agent_id, cursor).await
 }
 
 #[tauri::command]
@@ -752,8 +703,6 @@ pub async fn acp_session_import(
     caller_label(&webview)?;
     crate::paths::project_dir(&project_id)?;
     runtime
-        .inner()
-        .clone()
         .import_sessions(&project_id, &agent_id, native_session_ids)
         .await
 }
@@ -769,13 +718,10 @@ pub async fn acp_fork(
     let record = check_project(&runtime, &session_id, &project_id)?;
     runtime.assert_owner(&session_id, owner.as_str()).await?;
     let _startup = runtime.begin_startup()?;
-    admit_agent_bridges(&project_id, &record.agent_id).await?;
-    let result = runtime
-        .inner()
-        .clone()
+    admit_agent_bridges(&project_id, &record.agent_id)?;
+    runtime
         .fork(&session_id, Some(owner.as_str().into()), Vec::new())
-        .await?;
-    Ok(result)
+        .await
 }
 
 #[tauri::command]

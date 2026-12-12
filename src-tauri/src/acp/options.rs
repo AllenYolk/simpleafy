@@ -25,14 +25,6 @@ impl LiveState {
     }
 }
 
-#[cfg(test)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ModelChoice {
-    Kept,
-    Selected,
-    NotOffered,
-}
-
 impl AcpRuntime {
     async fn send_config_option(
         &self,
@@ -329,7 +321,8 @@ impl AcpRuntime {
             .try_lock()
             .map_err(|_| "Wait for this turn to finish before changing the model.")?;
         let record = self.copy_record(&session)?;
-        self.change_model(&session, model_id).await?;
+        self.switch_model(&session, model_id).await?;
+        self.reapply_effort(&session).await;
         let name = record
             .controls
             .models
@@ -354,12 +347,6 @@ impl AcpRuntime {
                     .into(),
             )
         }
-    }
-
-    async fn change_model(&self, session: &Arc<LiveSession>, model_id: &str) -> Result<(), String> {
-        self.switch_model(session, model_id).await?;
-        self.reapply_effort(session).await;
-        Ok(())
     }
 
     async fn switch_model(&self, session: &Arc<LiveSession>, model_id: &str) -> Result<(), String> {
@@ -436,34 +423,6 @@ impl AcpRuntime {
         Ok(())
     }
 
-    #[cfg(test)]
-    pub async fn select_model_if_offered(
-        self: &Arc<Self>,
-        id: &str,
-        model_id: &str,
-    ) -> Result<ModelChoice, String> {
-        let model_id = model_id.trim();
-        let session = self.get_live(id).await?;
-        let record = self.copy_record(&session)?;
-        if model_id.is_empty() || record.controls.model_id.as_deref() == Some(model_id) {
-            return Ok(ModelChoice::Kept);
-        }
-        if !record
-            .controls
-            .models
-            .iter()
-            .any(|model| model.model_id == model_id)
-        {
-            return Ok(ModelChoice::NotOffered);
-        }
-        let _operation = session
-            .operation
-            .try_lock()
-            .map_err(|_| "Wait for this turn to finish before changing the model.")?;
-        self.change_model(&session, model_id).await?;
-        Ok(ModelChoice::Selected)
-    }
-
     pub(super) async fn leave_blocked_mode(self: &Arc<Self>, session: &Arc<LiveSession>) {
         let Ok(record) = self.copy_record(session) else {
             return;
@@ -532,40 +491,39 @@ impl AcpRuntime {
         }
     }
 
-    async fn select_choice(
+    async fn select_option(
         &self,
         session: &Arc<LiveSession>,
-        category: &str,
+        option: &ConfigOptionView,
         value: &str,
-    ) -> Option<Result<(), String>> {
-        let controls = self.copy_record(session).ok()?.controls;
-        if let Some(option) = controls.by_category(category) {
-            let ConfigKind::Select {
-                current_value,
-                options,
-            } = &option.kind
-            else {
-                return None;
-            };
-            let offered = options
+    ) -> Result<(), String> {
+        let ConfigKind::Select {
+            current_value,
+            options,
+        } = &option.kind
+        else {
+            return Ok(());
+        };
+        if current_value.as_deref() == Some(value)
+            || !options
                 .iter()
-                .any(|choice| choice.value == value && !choice.blocked);
-            if !offered || current_value.as_deref() == Some(value) {
-                return None;
-            }
-            let config_id = option.id.clone();
-            return Some(
-                self.send_config_option(session, &config_id, &ConfigValue::Id(value.to_owned()))
-                    .await,
-            );
-        }
-        if category != "mode"
-            || controls.mode_id.as_deref() == Some(value)
-            || controls.allows_mode(value).is_err()
+                .any(|choice| choice.value == value && !choice.blocked)
         {
-            return None;
+            return Ok(());
         }
-        Some(self.send_legacy_mode(session, value).await)
+        self.send_config_option(session, &option.id, &ConfigValue::Id(value.into()))
+            .await
+    }
+
+    async fn select_effort(&self, session: &Arc<LiveSession>, value: &str) {
+        let Ok(record) = self.copy_record(session) else {
+            return;
+        };
+        if let Some(option) = record.controls.by_category("thought_level") {
+            if let Err(error) = self.select_option(session, option, value).await {
+                self.note_preference(session, "effort", &error);
+            }
+        }
     }
 
     async fn select_model(&self, session: &Arc<LiveSession>, model_id: &str) {
@@ -597,45 +555,38 @@ impl AcpRuntime {
         else {
             return;
         };
-        if let Some(Err(error)) = self
-            .select_choice(session, "thought_level", &effort.value)
-            .await
-        {
-            self.note_preference(session, "effort", &error);
-        }
+        self.select_effort(session, &effort.value).await;
     }
 
     pub(super) async fn restore_controls(
         self: &Arc<Self>,
         session: &Arc<LiveSession>,
-        before: &Restore,
+        before: &SessionControls,
     ) {
-        if let Some(model) = &before.model {
+        if let Some(model) = &before.model_id {
             self.select_model(session, model).await;
         }
-        self.apply_mode(session, before.mode.as_deref()).await;
-        for (config_id, value) in &before.effort {
-            let Ok(record) = self.copy_record(session) else {
-                return;
-            };
-            let Some(ConfigKind::Select {
-                current_value,
-                options,
-            }) = record.controls.by_id(config_id).map(|option| &option.kind)
+        self.apply_mode(session, before.current_mode()).await;
+        for saved in &before.options {
+            if saved.category.as_deref() != Some("thought_level")
+                && !matches!(saved.id.as_str(), "effort" | "reasoning_effort")
+            {
+                continue;
+            }
+            let ConfigKind::Select {
+                current_value: Some(value),
+                ..
+            } = &saved.kind
             else {
                 continue;
             };
-            let offered = options
-                .iter()
-                .any(|choice| &choice.value == value && !choice.blocked);
-            if !offered || current_value.as_ref() == Some(value) {
-                continue;
-            }
-            let restored = self
-                .send_config_option(session, config_id, &ConfigValue::Id(value.clone()))
-                .await;
-            if let Err(error) = restored {
-                self.note_preference(session, "effort", &error);
+            let Ok(record) = self.copy_record(session) else {
+                return;
+            };
+            if let Some(option) = record.controls.by_id(&saved.id) {
+                if let Err(error) = self.select_option(session, option, value).await {
+                    self.note_preference(session, "effort", &error);
+                }
             }
         }
     }
@@ -654,12 +605,7 @@ impl AcpRuntime {
             self.select_model(session, &model.value).await;
         }
         if let Some(effort) = prefs.effort {
-            if let Some(Err(error)) = self
-                .select_choice(session, "thought_level", &effort.value)
-                .await
-            {
-                self.note_preference(session, "effort", &error);
-            }
+            self.select_effort(session, &effort.value).await;
         }
         self.apply_mode(session, None).await;
     }
@@ -684,45 +630,22 @@ impl AcpRuntime {
             return;
         }
         let previous = previous.filter(|mode| !simpleafy_acp::controls::is_bypass_choice(mode, ""));
-        if let Some(mode) = previous.or(preferred) {
-            if let Some(Err(error)) = self.select_choice(session, "mode", mode).await {
-                self.note_preference(session, "mode", &error);
-            }
+        let Some(mode) = previous.or(preferred) else {
+            return;
+        };
+        let Ok(record) = self.copy_record(session) else {
+            return;
+        };
+        let controls = &record.controls;
+        let result = if let Some(option) = controls.by_category("mode") {
+            self.select_option(session, option, mode).await
+        } else if controls.mode_id.as_deref() != Some(mode) && controls.allows_mode(mode).is_ok() {
+            self.send_legacy_mode(session, mode).await
+        } else {
+            return;
+        };
+        if let Err(error) = result {
+            self.note_preference(session, "mode", &error);
         }
     }
-}
-
-#[derive(Debug, Default)]
-pub(super) struct Restore {
-    model: Option<String>,
-    mode: Option<String>,
-    effort: Vec<(String, String)>,
-}
-
-pub(super) fn restore_values(controls: &SessionControls) -> Restore {
-    Restore {
-        model: controls.model_id.clone(),
-        mode: controls.current_mode().map(str::to_owned),
-        effort: effort_values(controls),
-    }
-}
-
-fn is_effort(option: &ConfigOptionView) -> bool {
-    option.category.as_deref() == Some("thought_level")
-        || matches!(option.id.as_str(), "effort" | "reasoning_effort")
-}
-
-fn effort_values(controls: &SessionControls) -> Vec<(String, String)> {
-    controls
-        .options
-        .iter()
-        .filter(|option| is_effort(option))
-        .filter_map(|option| match &option.kind {
-            ConfigKind::Select {
-                current_value: Some(value),
-                ..
-            } => Some((option.id.clone(), value.clone())),
-            _ => None,
-        })
-        .collect()
 }
