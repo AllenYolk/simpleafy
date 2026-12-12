@@ -94,7 +94,8 @@ describe("ReferencesPanel controls", () => {
     expect(verifyProjectBibliography).toHaveBeenCalledWith("project");
   });
 
-  it("renders the view switch as the shared tab strip", () => {
+  it("shows only icons and reveals the tab name and count on hover or keyboard focus", async () => {
+    const user = userEvent.setup();
     render(<ReferencesPanel />);
 
     const tablist = screen.getByRole("tablist", { name: "Reference panel view" });
@@ -113,11 +114,19 @@ describe("ReferencesPanel controls", () => {
       screen.getByRole("tab", { name: "Citations, 1" }),
     ).toHaveAttribute("aria-selected", "true");
     for (const tab of tabs) {
+      expect(tab.querySelector("svg")).toBeInTheDocument();
+      expect(tab.textContent).toBe("");
       expect(tab.className).toContain("text-sm");
       expect(tab.className).toContain("focus-visible:bg-focus");
     }
     const citations = screen.getByRole("tab", { name: "Citations, 1" });
-    expect(citations.querySelector("[aria-hidden]:last-child")?.textContent).toBe("1");
+    await user.hover(citations);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Citations, 1");
+    await user.click(citations);
+    await user.keyboard("{ArrowLeft}");
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("References");
+    expect(tabs[0]).toHaveFocus();
+    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
   });
 
   it("switches the view from the shared tabs", async () => {
