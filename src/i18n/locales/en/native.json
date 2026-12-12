@@ -57,6 +57,12 @@
       "title": "Choose a spreadsheet to import",
       "filter": "Spreadsheets"
     },
+    "cliFullAccess": {
+      "title": "Give {{agent}} full access?",
+      "message": "The agent can run commands, use the network and change files outside this project without asking. Project snapshots cannot undo external changes or network requests.\n\nRemembering this choice applies only to this agent on this Mac for the project at {{path}}.",
+      "session": "Allow for this session",
+      "project": "Remember for this project"
+    },
     "trustFolder": {
       "title": "Trust this folder?",
       "message": "Simpleafy will turn on Git, the terminal, agents, latexmk and Quarto for {{name}}. Code in the folder runs only after you allow it. Only trust folders whose contents you know.",

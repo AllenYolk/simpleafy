@@ -151,7 +151,12 @@ async fn an_agent_with_modes_reads_in_its_read_only_one_at_low_effort() {
         .iter()
         .any(|change| change["configId"] == "effort" && change["value"] == "low"));
 
-    let (temp, answer) = ask(&["--codex-options"], "default", request("warned", false)).await;
+    let (temp, answer) = ask(
+        &["--codex-options", "--start-mode", "agent-full-access"],
+        "default",
+        request("warned", false),
+    )
+    .await;
     answer.unwrap();
     assert!(requests(&temp, "session/set_config_option")
         .iter()

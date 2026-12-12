@@ -374,9 +374,20 @@ mod live {
                 }),
                 ..Default::default()
             };
-            let (temp, runtime, started) =
-                start_with(&["", "--codex-options", "--record-launch"], prefs).await;
-            let id = started.unwrap().session.id;
+            let (temp, runtime, started) = start_with(
+                &[
+                    "",
+                    "--codex-options",
+                    "--start-mode",
+                    "workspace-write",
+                    "--record-launch",
+                ],
+                prefs,
+            )
+            .await;
+            let session = started.unwrap().session;
+            assert_eq!(session.controls.current_mode(), expected.or(Some("agent")));
+            let id = session.id;
             let launch: serde_json::Value = serde_json::from_str(
                 &std::fs::read_to_string(temp.path().join("launch.json")).unwrap(),
             )

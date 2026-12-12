@@ -197,7 +197,7 @@ impl AcpRuntime {
             .controls
             .apply_update(&session.redactor.value(update));
         let controls = serde_json::to_value(&state.record.controls).map_err(|e| e.to_string())?;
-        let blocked = !state.replaying && state.record.controls.blocked_mode(None).is_some();
+        let blocked = !state.replaying && state.blocked_mode(None).is_some();
         self.emit_locked(session, state, "controls", json!({"controls": controls}))?;
         if blocked {
             let (runtime, session) = (self.clone(), session.clone());
