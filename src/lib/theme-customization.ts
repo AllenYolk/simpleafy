@@ -1,7 +1,6 @@
 import { i18n } from "@/i18n";
 import { backgroundFontSmoothing, parseEditorThemeExport, type EditorThemeExport } from "@/lib/editor-themes";
 import type { Theme } from "@/lib/theme";
-import { activeThemePreset, themePresetStyle, type ThemePreset } from "@/lib/theme-presets";
 
 export const DEFAULT_ACCENT_COLOR = "#2563eb";
 
@@ -361,45 +360,36 @@ export function accentTokenDefaults(theme: Theme): Readonly<Record<"--primary" |
     : { "--primary": "#e5e5e5", "--primary-foreground": "#171717" };
 }
 
-export function effectiveAccentColor(theme: Theme): string {
-  return accentTokenDefaults(theme)["--primary"];
-}
-
 export function applyThemeCustomization(
   theme: Theme,
   customization: ThemeCustomization = readThemeCustomization(),
-  preset: ThemePreset = activeThemePreset(theme),
 ): ThemeCustomization {
   const valid = validateThemeCustomization(customization);
-  const presetStyle = themePresetStyle(preset);
   const root = document.documentElement;
   removeAppliedProperties(root);
-  const properties: Record<string, string> = { ...presetStyle.properties };
-  const mergedTokens: ThemeTokenOverrides = { ...presetStyle.tokens, ...valid[theme] };
+  const properties: Record<string, string> = {};
+  const tokens = valid[theme];
   const derivedSurfaceFallbacks: Partial<Record<ThemeTokenName, string | undefined>> = {
-    "workspace-shell": mergedTokens.sidebar ?? mergedTokens.background,
-    "surface-card": mergedTokens.card ?? mergedTokens.background,
-    "surface-card-border": mergedTokens.border,
-    "nav-rail-active": mergedTokens.card ?? mergedTokens["sidebar-accent"] ?? mergedTokens.background,
-    "nav-item-active": mergedTokens.card ?? mergedTokens["sidebar-accent"] ?? mergedTokens.background,
-    "pdf-well": mergedTokens.sidebar ?? mergedTokens.muted ?? mergedTokens.background,
-    "pdf-page-border": mergedTokens.border,
-    "composer-surface": mergedTokens.muted ?? mergedTokens.sidebar,
+    "workspace-shell": tokens.sidebar ?? tokens.background,
+    "surface-card": tokens.card ?? tokens.background,
+    "surface-card-border": tokens.border,
+    "nav-rail-active": tokens.card ?? tokens["sidebar-accent"] ?? tokens.background,
+    "nav-item-active": tokens.card ?? tokens["sidebar-accent"] ?? tokens.background,
+    "pdf-well": tokens.sidebar ?? tokens.muted ?? tokens.background,
+    "pdf-page-border": tokens.border,
+    "composer-surface": tokens.muted ?? tokens.sidebar,
   };
   for (const [token, fallback] of Object.entries(derivedSurfaceFallbacks)) {
-    if (fallback && !mergedTokens[token as ThemeTokenName]) {
+    if (fallback && !tokens[token as ThemeTokenName]) {
       properties[`--${token}`] = fallback;
     }
   }
-  for (const [token, value] of Object.entries(mergedTokens)) {
+  for (const [token, value] of Object.entries(tokens)) {
     properties[`--${token}`] = value;
   }
-  const radius = valid.radius ?? presetStyle.radius;
-  if (radius) properties["--radius"] = radius;
+  if (valid.radius) properties["--radius"] = valid.radius;
   const smoothing = backgroundFontSmoothing(properties["--background"]);
   if (smoothing) properties["--font-smoothing"] = smoothing;
-  if (preset.builtIn) delete root.dataset.themePreset;
-  else root.dataset.themePreset = preset.id;
   for (const [property, value] of Object.entries(properties)) {
     root.style.setProperty(property, value);
     appliedProperties.add(property);
@@ -411,6 +401,5 @@ export function applyThemeCustomization(
 
 export function clearThemeCustomization(): void {
   removeAppliedProperties(document.documentElement);
-  delete document.documentElement.dataset.themePreset;
   document.querySelector("style[data-simpleafy-custom-theme]")?.remove();
 }

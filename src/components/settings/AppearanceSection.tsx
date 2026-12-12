@@ -59,7 +59,6 @@ import { TerminalBehaviorRows } from "@/components/settings/TerminalBehaviorRows
 import { SystemFontSettingsRow } from "@/components/settings/SystemFontPicker";
 import { ResetToDefaults } from "@/components/settings/ResetToDefaults";
 import { ThemeTokenField, useThemeTokenEditor } from "@/components/settings/ThemeCustomization";
-import { ThemePresetSetting } from "@/components/settings/ThemePresets";
 import { useSettingsTab } from "@/components/settings/use-settings-tab";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { CustomNumberInput } from "@/components/settings/CustomNumberInput";
@@ -135,8 +134,6 @@ function AppAppearanceTab() {
           testIdPrefix="settings-appearance"
         />
       </div>
-
-      <ThemePresetSetting />
 
       <SettingsRow
         testId="settings-row-app-zoom"

@@ -61,8 +61,6 @@ describe("Appearance settings tabs", () => {
       dockPlacement: "left",
       bgPattern: "dots",
       accentColor: ACCENTS[0].color,
-      appThemeLight: "simpleafy",
-      appThemeDark: "simpleafy",
       editorKeymap: "default",
       editorLineWrap: false,
       editorTabSize: 4,
@@ -211,10 +209,13 @@ describe("Appearance settings tabs", () => {
     expect(tabList.scrollLeft).toBe(80);
   });
 
-  it("keeps theme selection without an accent override control or data changes", () => {
-    useSettingsStore.setState({ appThemeDark: "one-dark-pro", accentColor: "#0d9488" });
+  it("keeps appearance modes without palette or accent pickers", () => {
+    useSettingsStore.setState({ accentColor: "#0d9488" });
     render(<AppearanceSection />);
-    expect(screen.getByRole("radiogroup", { name: appearance.app.themePresets.dark })).toBeInTheDocument();
+    for (const mode of ["system", "light", "dark"]) {
+      expect(screen.getByTestId(`settings-appearance-${mode}`)).toBeInTheDocument();
+    }
+    expect(screen.queryByTestId("settings-row-theme-presets")).not.toBeInTheDocument();
     expect(screen.queryByTestId("settings-row-accent")).not.toBeInTheDocument();
     expect(useSettingsStore.getState().accentColor).toBe("#0d9488");
   });

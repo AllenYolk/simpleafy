@@ -718,7 +718,7 @@ On macOS, `-webkit-font-smoothing: antialiased` makes dark text on a light
 background thinner and paler than the rest of the system draws it. Light text
 on a dark background looks better with it. The `--font-smoothing` token picks
 the right one for each surface. `:root` sets `auto` and `.dark` sets
-`antialiased`. A theme preset or a custom background sets it from how light
+`antialiased`. A custom background sets it from how light
 that background is (`applyThemeCustomization` and `applyEditorColors`), each
 `[data-editor-theme]` block sets the value for its own background, and the
 editor code blocks read it from there. Don't set
@@ -767,8 +767,10 @@ ledger rows 32px, and tables 44px.
 The app primary and its foreground stay grayscale in both themes. Saved
 accent colors and custom primary overrides remain in storage but no longer
 change those two tokens; the accent picker is absent. Reverting this policy
-restores the previous behavior without a data migration. Other legacy theme
-values remain available.
+restores the previous behavior without a data migration. The app uses the built-in
+Simpleafy light and dark palettes. System mode follows the OS. Old palette
+IDs stay in local storage for rollback. Settings imports skip them and
+exports omit them. Editor, terminal and PDF colors remain independent.
 
 `--signal` is the single restrained blue accent, reserved for the Agent
 progress rule and out-of-scope reversion boundaries. Frozen-area boundaries use

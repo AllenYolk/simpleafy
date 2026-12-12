@@ -12,9 +12,7 @@ import { createPortal } from "react-dom";
 import { RefreshCw } from "lucide-react";
 import { EditorView } from "@codemirror/view";
 import { redo as cmRedo, undo as cmUndo } from "@codemirror/commands";
-import { ThemeProvider, applyAccentColor, currentTheme, subscribeTheme, type Theme } from "@/lib/theme";
-import { applyThemeCustomization, readThemeCustomization } from "@/lib/theme-customization";
-import { findThemePreset } from "@/lib/theme-presets";
+import { ThemeProvider } from "@/lib/theme";
 import { Contained } from "@/components/Contained";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { TopToolbar } from "@/components/layout/TopToolbar";
@@ -400,8 +398,6 @@ function AppContent() {
   const editorCursorColorDark = useSettingsStore((s) => s.editorCursorColorDark);
   const editorColors = useSettingsStore((s) => s.editorColors);
   const activeEditorColorKey = useEditorColorKey();
-  const appThemeLight = useSettingsStore((s) => s.appThemeLight);
-  const appThemeDark = useSettingsStore((s) => s.appThemeDark);
   const terminalOpen = useSettingsStore((s) => s.terminalOpen);
   const assistantOpen = useSettingsStore((s) => s.assistantOpen);
   const workspaceHidden = useSettingsStore((s) => s.workspaceHidden);
@@ -570,16 +566,6 @@ function AppContent() {
   }, [editorColors, activeEditorColorKey]);
 
   useEffect(() => startEditorFollowsPdf(), []);
-
-  useEffect(() => {
-    const apply = (theme: Theme) => {
-      const preset = findThemePreset(theme, theme === "dark" ? appThemeDark : appThemeLight);
-      applyThemeCustomization(theme, readThemeCustomization(), preset);
-      applyAccentColor(theme);
-    };
-    apply(currentTheme());
-    return subscribeTheme(apply);
-  }, [appThemeLight, appThemeDark]);
 
   const refreshGitStatus = useGitStatusStore((s) => s.refresh);
   useEffect(() => {

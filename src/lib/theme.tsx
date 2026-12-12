@@ -14,7 +14,6 @@ import {
   applyThemeCustomization,
   THEME_CUSTOMIZATION_STORAGE_KEY,
 } from "@/lib/theme-customization";
-import { THEME_PRESET_STORAGE_KEYS } from "@/lib/theme-presets";
 
 export type Theme = "light" | "dark";
 export type ThemePreference = "system" | "light" | "dark";
@@ -153,8 +152,6 @@ export function ThemeProvider({ children }: Readonly<{ children: ReactNode }>) {
       if (
         event.key === ACCENT_STORAGE_KEY ||
         event.key === THEME_CUSTOMIZATION_STORAGE_KEY ||
-        event.key === THEME_PRESET_STORAGE_KEYS.light ||
-        event.key === THEME_PRESET_STORAGE_KEYS.dark ||
         event.key === null
       ) {
         applyTheme(resolveTheme(getStoredPreference()));

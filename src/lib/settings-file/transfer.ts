@@ -89,6 +89,8 @@ export const RETIRED_SETTING_PATHS: ReadonlySet<string> = new Set([
   "experimentation",
   "ai.personas",
   "ai.reasoningSummaries",
+  "appearance.app.lightTheme",
+  "appearance.app.darkTheme",
   "appearance.browser",
   "appearance.browser.homePage",
   "appearance.browser.searchEngine",
