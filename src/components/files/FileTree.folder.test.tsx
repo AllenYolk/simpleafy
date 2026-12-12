@@ -377,6 +377,10 @@ describe("FileTree in an opened folder", () => {
     const intro = screen.getByRole("treeitem", { name: /intro\.tex/ });
     expect(intro.querySelector("svg.lucide-star")).not.toBeInTheDocument();
     expect(intro.querySelector("svg.lucide-folder")).not.toBeInTheDocument();
+    // The empty slot on a plain file must take the same space as a chevron or star.
+    for (const row of [folder, main, intro]) {
+      expect(row.firstElementChild?.firstElementChild).toHaveClass("w-[11px]");
+    }
     expect(main.parentElement?.querySelectorAll("[data-tree-indent-guide]")).toHaveLength(0);
     const introGuides = intro.parentElement?.querySelectorAll("[data-tree-indent-guide]") ?? [];
     expect(introGuides).toHaveLength(1);
