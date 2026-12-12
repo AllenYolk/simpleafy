@@ -204,7 +204,7 @@ export function claudeOptions(): AcpConfigOption[] {
 }
 
 /** The options codex-acp 2.2.2 reports. */
-export function codexOptions(): AcpConfigOption[] {
+export function codexOptions(mode = "agent"): AcpConfigOption[] {
   return [
     selectOption("model", "Model", "model", "gpt-5.5", [
       choice("gpt-5.5", "GPT-5.5", { group: "OpenAI" }), choice("gpt-5.5-mini", "GPT-5.5 mini", { group: "OpenAI" }),
@@ -212,8 +212,9 @@ export function codexOptions(): AcpConfigOption[] {
     selectOption("reasoning_effort", "Reasoning effort", "thought_level", "medium", [
       choice("minimal", "Minimal"), choice("low", "Low"), choice("medium", "Medium"), choice("high", "High"),
     ]),
-    selectOption("mode", "Approval preset", "mode", "auto", [
-      choice("read-only", "Read only"), choice("auto", "Auto"), choice("full-access", "Full access", { blocked: true }),
+    selectOption("mode", "Approval preset", "mode", mode, [
+      choice("read-only", "Read-only"), choice("workspace-write", "Workspace access"),
+      choice("agent", "Auto review"), choice("agent-full-access", "Full access", { blocked: true }),
     ]),
   ];
 }

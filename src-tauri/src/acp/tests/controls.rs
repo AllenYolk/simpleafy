@@ -217,6 +217,112 @@ async fn a_legacy_model_change_is_remembered() {
 }
 
 #[tokio::test]
+async fn full_access_requires_consent_and_only_a_device_grant_survives_reconnect() {
+    let _device = crate::trust::testing::LinkedFixture::new();
+    let (_temp, runtime, snapshot) = runtime(vec![
+        String::new(),
+        "--caps-v126".into(),
+        "--codex-options".into(),
+    ])
+    .await;
+    let id = &snapshot.session.id;
+    let project = &snapshot.session.project_id;
+    let agent = &snapshot.session.agent_id;
+    let full = "agent-full-access";
+    assert!(runtime.set_mode(id, full).await.is_err());
+    assert!(runtime
+        .set_config_option(id, "mode", ConfigValue::Id(full.into()))
+        .await
+        .is_err());
+    assert!(runtime.enable_full_access(id, "yolo", true).await.is_err());
+    let restricted = crate::trust::testing::restrict(project);
+    assert!(runtime.enable_full_access(id, full, true).await.is_err());
+    drop(restricted);
+
+    let enabled = runtime.enable_full_access(id, full, false).await.unwrap();
+    assert_eq!(enabled.session.controls.current_mode(), Some(full));
+    assert_eq!(crate::trust::cli_full_access(project, agent).unwrap(), None);
+    runtime.close(id).await.unwrap();
+    let reopened = runtime
+        .reconnect(id, Some("fixture-window".into()))
+        .await
+        .unwrap();
+    assert_eq!(reopened.session.controls.current_mode(), Some("agent"));
+
+    runtime.enable_full_access(id, full, true).await.unwrap();
+    assert!(runtime.agent_preferences(agent).unwrap().mode.is_none());
+    assert_eq!(crate::trust::cli_full_access("other", agent).unwrap(), None);
+    assert_eq!(
+        crate::trust::cli_full_access(project, "other").unwrap(),
+        None
+    );
+    runtime.close(id).await.unwrap();
+    let reopened = runtime
+        .reconnect(id, Some("fixture-window".into()))
+        .await
+        .unwrap();
+    assert_eq!(reopened.session.controls.current_mode(), Some(full));
+    let safe = runtime
+        .set_config_option(id, "mode", ConfigValue::Id("read-only".into()))
+        .await
+        .unwrap();
+    assert_eq!(safe.session.controls.current_mode(), Some("read-only"));
+    assert_eq!(crate::trust::cli_full_access(project, agent).unwrap(), None);
+
+    runtime.enable_full_access(id, full, true).await.unwrap();
+    runtime.close(id).await.unwrap();
+    crate::trust::revoke_project(project).unwrap();
+    let reopened = runtime
+        .reconnect(id, Some("fixture-window".into()))
+        .await
+        .unwrap();
+    assert_eq!(reopened.session.controls.current_mode(), Some("read-only"));
+    runtime.close(id).await.unwrap();
+}
+
+#[tokio::test]
+async fn remembered_full_access_is_only_for_interactive_project_sessions() {
+    let _device = crate::trust::testing::LinkedFixture::new();
+    for (task, parent) in [(None, None), (Some("task"), None), (None, Some("parent"))] {
+        let (_temp, runtime, mut options) = super::pending_runtime(vec!["--codex-options".into()]);
+        let mode = "agent-full-access";
+        crate::trust::set_cli_full_access(&options.project_id, &options.agent_id, Some(mode))
+            .unwrap();
+        options.task_id = task.map(str::to_owned);
+        options.parent_session_id = parent.map(str::to_owned);
+        let started = runtime.start(options).await.unwrap().session;
+        if task.is_none() && parent.is_none() {
+            assert_eq!(started.controls.current_mode(), Some(mode));
+        } else {
+            assert_eq!(started.controls.current_mode(), Some("agent"));
+            assert!(runtime
+                .enable_full_access(&started.id, mode, false)
+                .await
+                .is_err());
+        }
+        runtime.close(&started.id).await.unwrap();
+    }
+}
+
+#[tokio::test]
+async fn declined_full_access_is_not_remembered() {
+    let _device = crate::trust::testing::LinkedFixture::new();
+    let (_temp, runtime, snapshot) =
+        runtime(vec!["--codex-options".into(), "--refuse-mode".into()]).await;
+    let record = snapshot.session;
+    assert!(runtime
+        .enable_full_access(&record.id, "agent-full-access", true)
+        .await
+        .is_err());
+    assert!(
+        crate::trust::cli_full_access(&record.project_id, &record.agent_id)
+            .unwrap()
+            .is_none()
+    );
+    runtime.close(&record.id).await.unwrap();
+}
+
+#[tokio::test]
 async fn a_blocked_mode_is_refused_without_a_request() {
     let (temp, runtime, session) =
         runtime(vec!["--claude-options".into(), "--record-requests".into()]).await;
@@ -326,6 +432,10 @@ async fn an_agent_that_stays_in_a_blocked_mode_is_reported_to_the_user() {
         .as_str()
         .unwrap()
         .contains("Bypass permissions"));
+    assert!(runtime
+        .prompt(&id, "Hello".into(), Vec::new())
+        .await
+        .is_err());
     runtime.close(&id).await.unwrap();
 }
 

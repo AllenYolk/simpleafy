@@ -191,7 +191,6 @@
       "workingFallback_other": "Working on {{count}} steps",
       "failed": "{{count}} failed",
       "failedSuffix": "· {{detail}}",
-      "failedWithTool": "{{count}} failed · {{tool}}",
       "failedSteps_one": "{{count}} step failed",
       "failedSteps_other": "{{count}} steps failed"
     },
@@ -636,7 +635,7 @@
       "mode": "Mode",
       "more": "More agent options",
       "blockedMode": "Off in Simpleafy",
-      "blockedModeHint": "Simpleafy keeps permission checks on, so this mode is not available."
+      "blockedModeHint": "This permission mode is unavailable in this session."
     },
     "usage": {
       "ariaLabel": "View agent usage",

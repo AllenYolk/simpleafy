@@ -465,9 +465,14 @@ pub async fn acp_set_preferences(
 pub async fn acp_agent_preferences(
     runtime: State<'_, Arc<AcpRuntime>>,
     agent_id: String,
+    project_id: Option<String>,
 ) -> Result<AgentPreferences, String> {
     let runtime = runtime.inner().clone();
-    off_thread(move || runtime.agent_preferences(&agent_id)).await
+    off_thread(move || match project_id {
+        Some(project) => runtime.project_agent_preferences(&project, &agent_id),
+        None => runtime.agent_preferences(&agent_id),
+    })
+    .await
 }
 
 #[tauri::command]
@@ -554,7 +559,49 @@ pub async fn acp_set_mode(
     session_id: String,
     mode_id: String,
 ) -> Result<SessionSnapshot, String> {
-    owned(&webview, &runtime, &project_id, &session_id).await?;
+    let record = owned(&webview, &runtime, &project_id, &session_id).await?;
+    if record.controls.offers_full_access(&mode_id) {
+        use tauri_plugin_dialog::{
+            DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult,
+        };
+
+        crate::trust::require_trusted(&project_id, crate::trust::Capability::FullAccess)?;
+        let session = crate::i18n::t("dialog.cliFullAccess.session");
+        let project = crate::i18n::t("dialog.cliFullAccess.project");
+        let (sender, receiver) = tokio::sync::oneshot::channel();
+        webview
+            .app_handle()
+            .dialog()
+            .message(crate::i18n::t_with(
+                "dialog.cliFullAccess.message",
+                &[("path", &record.project_path)],
+            ))
+            .title(crate::i18n::t_with(
+                "dialog.cliFullAccess.title",
+                &[("agent", &runtime.definition(&record.agent_id)?.name)],
+            ))
+            .kind(MessageDialogKind::Warning)
+            .buttons(MessageDialogButtons::YesNoCancelCustom(
+                session.clone(),
+                project.clone(),
+                crate::i18n::t("dialog.cancel"),
+            ))
+            .show_with_result(move |answer| {
+                let _ = sender.send(answer);
+            });
+        let remember = match receiver
+            .await
+            .map_err(|_| crate::i18n::t("errors.approvalDialogClosed"))?
+        {
+            MessageDialogResult::Custom(button) if button == session => false,
+            MessageDialogResult::Custom(button) if button == project => true,
+            _ => return runtime.snapshot(&session_id).await,
+        };
+        owned(&webview, &runtime, &project_id, &session_id).await?;
+        return runtime
+            .enable_full_access(&session_id, &mode_id, remember)
+            .await;
+    }
     runtime
         .inner()
         .clone()

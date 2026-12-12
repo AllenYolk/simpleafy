@@ -31,7 +31,7 @@ import { promptMentions } from "./acp-attachments";
 import { AcpComposerChips } from "./AcpComposerChips";
 import { AcpControls } from "./AcpControls";
 import {
-  groupControls, modelChoices, resolvePreSessionControls, savedControlsForAgent,
+  currentModeId, groupControls, isFullAccessMode, modelChoices, resolvePreSessionControls, savedControlsForAgent,
   type ModeControl, type ModelControl,
 } from "./acp-controls";
 import { TurnTimeline } from "./TurnTimeline";
@@ -130,23 +130,24 @@ export function AcpWorkspaceAssistant({
     setConnecting(true);
     try { await perform(action); } finally { setConnecting(false); }
   }, [perform]);
-  const [agentPrefs, setAgentPrefs] = useState<{ agentId: string; prefs: AcpAgentPreferences } | null>(null);
+  const [agentPrefs, setAgentPrefs] = useState<{ projectId: string; agentId: string; prefs: AcpAgentPreferences } | null>(null);
   useEffect(() => {
+    setAgentPrefs(null);
     if (session || !agentId || selectedReadiness !== "ready") return;
     let cancelled = false;
     void Promise.resolve()
-      .then(() => acpAgentPreferences(agentId))
+      .then(() => acpAgentPreferences(agentId, projectId))
       .then((prefs) => {
-        if (!cancelled && prefs) setAgentPrefs({ agentId, prefs });
+        if (!cancelled && prefs) setAgentPrefs({ projectId, agentId, prefs });
       })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [agentId, selectedReadiness, session]);
+  }, [agentId, projectId, selectedReadiness, session]);
 
   const savedControls = useAcpSessionsStore((state) =>
     activeId ? undefined : savedControlsForAgent(state.sessions, projectId, agentId),
   );
-  const activePrefs = agentPrefs?.agentId === agentId ? agentPrefs.prefs : null;
+  const activePrefs = agentPrefs?.projectId === projectId && agentPrefs.agentId === agentId ? agentPrefs.prefs : null;
   const pendingPreSession = agentId ? composer?.preSessionControls?.[agentId] : undefined;
   const preSessionControls = useMemo(
     () => resolvePreSessionControls({
@@ -180,14 +181,6 @@ export function AcpWorkspaceAssistant({
     });
   }, [agentId, key, setPreSessionControl]);
 
-  const choosePreSessionMode = useCallback((mode: ModeControl, value: string) => {
-    if (!agentId) return;
-    setPreSessionControl(key, agentId, {
-      modeId: value,
-      ...(mode.kind === "config" ? { configValues: { [mode.option.id]: value } } : {}),
-    });
-  }, [agentId, key, setPreSessionControl]);
-
   const setPreSessionOption = useCallback((option: AcpConfigOption, value: AcpConfigValue) => {
     if (!agentId) return;
     setPreSessionControl(key, agentId, {
@@ -212,6 +205,13 @@ export function AcpWorkspaceAssistant({
       carryDraft(fromDraft);
     });
   }, [agentId, carryDraft, key, perform]);
+
+  const choosePreSessionMode = useCallback((mode: ModeControl, value: string) => {
+    if (!agentId) return;
+    setPreSessionControl(key, agentId, { modeId: value });
+    // Ask for consent or revoke the grant on a live connection, before the first prompt.
+    if (isFullAccessMode(value) || isFullAccessMode(currentModeId(mode))) connectAgent();
+  }, [agentId, connectAgent, key, setPreSessionControl]);
 
   const retryCatalog = useCallback(() => {
     void perform(async () => {

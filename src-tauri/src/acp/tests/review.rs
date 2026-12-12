@@ -472,7 +472,11 @@ async fn scope_harness(
     runtime
         .register(
             &serde_json::to_string(&fixture_definition(
-                vec!["".into(), "--record-requests".into()],
+                vec![
+                    "".into(),
+                    "--record-requests".into(),
+                    "--codex-options".into(),
+                ],
                 temp.path(),
             ))
             .unwrap(),
@@ -516,6 +520,11 @@ fn scoped_input(text: &str) -> crate::acp::attachments::PromptInput {
 async fn scoped_turn_reconciles_direct_agent_writes_before_completion_even_on_error_or_cancel() {
     let data = crate::trust::testing::LinkedFixture::new();
     let (harness, _app) = scope_harness(&data).await;
+    harness
+        .runtime
+        .enable_full_access(&harness.id(), "agent-full-access", false)
+        .await
+        .unwrap();
     let before = "Frozen first.\n\nAllowed old.\n\nFrozen last.\n";
     for text in ["scope-write", "scope-write-fails", "scope-write-cancel"] {
         std::fs::write(harness.project().join("main.tex"), before).unwrap();

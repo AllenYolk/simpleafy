@@ -4,11 +4,26 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
 use super::preferences::RememberedChoice;
-use super::runtime::{AcpRuntime, LiveSession};
+use super::runtime::{AcpRuntime, LiveSession, LiveState};
 use super::types::{SessionControls, SessionSnapshot, SessionStatus};
 
 const BUSY: &str = "Wait for this turn to finish before changing the agent's options.";
 const MAX_MODE_SWITCHES: u32 = 3;
+
+impl LiveState {
+    pub(super) fn blocked_mode(
+        &self,
+        preferred: Option<&str>,
+    ) -> Option<simpleafy_acp::controls::BlockedMode> {
+        let controls = &self.record.controls;
+        if self.authorized_full_access.is_some()
+            && controls.current_mode() == self.authorized_full_access.as_deref()
+        {
+            return None;
+        }
+        controls.blocked_mode(preferred)
+    }
+}
 
 #[cfg(test)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,10 +47,7 @@ impl AcpRuntime {
             .await
     }
 
-    /// [`Self::send_config_option`] for an option the record does not list:
-    /// a session restored from the store knows its models but not the
-    /// options they came from. The agent's answer carries every option, so
-    /// the record is whole again afterwards.
+    /// Only for refreshing missing model options or an explicitly authorized mode.
     pub(super) async fn send_config_option_unchecked(
         &self,
         session: &Arc<LiveSession>,
@@ -154,7 +166,15 @@ impl AcpRuntime {
         if record.status != SessionStatus::Ready {
             return Err(BUSY.into());
         }
-        record.controls.allows(config_id, &value)?;
+        if let ConfigValue::Id(mode) = &value {
+            if record
+                .controls
+                .by_category("mode")
+                .is_some_and(|option| option.id == config_id)
+            {
+                return self.change_mode(&session, mode).await;
+            }
+        }
         self.send_config_option(&session, config_id, &value).await?;
         self.remember_choice(&session, &record.controls, config_id, &value);
         let model = record
@@ -178,24 +198,91 @@ impl AcpRuntime {
         if record.status != SessionStatus::Ready {
             return Err(BUSY.into());
         }
+        self.change_mode(&session, mode_id).await
+    }
+
+    async fn change_mode(
+        self: &Arc<Self>,
+        session: &Arc<LiveSession>,
+        mode_id: &str,
+    ) -> Result<SessionSnapshot, String> {
+        let record = self.copy_record(session)?;
         if let Some(option) = record.controls.by_category("mode") {
             let value = ConfigValue::Id(mode_id.to_owned());
-            record.controls.allows(&option.id, &value)?;
-            let config_id = option.id.clone();
-            self.send_config_option(&session, &config_id, &value)
-                .await?;
-            self.remember_choice(&session, &record.controls, &config_id, &value);
-            return self.snapshot(id).await;
+            self.send_config_option(session, &option.id, &value).await?;
+            self.remember_choice(session, &record.controls, &option.id, &value);
+        } else {
+            record.controls.allows_mode(mode_id)?;
+            self.send_legacy_mode(session, mode_id).await?;
+            let name = record
+                .controls
+                .modes
+                .iter()
+                .find(|mode| mode.id == mode_id)
+                .map_or(mode_id, |mode| mode.name.as_str());
+            self.remember(session, "mode", mode_id, name);
         }
-        self.send_legacy_mode(&session, mode_id).await?;
-        let name = record
-            .controls
-            .modes
-            .iter()
-            .find(|mode| mode.id == mode_id)
-            .map_or(mode_id.to_owned(), |mode| mode.name.clone());
-        self.remember(&session, "mode", mode_id, &name);
+        session
+            .state
+            .lock()
+            .map_err(|_| BUSY)?
+            .authorized_full_access = None;
+        if record.task_id.is_none() && record.parent_session_id.is_none() {
+            crate::trust::set_cli_full_access(&record.project_id, &record.agent_id, None)?;
+        }
+        self.snapshot(&record.id).await
+    }
+
+    pub(super) async fn enable_full_access(
+        self: &Arc<Self>,
+        id: &str,
+        mode: &str,
+        remember: bool,
+    ) -> Result<SessionSnapshot, String> {
+        let session = self.get_live(id).await?;
+        let _operation = session.operation.try_lock().map_err(|_| BUSY)?;
+        self.activate_full_access(&session, mode).await?;
+        if remember {
+            let record = self.copy_record(&session)?;
+            crate::trust::set_cli_full_access(&record.project_id, &record.agent_id, Some(mode))?;
+        }
         self.snapshot(id).await
+    }
+
+    async fn activate_full_access(
+        self: &Arc<Self>,
+        session: &Arc<LiveSession>,
+        mode: &str,
+    ) -> Result<(), String> {
+        let record = self.copy_record(session)?;
+        if record.status != SessionStatus::Ready
+            || session.owner.is_none()
+            || record.task_id.is_some()
+            || record.parent_session_id.is_some()
+            || !record.controls.offers_full_access(mode)
+        {
+            return Err("Full access is unavailable for this session.".into());
+        }
+        crate::trust::require_trusted(&record.project_id, crate::trust::Capability::FullAccess)?;
+        // The adapter may announce the mode before it answers the switch request.
+        session
+            .state
+            .lock()
+            .map_err(|_| BUSY)?
+            .authorized_full_access = Some(mode.into());
+        let result = if let Some(option) = record.controls.by_category("mode") {
+            self.send_config_option_unchecked(session, &option.id, &ConfigValue::Id(mode.into()))
+                .await
+        } else {
+            self.send_legacy_mode(session, mode).await
+        };
+        let mut state = session.state.lock().map_err(|_| BUSY)?;
+        if result.is_err() || state.record.controls.current_mode() != Some(mode) {
+            state.authorized_full_access = None;
+            result?;
+            return Err("The agent did not enable Full access.".into());
+        }
+        Ok(())
     }
 
     async fn send_legacy_mode(
@@ -204,7 +291,6 @@ impl AcpRuntime {
         mode_id: &str,
     ) -> Result<(), String> {
         let record = self.copy_record(session)?;
-        record.controls.allows_mode(mode_id)?;
         let native = record
             .native_session_id
             .ok_or("The ACP session is not ready.")?;
@@ -388,7 +474,12 @@ impl AcpRuntime {
             .ok()
             .and_then(|prefs| prefs.mode)
             .map(|choice| choice.value);
-        let Some(blocked) = record.controls.blocked_mode(remembered.as_deref()) else {
+        let Some(blocked) = session
+            .state
+            .lock()
+            .ok()
+            .and_then(|state| state.blocked_mode(remembered.as_deref()))
+        else {
             return;
         };
         let attempts = session.mode_switches.fetch_add(1, Ordering::AcqRel);
@@ -408,10 +499,10 @@ impl AcpRuntime {
             }
             None => false,
         };
-        let still_blocked = self
-            .copy_record(session)
-            .ok()
-            .is_some_and(|record| record.controls.blocked_mode(None).is_some());
+        let still_blocked = session
+            .state
+            .lock()
+            .is_ok_and(|state| state.blocked_mode(None).is_some());
         if switched && !still_blocked {
             return;
         }
@@ -522,11 +613,7 @@ impl AcpRuntime {
         if let Some(model) = &before.model {
             self.select_model(session, model).await;
         }
-        if let Some(mode) = &before.mode {
-            if let Some(Err(error)) = self.select_choice(session, "mode", mode).await {
-                self.note_preference(session, "mode", &error);
-            }
-        }
+        self.apply_mode(session, before.mode.as_deref()).await;
         for (config_id, value) in &before.effort {
             let Ok(record) = self.copy_record(session) else {
                 return;
@@ -566,17 +653,40 @@ impl AcpRuntime {
         if let Some(model) = &prefs.model {
             self.select_model(session, &model.value).await;
         }
-        let interactive = session.task_temp.is_none();
-        let wanted = [
-            ("effort", "thought_level", prefs.effort.clone()),
-            ("mode", "mode", prefs.mode.clone().filter(|_| interactive)),
-        ];
-        for (slot, category, choice) in wanted {
-            let Some(choice) = choice else {
-                continue;
-            };
-            if let Some(Err(error)) = self.select_choice(session, category, &choice.value).await {
-                self.note_preference(session, slot, &error);
+        if let Some(effort) = prefs.effort {
+            if let Some(Err(error)) = self
+                .select_choice(session, "thought_level", &effort.value)
+                .await
+            {
+                self.note_preference(session, "effort", &error);
+            }
+        }
+        self.apply_mode(session, None).await;
+    }
+
+    async fn apply_mode(self: &Arc<Self>, session: &Arc<LiveSession>, previous: Option<&str>) {
+        let Ok(record) = self.copy_record(session) else {
+            return;
+        };
+        if session.owner.is_none() || record.task_id.is_some() || record.parent_session_id.is_some()
+        {
+            return;
+        }
+        let prefs = match self.project_agent_preferences(&record.project_id, &record.agent_id) {
+            Ok(prefs) => prefs,
+            Err(error) => return self.note_preference(session, "mode", &error),
+        };
+        let preferred = prefs.mode.as_ref().map(|mode| mode.value.as_str());
+        if let Some(mode) = preferred.filter(|mode| record.controls.offers_full_access(mode)) {
+            if let Err(error) = self.activate_full_access(session, mode).await {
+                self.note_preference(session, "mode", &error);
+            }
+            return;
+        }
+        let previous = previous.filter(|mode| !simpleafy_acp::controls::is_bypass_choice(mode, ""));
+        if let Some(mode) = previous.or(preferred) {
+            if let Some(Err(error)) = self.select_choice(session, "mode", mode).await {
+                self.note_preference(session, "mode", &error);
             }
         }
     }
@@ -590,13 +700,9 @@ pub(super) struct Restore {
 }
 
 pub(super) fn restore_values(controls: &SessionControls) -> Restore {
-    let mode = match controls.by_category("mode").map(|option| &option.kind) {
-        Some(ConfigKind::Select { current_value, .. }) => current_value.clone(),
-        _ => controls.mode_id.clone(),
-    };
     Restore {
         model: controls.model_id.clone(),
-        mode,
+        mode: controls.current_mode().map(str::to_owned),
         effort: effort_values(controls),
     }
 }

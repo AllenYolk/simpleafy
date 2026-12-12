@@ -59,6 +59,9 @@ pub struct AgentPreferences {
 
 impl AgentPreferences {
     pub fn normalized(mut self) -> Self {
+        self.mode = self
+            .mode
+            .filter(|mode| !simpleafy_acp::controls::is_bypass_choice(&mode.value, &mode.name));
         for choice in [&mut self.effort, &mut self.mode, &mut self.model] {
             if let Some(value) = choice {
                 if value.value.is_empty() || value.value.len() > MAX_CHOICE_VALUE {

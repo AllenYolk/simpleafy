@@ -121,6 +121,10 @@ export function currentModeId(mode: ModeControl): string | null {
   return mode.option.kind.type === "select" ? mode.option.kind.currentValue : null;
 }
 
+export function isFullAccessMode(id: string | null): boolean {
+  return id === "agent-full-access" || id === "full-access";
+}
+
 export function listboxFocusTarget(labels: readonly (string | null)[], active: number, key: string): number | null {
   const enabled = labels.flatMap((label, index) => (label === null ? [] : [index]));
   if (enabled.length === 0) return null;
@@ -242,21 +246,6 @@ function setControlsModel(controls: AcpSession["controls"], modelId: string): bo
   return false;
 }
 
-function setControlsMode(controls: AcpSession["controls"], modeId: string): boolean {
-  const modeOption = controls.options?.find(
-    (option) => option.category === "mode" && option.kind.type === "select",
-  );
-  if (modeOption && applySelectValue(modeOption, modeId)) {
-    controls.modeId = modeId;
-    return true;
-  }
-  if (controls.modes?.some((mode) => mode.id === modeId && !mode.blocked)) {
-    controls.modeId = modeId;
-    return true;
-  }
-  return false;
-}
-
 export function resolvePreSessionControls({
   agent,
   savedControls,
@@ -291,12 +280,21 @@ export function resolvePreSessionControls({
     );
     if (effortOption) applySelectValue(effortOption, preferences.effort.value);
   }
-  if (preferences?.mode?.value) {
-    setControlsMode(controls, preferences.mode.value);
+  const initialGroups = groupControls(controls);
+  const mode = initialGroups.mode;
+  if (mode) {
+    // History supplies choices. Only a project grant can preselect Full access.
+    const offered = modeChoices(mode);
+    const saved = currentModeId(mode);
+    const preferred = offered.find((choice) => choice.id === preferences?.mode?.value
+      && (!choice.blocked || isFullAccessMode(choice.id)));
+    const requested = offered.find((choice) => choice.id === pending?.modeId && !choice.blocked);
+    const selected = requested?.id ?? preferred?.id ?? (isFullAccessMode(saved) ? null : saved);
+    if (mode.kind === "config" && mode.option.kind.type === "select") mode.option.kind.currentValue = selected;
+    controls.modeId = selected;
   }
 
   // Ensure a valid default model is selected when choices exist and none is active.
-  const initialGroups = groupControls(controls);
   const choices = modelChoices(initialGroups.model);
   const activeModel = currentModelId(initialGroups.model);
   if (choices.length > 0 && (!activeModel || !choices.some((choice) => choice.id === activeModel && !choice.blocked))) {
@@ -320,9 +318,6 @@ export function resolvePreSessionControls({
   }
   if (pending?.modelId) {
     setControlsModel(controls, pending.modelId);
-  }
-  if (pending?.modeId) {
-    setControlsMode(controls, pending.modeId);
   }
 
   return controls;
@@ -366,7 +361,9 @@ export function planPreSessionActions(
 
   if (modeOptionId) handledConfigIds.add(modeOptionId);
   if (wantedMode && groups.mode && wantedMode !== currentModeId(groups.mode)) {
-    if (groups.mode.kind === "config" && groups.mode.option.kind.type === "select") {
+    if (isFullAccessMode(wantedMode) && modeChoices(groups.mode).some((choice) => choice.id === wantedMode)) {
+      actions.push({ kind: "mode", modeId: wantedMode });
+    } else if (groups.mode.kind === "config" && groups.mode.option.kind.type === "select") {
       const valid = groups.mode.option.kind.options.some(
         (choice) => choice.value === wantedMode && !choice.blocked,
       );

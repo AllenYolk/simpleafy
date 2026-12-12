@@ -49,6 +49,7 @@ import {
   acpPrompt,
   acpSessions,
   acpSetConfigOption,
+  acpSetMode,
   acpSetModel,
   acpStart,
   onAcpEvent,
@@ -144,6 +145,29 @@ afterEach(async () => {
 afterAll(restore);
 
 describe("ACP start screen pre-session model & controls", () => {
+  it("connects for Full access confirmation before sending anything and keeps the draft", async () => {
+    vi.mocked(acpCatalog).mockResolvedValue([agent("codex")]);
+    const live = session("live", {
+      agentId: "codex",
+      controls: { models: [], modelId: "gpt-5.5", modelConfigId: "model", options: codexOptions() },
+    });
+    vi.mocked(acpSessions).mockResolvedValue([{ ...live, id: "past", status: "disconnected" }]);
+    vi.mocked(acpStart).mockResolvedValue({ session: live, permissions: [] });
+    vi.mocked(acpSetMode).mockResolvedValue({
+      session: { ...live, controls: { ...live.controls, options: codexOptions("agent-full-access") } },
+      permissions: [],
+    });
+    const ui = render(<AcpWorkspaceAssistant projectId="paper" />);
+    const trigger = await ui.findByTestId("acp-mode-picker");
+    expect(acpAgentPreferences).toHaveBeenCalledWith("codex", "paper");
+    typeMessage(ui.getByLabelText(enAi.acp.composerAriaLabel), "Check citations");
+    await chooseOption(trigger, "Full access");
+    await waitFor(() => expect(acpSetMode).toHaveBeenCalledExactlyOnceWith("paper", "live", "agent-full-access"));
+    await waitFor(() => expect(ui.getByTestId("acp-mode-picker")).toHaveTextContent("Full access"));
+    expect(ui.getByLabelText(enAi.acp.composerAriaLabel)).toHaveValue("Check citations");
+    expect(acpPrompt).not.toHaveBeenCalled();
+  });
+
   it("shows a loading state while the agent catalog is pending, then reveals pre-session model controls", async () => {
     const pendingCatalog = deferred<AcpAgentStatus[]>();
     vi.mocked(acpCatalog).mockReturnValueOnce(pendingCatalog.promise);

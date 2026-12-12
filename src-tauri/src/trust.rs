@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
@@ -200,6 +200,8 @@ struct TrustFile {
     folders: Vec<FolderGrant>,
     #[serde(default)]
     restricted_library: BTreeSet<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    cli_full_access: BTreeMap<String, BTreeMap<String, String>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -924,12 +926,45 @@ pub fn mark_library_restricted(project_id: &str) -> Result<(), AppError> {
     crate::paths::validate_project_id(project_id).map_err(unavailable)?;
     update(|file| {
         file.restricted_library.insert(project_id.to_string());
+        file.cli_full_access.remove(project_id);
+        Ok(())
+    })
+}
+
+pub(crate) fn cli_full_access(project: &str, agent: &str) -> Result<Option<String>, AppError> {
+    let file = read_trust_file().map_err(unavailable)?;
+    let mode = file
+        .cli_full_access
+        .get(project)
+        .and_then(|agents| agents.get(agent));
+    Ok(mode.filter(|_| is_trusted(project)).cloned())
+}
+
+pub(crate) fn set_cli_full_access(
+    project: &str,
+    agent: &str,
+    mode: Option<&str>,
+) -> Result<(), AppError> {
+    update(|file| {
+        if let Some(mode) = mode {
+            require_trusted(project, Capability::FullAccess)?;
+            file.cli_full_access
+                .entry(project.into())
+                .or_default()
+                .insert(agent.into(), mode.into());
+        } else if let Some(agents) = file.cli_full_access.get_mut(project) {
+            agents.remove(agent);
+            if agents.is_empty() {
+                file.cli_full_access.remove(project);
+            }
+        }
         Ok(())
     })
 }
 
 pub fn revoke_project(project_id: &str) -> Result<(), AppError> {
     update(|file| {
+        file.cli_full_access.remove(project_id);
         file.folders
             .retain(|grant| grant.id.as_deref() != Some(project_id));
         Ok(())
@@ -1187,7 +1222,7 @@ pub async fn revoke_folder_trust<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,
     project_id: String,
 ) -> Result<ProjectTrust, String> {
-    use tauri::Emitter as _;
+    use tauri::{Emitter as _, Manager as _};
     let revoke_id = project_id.clone();
     let trust = tauri::async_runtime::spawn_blocking(move || {
         crate::paths::validate_project_id(&revoke_id).map_err(unavailable)?;
@@ -1197,6 +1232,9 @@ pub async fn revoke_folder_trust<R: tauri::Runtime>(
     })
     .await
     .map_err(|error| error.to_string())??;
+    if let Some(runtime) = app.try_state::<std::sync::Arc<crate::acp::AcpRuntime>>() {
+        runtime.close_project_sessions(&project_id).await;
+    }
     let _ = app.emit("project-trust-changed", &project_id);
     Ok(trust)
 }

@@ -122,8 +122,8 @@ pub fn set_config_option_params(session: &str, config_id: &str, value: &ConfigVa
 }
 
 /// Whether a choice turns permission checks off (Claude's
-/// `bypassPermissions`, Codex's "Full access", YOLO modes). Simpleafy lists
-/// them but never selects them.
+/// `bypassPermissions`, Codex's "Full access", YOLO modes). Ordinary
+/// preferences and config changes must never enable these choices.
 pub fn is_bypass_choice(value: &str, name: &str) -> bool {
     let value = value.to_ascii_lowercase();
     let name = name.to_ascii_lowercase();
@@ -308,6 +308,24 @@ impl SessionControls {
                 }
             }
             _ => {}
+        }
+    }
+
+    pub fn current_mode(&self) -> Option<&str> {
+        match self.by_category("mode").map(|option| &option.kind) {
+            Some(ConfigKind::Select { current_value, .. }) => current_value.as_deref(),
+            _ => self.mode_id.as_deref(),
+        }
+    }
+
+    pub fn offers_full_access(&self, id: &str) -> bool {
+        if !matches!(id, "agent-full-access" | "full-access") {
+            return false;
+        }
+        match self.by_category("mode").map(|option| &option.kind) {
+            Some(ConfigKind::Select { options, .. }) => options.iter().any(|c| c.value == id),
+            None => self.modes.iter().any(|m| m.id == id),
+            _ => false,
         }
     }
 

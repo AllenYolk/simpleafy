@@ -687,7 +687,8 @@ describe("hand-offs from elsewhere in the app", () => {
     expect(group).toHaveAttribute("data-tool-activity-state", "error");
     expect(group).toHaveAttribute("data-failed-count", "1");
     expect(within(group).getByTestId("worked-steps-toggle")).toHaveAttribute("aria-expanded", "false");
-    expect(within(group).getByTestId("compact-tool-failure")).toHaveTextContent("1 failed · Run pdflatex");
+    expect(within(group).getByTestId("compact-tool-failure")).toHaveTextContent(/^1 failed$/);
+    expect(group).not.toHaveTextContent(/pdflatex|Missing/);
     expect(ui.getByRole("group", { name: "Agent permission" })).toHaveTextContent("Allow running pdflatex?");
   });
 

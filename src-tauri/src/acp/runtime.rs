@@ -94,6 +94,7 @@ fn pending_scope_notice_from_events(events: &[AcpEvent]) -> Option<PendingScopeN
 
 pub(super) struct LiveState {
     pub(super) record: SessionRecord,
+    pub(super) authorized_full_access: Option<String>,
     pub(super) saved: Option<SessionRecord>,
     pub(super) permissions: HashMap<String, PendingPermission>,
     pub(super) elicitations: HashMap<String, PendingElicitation>,
@@ -745,6 +746,29 @@ impl AcpRuntime {
         self.store.agent_preferences(agent_id)
     }
 
+    pub(super) fn project_agent_preferences(
+        &self,
+        project: &str,
+        agent: &str,
+    ) -> Result<AgentPreferences, String> {
+        use super::preferences::RememberedChoice;
+
+        let definition = self.definition(agent)?;
+        let mut prefs = self.store.agent_preferences(agent)?.normalized();
+        if let Some(value) = crate::trust::cli_full_access(project, agent)? {
+            prefs.mode = Some(RememberedChoice {
+                value,
+                name: "Full access".into(),
+            });
+        } else if prefs.mode.is_none() && catalog::is_codex(&definition) {
+            prefs.mode = Some(RememberedChoice {
+                value: "agent".into(),
+                name: "Auto review".into(),
+            });
+        }
+        Ok(prefs)
+    }
+
     pub async fn set_agent_preferences(
         self: &Arc<Self>,
         agent_id: &str,
@@ -1312,6 +1336,7 @@ impl AcpRuntime {
         let session = Arc::new(LiveSession {
             state: Mutex::new(LiveState {
                 record: record.clone(),
+                authorized_full_access: None,
                 saved: Some(record.clone()),
                 permissions: HashMap::new(),
                 elicitations: HashMap::new(),
@@ -1783,6 +1808,15 @@ impl AcpRuntime {
             .map_err(String::from)?;
         if record.status != SessionStatus::Ready {
             return Err("Connect and sign in to this agent before sending a message.".into());
+        }
+        if session
+            .state
+            .lock()
+            .map_err(|_| "The ACP session is unavailable.")?
+            .blocked_mode(None)
+            .is_some()
+        {
+            return Err("Choose an authorized agent mode before sending a message.".into());
         }
         // Hold the cloud sync turn guard for the entire turn + post-turn scope
         // reconciliation (including disconnect, cancel timeout, and log errors).
@@ -3853,6 +3887,7 @@ mod handoff_tests {
             ..SessionRecord::default()
         };
         let mut state = LiveState {
+            authorized_full_access: None,
             record: record.clone(),
             saved: Some(record),
             permissions: Default::default(),

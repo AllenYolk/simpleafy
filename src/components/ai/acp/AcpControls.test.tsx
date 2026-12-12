@@ -22,6 +22,7 @@ vi.mock("@/store/acp-sessions", () => ({
 }));
 
 import { acpRefreshPlanUsage, acpSetConfigOption, acpSetMode, acpSetModel, type AcpSession, type AcpSnapshot } from "@/lib/acp";
+import { useFolderAccessStore } from "@/store/folder-access";
 import {
   booleanOption, choice, chooseOption, claudeOptions, codexOptions, deferred, geminiControls, selectOption, session,
 } from "./tests/ui-fixtures";
@@ -64,6 +65,7 @@ beforeEach(() => {
 });
 afterEach(async () => {
   cleanup();
+  useFolderAccessStore.getState().reset(null);
   await new Promise((resolve) => setTimeout(resolve, 0));
 });
 afterAll(restore);
@@ -102,6 +104,38 @@ describe("AcpControls", () => {
     await openModelPicker();
     await chooseOption(screen.getByRole("combobox", { name: "Context" }), "1M");
     await waitFor(() => expect(acpSetConfigOption).toHaveBeenCalledWith("paper", "s", "context", "1m"));
+  });
+
+  it("keeps the current mode until native confirmation and lets the user switch back", async () => {
+    const original = withOptions(codexOptions());
+    const confirmation = deferred<AcpSnapshot>();
+    vi.mocked(acpSetMode).mockReturnValueOnce(confirmation.promise);
+    const ui = render(<AcpControls projectId="paper" session={original} disabled={false} onError={vi.fn()} />);
+    const trigger = screen.getByTestId("acp-mode-picker");
+    await chooseOption(trigger, "Full access");
+    expect(acpSetMode).toHaveBeenCalledWith("paper", "s", "agent-full-access");
+    expect(acpSetConfigOption).not.toHaveBeenCalled();
+    expect(trigger).toHaveTextContent("Auto review");
+    expect(trigger).toBeDisabled();
+    confirmation.resolve(snapshot(original));
+    await waitFor(() => expect(trigger).toBeEnabled());
+    expect(trigger).toHaveTextContent("Auto review");
+    const enabled = withOptions(codexOptions("agent-full-access"));
+    ui.rerender(<AcpControls projectId="paper" session={enabled} disabled={false} onError={vi.fn()} />);
+    expect(trigger).toHaveTextContent("Full access");
+    expect(trigger).toHaveClass("text-orange-700");
+    await chooseOption(trigger, "Workspace access");
+    expect(acpSetConfigOption).toHaveBeenCalledWith("paper", "s", "mode", "workspace-write");
+  });
+
+  it("keeps Full access disabled in an untrusted folder", async () => {
+    useFolderAccessStore.setState({
+      projectId: "paper",
+      trust: { trusted: false, source: null, parent: null, repository: null },
+    });
+    show(withOptions(codexOptions()));
+    fireEvent.pointerDown(screen.getByTestId("acp-mode-picker"), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    expect(await screen.findByRole("option", { name: /Full access/ })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("lists a bypass mode but does not let it be chosen", async () => {
