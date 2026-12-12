@@ -40,6 +40,11 @@ vi.mock("@/lib/toast", () => ({
   notifyError: vi.fn(),
 }));
 
+vi.mock("@/features/shared-bibliography", async importOriginal => ({
+  ...await importOriginal<typeof import("@/features/shared-bibliography")>(),
+  loadSharedBibliography: vi.fn(async () => ({ exists: false, content: "", contentHash: "", entries: [] })),
+}));
+
 import en from "@/i18n/locales/en/editor.json" with { type: "json" };
 import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";

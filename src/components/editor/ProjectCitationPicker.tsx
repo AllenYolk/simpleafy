@@ -1,3 +1,9 @@
+import { getEditorView } from "@/components/editor/cm/controller";
+import { familyNames, prepareCitation, scorePrepared } from "@/lib/zotero/ranking";
+import { normalizeDoi } from "@/lib/zotero/bib-text";
+import { projectBibliography } from "@/features/zotero-cite";
+import { addSharedEntry, loadSharedBibliography, sharedBibliographyHits, useSharedBibliographyStore } from "@/features/shared-bibliography";
+import { notifyError } from "@/lib/toast";
 import {
   AtSign,
   Search,
@@ -5,6 +11,7 @@ import {
 } from "lucide-react";
 import {
   useDeferredValue,
+  useEffect,
   useMemo,
   useState,
 } from "react";
@@ -31,7 +38,7 @@ function CitationRow({
   completion: CitationCompletion;
   onInsert: () => void;
 }>) {
-  const { t } = useTranslation(["common", "editor"]);
+  const { t } = useTranslation(["common", "editor", "references"]);
   return (
     <PopoverItem onClick={onInsert}>
       <span
@@ -66,7 +73,7 @@ export function ProjectCitationPicker({
 }: Readonly<{
   variant: "bar" | "menu";
 }>) {
-  const { t } = useTranslation(["common", "editor"]);
+  const { t } = useTranslation(["common", "editor", "references"]);
   const [query, setQuery] = useState("");
 
   return (
@@ -102,7 +109,7 @@ function CitationPickerContent({
   query: string;
   onQueryChange: (query: string) => void;
 }>) {
-  const { t } = useTranslation(["common", "editor"]);
+  const { t } = useTranslation(["common", "editor", "references"]);
   const deferredQuery = useDeferredValue(query);
   const listRef = useScrollTopOnChange(deferredQuery);
   const activePath = useFilesStore((state) => state.activePath);
@@ -132,9 +139,26 @@ function CitationPickerContent({
     [current, deferredQuery],
   );
 
+  const shared = useSharedBibliographyStore(state => state.data);
+  const sharedError = useSharedBibliographyStore(state => state.error);
+  useEffect(() => { void loadSharedBibliography().catch(() => {}); }, []);
+  const projectBib = projectBibliography();
+  const sharedHits = sharedBibliographyHits(deferredQuery, shared?.entries)
+    .filter(hit => {
+      const doi = normalizeDoi(hit.entry.doi);
+      return !projectBib.keys.has(hit.entry.key) && !(doi && projectBib.doiToKey.has(doi))
+        && !completions.some(entry => entry.key === hit.entry.key);
+    }).slice(0, 20);
   const listedKeys = useMemo(() => completions.map((completion) => completion.key), [completions]);
   const { hits: zoteroHits } = useFreshZoteroHits(deferredQuery, listedKeys, 20);
 
+  const ranked = [
+    ...completions.map(entry => ({ kind: "project" as const, entry, score: (scorePrepared(prepareCitation({
+      key: entry.key, title: entry.title ?? "", authors: familyNames(entry.author), year: entry.year,
+    }), deferredQuery) ?? 0) + 25 })),
+    ...sharedHits.map(hit => ({ ...hit, kind: "shared" as const })),
+    ...zoteroHits.map(entry => ({ kind: "zotero" as const, entry, score: entry.score })),
+  ].sort((a, b) => b.score - a.score);
   const insert = (completion: CitationCompletion) => {
     const files = useFilesStore.getState();
     const accepted = currentProjectIntelligence(
@@ -192,6 +216,8 @@ function CitationPickerContent({
       ) : null}
 
       <ZoteroHintBanner />
+      {shared && !shared.exists && <p className="px-2.5 py-1 text-xs text-muted-foreground">{t(($) => $.references.shared.missing)}</p>}
+      {sharedError && <p role="alert" className="px-2.5 py-1 text-xs text-destructive">{sharedError}</p>}
 
       <div ref={listRef} className="max-h-72 overflow-y-auto p-1">
         {status === "pending" && (
@@ -213,33 +239,38 @@ function CitationPickerContent({
             </span>
           </div>
         )}
-        {status === "ready" && completions.length === 0 && zoteroHits.length === 0 && (
+        {status === "ready" && completions.length === 0 && zoteroHits.length === 0 && sharedHits.length === 0 && (
           <div className="px-2 py-4 text-center text-xs text-muted-foreground">
             {deferredQuery
               ? t(($) => $.editor.citations.noMatches)
               : t(($) => $.editor.citations.noEntries)}
           </div>
         )}
-        {status === "ready" &&
-          completions.map((completion) => (
-            <CitationRow
-              key={completion.id}
-              completion={completion}
-              onInsert={() => insert(completion)}
-            />
-          ))}
-        {zoteroHits.length > 0 && (
-          <div data-testid="citation-picker-zotero">
-            <p className="px-2 pb-0.5 pt-1.5 text-[0.625rem] font-medium uppercase tracking-wide text-muted-foreground">
-              {t(($) => $.editor.citations.zoteroHeading)}
-            </p>
-            {zoteroHits.map((hit) => (
-              <PopoverItem key={`${hit.library}:${hit.itemKey}`} onClick={() => insertZoteroCitation(hit)}>
-                <ZoteroHitRow hit={hit} />
-              </PopoverItem>
-            ))}
-          </div>
-        )}
+        {ranked.map(candidate => {
+          if (candidate.kind === "project") {
+            return status === "ready" && <CitationRow key={candidate.entry.id} completion={candidate.entry} onInsert={() => insert(candidate.entry)} />;
+          }
+          if (candidate.kind === "zotero") {
+            const hit = candidate.entry;
+            return <PopoverItem key={`zotero:${hit.library}:${hit.itemKey}`} onClick={() => insertZoteroCitation(hit)}><ZoteroHitRow hit={hit} /></PopoverItem>;
+          }
+          const entry = candidate.entry;
+          return <PopoverItem key={`shared:${entry.key}`} onClick={() => {
+            const view = getEditorView();
+            const before = view?.state;
+            const path = useFilesStore.getState().activePath;
+            void addSharedEntry(entry).then(key => {
+              if (view && before && getEditorView() === view && path === useFilesStore.getState().activePath
+                && view.state.doc.eq(before.doc) && view.state.selection.eq(before.selection)) {
+                insertCitationKey(key);
+              }
+            }).catch(error => notifyError("insert shared citation", error));
+          }}>
+            <span className="flex min-w-0 flex-col text-xs"><span className="font-mono">{entry.key}</span>
+              <span className="truncate">{entry.title} · {t(($) => $.references.shared.title)}</span></span>
+          </PopoverItem>;
+        })}
+
       </div>
     </>
   );

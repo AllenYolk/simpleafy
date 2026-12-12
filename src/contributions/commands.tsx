@@ -1,3 +1,4 @@
+import { useSharedBibliographyStore } from "@/features/shared-bibliography";
 import { useReferencesStore } from "@/store/references";
 import {
   AlignLeft,
@@ -352,6 +353,15 @@ export function registerPaletteCommands() {
   const latexEquation = ins("\\begin{equation}\n  \n\\end{equation}\n");
   const latexLabel = ins(String.raw`\label{}`);
   const palette: PaletteRegistrar = (cmd) => registerCommand({ ...cmd, surfaces: ["palette"] });
+  palette({
+    id: "palette.shared-bibliography",
+    group: () => i18n.t(($) => $.shell.commandGroups.project),
+    label: () => i18n.t(($) => $.references.shared.add),
+    icon: () => <LibraryBig className="size-4" />,
+    order: 123,
+    when: ctx => !!ctx.projectId,
+    run: () => useSharedBibliographyStore.setState({ open: true }),
+  });
   palette({
     id: "palette.freeze-bibliography",
     group: () => i18n.t(($) => $.shell.commandGroups.project),

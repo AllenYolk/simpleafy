@@ -1,3 +1,5 @@
+import { addSharedEntry, loadSharedBibliography, sharedBibliographyHits, useSharedBibliographyStore, type SharedEntry } from "@/features/shared-bibliography";
+import { normalizeDoi } from "@/lib/zotero/bib-text";
 import {
   closeCompletion,
   insertCompletionText,
@@ -55,6 +57,7 @@ const TRAILING_MARKS = new Set([">", '"']);
 
 type Candidate =
   | { readonly kind: "project"; readonly entry: CitationCompletion; readonly score: number }
+  | { readonly kind: "shared"; readonly entry: SharedEntry; readonly score: number }
   | { readonly kind: "zotero"; readonly hit: ZoteroHit; readonly score: number };
 
 interface ProjectCandidate {
@@ -171,6 +174,12 @@ function rank(
     shown.add(citation.key);
     candidates.push({ kind: "project", entry: citation, score: score + 25 });
   }
+  for (const { entry, score } of sharedBibliographyHits(query)) {
+    const doi = normalizeDoi(entry.doi);
+    if (shown.has(entry.key) || bibliography.keys.has(entry.key) || (doi && bibliography.doiToKey.has(doi))) continue;
+    shown.add(entry.key);
+    candidates.push({ kind: "shared", entry, score: blank ? 0 : score });
+  }
   for (const hit of hits) {
     if (shown.has(hit.citationKey) || bibliography.keys.has(hit.citationKey) || existingKeyForHit(hit, bibliography)) continue;
     shown.add(hit.citationKey);
@@ -244,6 +253,21 @@ function build(
         }),
       };
     }
+    if (candidate.kind === "shared") {
+      const entry = candidate.entry;
+      return {
+        label: entry.key, displayLabel: entry.key, type: "constant",
+        detail: `${entry.title} · ${i18n.t(($) => $.references.shared.title)}`,
+        info: infoPanel([entry.title, entry.author, entry.year]),
+        apply: guarded(guard, (view, from, to) => {
+          void addSharedEntry(entry).then(key => {
+            if (completionRequestIsCurrent(guard, view.state)) {
+              view.dispatch(insertCompletionText(view.state, insertion(view, format, site, key), from, to));
+            }
+          }).catch(error => toast.error(String(error)));
+        }),
+      };
+    }
     const { hit } = candidate;
     return {
       label: hit.citationKey,
@@ -306,7 +330,9 @@ export function zoteroCitationSource(format: CiteFormat, base: CompletionSource)
     const searchable = zoteroSearchable(status) && status !== null;
     const cached = searchable && status ? cachedZoteroSearch(site.query, status.generation) : null;
     const request: CiteRequest = { context, guard, format, site, status, hint };
-    if ((!searchable || cached) && isSettled(baseValue)) {
+    const shared = useSharedBibliographyStore.getState().data === null
+      ? loadSharedBibliography().catch(error => { void logError("read shared bibliography", error); }) : null;
+    if (!shared && (!searchable || cached) && isSettled(baseValue)) {
       return build(request, cached, baseValue);
     }
     return (async () => {
@@ -322,6 +348,7 @@ export function zoteroCitationSource(format: CiteFormat, base: CompletionSource)
           entry = null;
         }
       }
+      await shared;
       const resolvedBase = await baseValue;
       if (context.aborted) return null;
       return build(request, entry, resolvedBase);
