@@ -304,7 +304,7 @@ describe("MessageItem rows", () => {
           role: "assistant",
           content: "",
           toolCalls: [
-            { id: "t1", name: "Read main.tex", status: "done", output: "section 1" },
+            { id: "t1", name: "Read main.tex", status: "error", output: "File not found" },
             {
               id: "t2",
               name: "Edit main.tex",
@@ -325,6 +325,8 @@ describe("MessageItem rows", () => {
     expect(within(group).getByTestId("agent-progress-rule")).toHaveClass("h-px", "motion-reduce:hidden");
     expect(toggle).toHaveClass("py-[2px]", "font-mono");
     expect(toggle).toHaveTextContent("Run latexmk");
+    expect(within(toggle).getByTestId("compact-tool-failure")).toHaveTextContent(/^1 failed$/);
+    expect(toggle).not.toHaveTextContent(/Read main.tex|File not found/);
     expect(within(group).getByTestId("compact-tool-counter")).toHaveTextContent("3 steps");
     expect(toggle.querySelector(".motion-reduce\\:inline")).toHaveTextContent("Working…");
     expect(toggle.querySelector(".animate-spin")).toBeNull();
@@ -379,6 +381,7 @@ describe("MessageItem rows", () => {
           toolCalls: [
             { id: "t1", name: "Read main.tex", status: "done" },
             { id: "t2", name: "Run latexmk", status: "error", output: "Undefined control sequence" },
+            { id: "t3", name: "Run biber --input-directory=references paper", status: "error", output: "Missing database" },
           ],
         }}
       />,
@@ -387,16 +390,20 @@ describe("MessageItem rows", () => {
     const failedGroup = screen.getByTestId("compact-tool-steps");
     const failedToggle = screen.getByTestId("worked-steps-toggle");
     expect(failedGroup).toHaveAttribute("data-tool-activity-state", "error");
-    expect(failedGroup).toHaveAttribute("data-failed-count", "1");
+    expect(failedGroup).toHaveAttribute("data-failed-count", "2");
     expect(screen.queryByTestId("agent-progress-rule")).toBeNull();
     expect(failedToggle).toHaveAttribute("aria-expanded", "false");
-    expect(failedToggle).toHaveTextContent("2 steps");
-    expect(screen.getByTestId("compact-tool-failure")).toHaveTextContent("1 failed · Run latexmk");
+    expect(failedToggle).toHaveTextContent("3 steps");
+    expect(screen.getByTestId("compact-tool-failure")).toHaveTextContent(/^2 failed$/);
+    expect(failedGroup).not.toHaveTextContent(/latexmk|biber|Undefined control sequence|Missing database/);
     expect(within(failedGroup).getByTestId("compact-tool-counter")).toHaveTextContent("14s");
 
     fireEvent.click(failedToggle);
     expect(container.querySelector('[data-tool-name="Run latexmk"]')).toHaveAttribute("data-tool-status", "error");
     fireEvent.click(within(screen.getByTestId("compact-tool-steps-list")).getByRole("button", { name: /Run latexmk/ }));
     expect(screen.getByText("Undefined control sequence")).toBeInTheDocument();
+    fireEvent.click(failedToggle);
+    expect(failedGroup).not.toHaveTextContent(/latexmk|biber|Undefined control sequence|Missing database/);
+    expect(screen.getByTestId("compact-tool-failure")).toHaveTextContent(/^2 failed$/);
   });
 });

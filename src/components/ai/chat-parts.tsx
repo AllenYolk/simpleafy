@@ -675,10 +675,7 @@ export function hasRunningCompactToolRow(msg: ChatMessage | undefined): boolean 
 const MONO_ACTION_TOKEN =
   /((?:[A-Za-z0-9._-]+\/)+[A-Za-z0-9._-]+|[A-Za-z0-9._-]+\.(?:tex|bib|cls|sty|pdf|md|json|ts|tsx|js|mjs|rs|py|aux|log|bbl|out|toc)|\b(?:latexmk|pdflatex|xelatex|lualatex|tectonic|biber|bibtex|typst|git)\b)/g;
 
-function ActionSummaryText({
-  text,
-  inheritColor = false,
-}: Readonly<{ text: string; inheritColor?: boolean }>) {
+function ActionSummaryText({ text }: Readonly<{ text: string }>) {
   const parts = text.split(MONO_ACTION_TOKEN);
   if (parts.length <= 1) return <>{text}</>;
   let offset = 0;
@@ -689,7 +686,7 @@ function ActionSummaryText({
         offset += part.length;
         if (!part) return null;
         return index % 2 === 1 ? (
-          <span key={key} className={cn("font-mono", !inheritColor && "text-foreground/85")}>
+          <span key={key} className="font-mono text-foreground/85">
             {part}
           </span>
         ) : (
@@ -719,9 +716,9 @@ function CompactToolSteps({
   const [open, setOpen] = usePersistentExpansion(scopedExpansionKey(expansionScope, "steps"), false);
   const listId = useId();
   const runningTools = tools.filter((tool) => tool.status === "running");
-  const failedTools = tools.filter((tool) => tool.status !== "running" && isToolFailed(tool));
+  const failedCount = tools.filter((tool) => tool.status !== "running" && isToolFailed(tool)).length;
   const running = runningTools.length > 0;
-  const state: "running" | "error" | "done" = running ? "running" : failedTools.length > 0 ? "error" : "done";
+  const state: "running" | "error" | "done" = running ? "running" : failedCount > 0 ? "error" : "done";
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
     if (!running || !isRealEpochMs(startedAt)) return;
@@ -732,21 +729,14 @@ function CompactToolSteps({
 
   const activeTool = runningTools.at(-1);
   const activeLabel = activeTool ? projectToolEntry(activeTool).label : undefined;
-  const lastFailed = failedTools.at(-1);
-  const failedLabel = lastFailed ? projectToolEntry(lastFailed).label : undefined;
   const stepCountText = t(($) => $.ai.chat.workedSteps.compactSteps, { count: tools.length });
   const duration = formatStepDuration(startedAt, running ? nowMs : updatedAt);
   const counterLabel = duration ? `${stepCountText} · ${duration}` : stepCountText;
-  const failureSummary =
-    failedTools.length > 0
-      ? failedLabel
-        ? t(($) => $.ai.chat.workedSteps.failedWithTool, { count: failedTools.length, tool: failedLabel })
-        : t(($) => $.ai.chat.workedSteps.failed, { count: failedTools.length })
-      : undefined;
-  const runningFailureBadge =
-    running && failedTools.length > 0
-      ? t(($) => $.ai.chat.workedSteps.failed, { count: failedTools.length })
-      : undefined;
+  const failureBadge = failedCount > 0 ? (
+    <span data-testid="compact-tool-failure" className="shrink-0 font-medium tabular-nums text-[var(--destructive-text)]">
+      {t(($) => $.ai.chat.workedSteps.failed, { count: failedCount })}
+    </span>
+  ) : null;
 
   return (
     <div
@@ -754,7 +744,7 @@ function CompactToolSteps({
       data-testid="compact-tool-steps"
       data-tool-activity-state={state}
       data-tool-count={tools.length}
-      data-failed-count={failedTools.length}
+      data-failed-count={failedCount}
     >
       {running ? <AgentProgressRule /> : null}
       <button
@@ -789,13 +779,11 @@ function CompactToolSteps({
             ) : (
               t(($) => $.ai.chat.workedSteps.workingIdle)
             )
-          ) : failureSummary ? (
+          ) : failureBadge ? (
             <>
               <span className="tabular-nums">{stepCountText}</span>
               <span aria-hidden="true" className="mx-1.5 text-muted-foreground/50">·</span>
-              <span data-testid="compact-tool-failure" className="font-medium text-[var(--destructive-text)]">
-                <ActionSummaryText text={failureSummary} inheritColor />
-              </span>
+              {failureBadge}
             </>
           ) : (
             <span className="tabular-nums">{counterLabel}</span>
@@ -803,14 +791,10 @@ function CompactToolSteps({
         </span>
         {running ? (
           <span className="ml-auto flex shrink-0 items-center gap-1.5 tabular-nums text-muted-foreground">
-            {runningFailureBadge ? (
-              <span data-testid="compact-tool-failure" className="font-medium text-[var(--destructive-text)]">
-                {runningFailureBadge}
-              </span>
-            ) : null}
+            {failureBadge}
             <span data-testid="compact-tool-counter">{counterLabel}</span>
           </span>
-        ) : failureSummary && duration ? (
+        ) : failureBadge && duration ? (
           <span data-testid="compact-tool-counter" className="ml-auto shrink-0 tabular-nums text-muted-foreground">
             {duration}
           </span>
