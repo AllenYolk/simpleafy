@@ -199,6 +199,7 @@ function remapTreePath(path: string, from: string, to: string): string {
 }
 
 const ROOT = "__root__";
+const TREE_INDENT = 14;
 
 function externalDrag(transfer: DataTransfer): boolean {
   return !carriesTreePath(transfer) && (carriesFiles(transfer) || carriesFilePaths(transfer));
@@ -1243,7 +1244,7 @@ export function NewEntryInput({
       : t(($) => $.workspace.files.newEntry.fileInRoot);
   };
   return (
-    <div style={{ paddingLeft: `${depth * 12 + 8}px` }} className="py-0.5">
+    <div style={{ paddingLeft: `${depth * TREE_INDENT + 8}px` }} className="py-0.5">
       <label htmlFor={inputId} className="sr-only">
         {newEntryLabel()}
       </label>
@@ -1289,7 +1290,7 @@ export function RenameEntryInput({
   );
 
   return (
-    <div style={{ paddingLeft: `${depth * 12 + 0}px` }} className="py-0.5">
+    <div style={{ paddingLeft: `${depth * TREE_INDENT + 8}px` }} className="py-0.5">
       <Input
         ref={inputRef}
         aria-label={t(($) => $.workspace.files.renameAriaLabel)}
@@ -1327,56 +1328,52 @@ function TreeRowIcon({
 }: Readonly<{ node: TreeNode; expanded: boolean; isMain: boolean; compiles: boolean; active: boolean }>) {
   const { t } = useTranslation(["workspace"]);
   const badges = useSettingsStore((state) => state.fileMarkers === "badges");
-  if (node.unreadable) {
-    return (
-      <>
-        <span aria-hidden className="w-3 shrink-0" />
-        {node.isDir ? (
-          <FolderLock className="size-[14px] shrink-0 text-[#8A909E] dark:text-[#8991A0]" />
-        ) : (
-          <FileLock className="size-[14px] shrink-0 text-[#8A909E] dark:text-[#8991A0]" />
-        )}
-      </>
-    );
-  }
-  if (node.isDir) {
-    return (
-      <>
-        <ChevronRight
-          className={cn(
-            "-mr-[3px] size-[11px] shrink-0 text-[#8A909E] transition-transform dark:text-[#8991A0]",
-            expanded && "rotate-90"
-          )}
-        />
-        <FolderIcon open={expanded} className="size-[14px] shrink-0" />
-      </>
-    );
-  }
+  const readableFile = !node.unreadable && !node.isDir;
+  const LockIcon = node.isDir ? FolderLock : FileLock;
   return (
-    <>
-      {isMain && <Star className="size-2.5 shrink-0 fill-current text-[#8A909E] dark:text-[#8991A0]" />}
-      {compiles && !isMain && (
-        <Tooltip label={t(($) => $.workspace.files.compileTarget)}>
-          <button
-            type="button"
-            data-testid="compile-target-marker"
-            aria-label={t(($) => $.workspace.files.compileTarget)}
-            onClick={(event) => {
-              event.stopPropagation();
-              void import("@/lib/compile-preview").then(({ recompileWithPreview }) => recompileWithPreview());
-            }}
-            className="flex size-3.5 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-sidebar-accent-foreground/10 hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
-          >
-            <Play aria-hidden className="size-3 fill-current" />
-          </button>
-        </Tooltip>
-      )}
-      {badges ? (
-        <FileBadge name={node.path} />
-      ) : (
-        <FileIcon name={node.path} active={active} className="size-[14px] shrink-0" />
-      )}
-    </>
+    <span className="flex shrink-0 items-center gap-[3px]">
+      <span className="flex w-[11px] shrink-0 justify-center">
+        {!node.unreadable && node.isDir && (
+          <ChevronRight
+            aria-hidden
+            className={cn(
+              "size-[11px] text-[#8A909E] transition-transform dark:text-[#8991A0]",
+              expanded && "rotate-90"
+            )}
+          />
+        )}
+        {readableFile && isMain && (
+          <Star aria-hidden className="size-2.5 fill-current text-[#8A909E] dark:text-[#8991A0]" />
+        )}
+        {readableFile && compiles && !isMain && (
+          <Tooltip label={t(($) => $.workspace.files.compileTarget)}>
+            <button
+              type="button"
+              data-testid="compile-target-marker"
+              aria-label={t(($) => $.workspace.files.compileTarget)}
+              onClick={(event) => {
+                event.stopPropagation();
+                void import("@/lib/compile-preview").then(({ recompileWithPreview }) => recompileWithPreview());
+              }}
+              className="flex size-3.5 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-sidebar-accent-foreground/10 hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
+            >
+              <Play aria-hidden className="size-3 fill-current" />
+            </button>
+          </Tooltip>
+        )}
+      </span>
+      <span className={cn("flex justify-center", badges ? "w-8.5" : "w-[14px]")}>
+        {node.unreadable ? (
+          <LockIcon className="size-[14px] text-[#8A909E] dark:text-[#8991A0]" />
+        ) : node.isDir ? (
+          <FolderIcon open={expanded} className="size-[14px]" />
+        ) : badges ? (
+          <FileBadge name={node.path} />
+        ) : (
+          <FileIcon name={node.path} active={active} className="size-[14px]" />
+        )}
+      </span>
+    </span>
   );
 }
 
@@ -1613,7 +1610,7 @@ function TreeRow({
       aria-disabled={unreadable ? true : undefined}
       title={hint}
       className={treeRowClass(isActive, isSelected, isDropTarget)}
-      style={{ paddingLeft: `${depth * 14 + 8}px` }}
+      style={{ paddingLeft: `${depth * TREE_INDENT + 8}px` }}
       onClick={activate}
       onKeyDown={onRowKeyDown}
       onDragStart={onDragStart}
@@ -1668,7 +1665,7 @@ function TreeRow({
   return (
     <div data-row-window-item className="relative h-8">
       {depth > 0
-        ? Array.from({ length: depth }, (_, level) => level * 14 + 13).map((left) => (
+        ? Array.from({ length: depth }, (_, level) => level * TREE_INDENT + 13).map((left) => (
             <span
               key={`indent-${left}`}
               aria-hidden
@@ -1750,7 +1747,7 @@ function FlatTreeRows({
             key={item.key}
             role="note"
             className="flex h-8 items-center truncate pr-2 text-[0.6875rem] leading-snug text-muted-foreground"
-            style={{ paddingLeft: `${item.depth * 12 + 8}px` }}
+            style={{ paddingLeft: `${item.depth * TREE_INDENT + 8}px` }}
           >
             {t(($) => $.workspace.files.partialFolder)}
           </p>
