@@ -4,7 +4,8 @@ Issues and specs for this repo live as GitHub issues in **AllenYolk/simpleafy** 
 
 ## Conventions
 
-- **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.
+- **Create an issue**: `gh issue create -R AllenYolk/simpleafy --title "..." --body "..."`. Use a heredoc for multi-line bodies.
+- **After creating a batch of issues, you must [sync Project #7 manually](project-sync.md#批量建票后必须手动同步-project-7).** Add any missing issues to the board, then run `scripts/project-sync.sh && scripts/project-sync.sh --check` once for the batch. Do not wait for the daily run.
 - **Read an issue**: `gh issue view <number> --json number,title,body,labels,comments`.
 - **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
 - **Make an issue a sub-issue of a parent**: `gh issue create --parent <parent> ...`, or `gh issue edit <parent> --add-sub-issue <child>` afterwards (`gh` 2.94+). Older `gh`: `gh api --method POST repos/<owner>/<repo>/issues/<parent>/sub_issues -F sub_issue_id=<child-db-id>` (database id, as in **Blocking** below). Without sub-issues, put `Part of #<parent>` at the top of the child body.

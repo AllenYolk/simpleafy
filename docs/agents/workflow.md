@@ -2,6 +2,8 @@
 
 适用于在任意机器（`mbp` / `mini` 或后续新增环境）上由 agent 接力推进 simpleafy 开发的标准流程。规则以本文件为准；看板字段底层细节见 `docs/agents/project-sync.md`，多机基础配置见 `docs/agents/machines.md`。
 
+**批量创建 issue 后，建票人必须立即[手动同步 Project #7](project-sync.md#批量建票后必须手动同步-project-7)**，确认本批票已入板且阶段正确后再交接。不要等每日任务。
+
 ## 1. 挑票与认领（Project #7 `Machine` 字段）
 
 1. **先看看板再挑票**：开始任何开发前，只读查询 GitHub Project #7（`AllenYolk` 名下）中 open 的 issue 及其 `Machine` 字段：

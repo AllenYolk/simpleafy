@@ -4,6 +4,14 @@
 
 `scripts/project-sync.sh` 只把 issue milestone 映射到看板的 `阶段`：M0→基线、M1→清理、M2→核心、M3→打磨。没有 milestone 或没有匹配阶段时保留原值。优先级、看板成员和 issue 本身保持不变。
 
+## 批量建票后必须手动同步 Project #7
+
+**每批 issue 创建完毕后，建票人必须立即完成入板、同步和核对，再汇报建票完成。** 每日任务只作兜底。
+
+1. 对照本批 issue 编号检查 [Project #7](https://github.com/users/AllenYolk/projects/7)。对每张缺失的票，在仓库根目录运行 `scripts/machine-project.sh <编号>`，只传编号即可入板，无需认领或改动 `Status`、`Machine`。
+2. 全部入板后，在仓库根目录执行一次 `scripts/project-sync.sh && scripts/project-sync.sh --check`。该命令同步并检查整个看板的阶段，本地执行不消耗 Actions 分钟。
+3. 确认检查退出码为 0，并在看板逐张核对本批票和对应阶段。`--check` 只检查已入板的事项，无法发现漏加的票。若有遗漏或命令失败，补齐或排障后重新同步并核对。仍未完成时，列出受影响的票号和原因。
+
 ## 检查和执行
 
 ```bash
@@ -16,8 +24,6 @@ scripts/project-sync.sh --issue 20  # 只处理一张票
 
 ## 自动化
 
-配置在 `.github/project.json`。`.github/workflows/project-sync.yml` 在 issue 事件、每日 03:17 UTC 及手动触发时同步阶段。它使用带 `repo` + `project` scope 的仓库 secret `PROJECT_TOKEN`；未配置时跳过并记录 warning。
-
-同步只处理已在板上的事项。新票用 `scripts/machine-project.sh` 或看板 UI 加入，避免把上游继承的所有 issue 自动搬进板。
+配置在 `.github/project.json`。`.github/workflows/project-sync.yml` 仅在每日 03:17 UTC（北京时间 11:17）或手动触发时同步阶段。issue 事件不再触发同步。工作流使用带 `repo` + `project` scope 的仓库 secret `PROJECT_TOKEN`，未配置时跳过并记录 warning。
 
 所有 `gh issue` 调用显式使用 `-R AllenYolk/simpleafy`，避免本仓库的 `upstream` remote 把操作导向 Simpleafy。`gh repo set-default AllenYolk/simpleafy` 可设置本地默认值，但不替代脚本中的显式仓库参数。
