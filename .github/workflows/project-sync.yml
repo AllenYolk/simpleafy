@@ -1,11 +1,8 @@
 name: Project sync
 
-# The board is a projection of the issues (docs/agents/project-sync.md). This job keeps it
-# honest without anyone remembering to: every issue event, plus a daily safety net.
+# Batch milestone changes daily. Run manually when the board needs an earlier refresh.
 
 on:
-  issues:
-    types: [opened, closed, reopened, labeled, unlabeled, milestoned, demilestoned]
   workflow_dispatch:
   schedule:
     - cron: "17 3 * * *"
