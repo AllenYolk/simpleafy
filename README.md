@@ -61,7 +61,7 @@ All three tracks converge into a single flat **turn timeline** in the Agent pane
 - **Checkpoints & Git**: Content-addressed **Checkpoints** captured automatically after every successful compile, alongside a built-in Git source control panel and integrated terminal.
 - **Single-Active Cloud Sync**: Optional incremental multi-Mac sync for library projects (`~/.simpleafy/projects`, supporting up to 16 GiB chunked files, content-hash deduplication, conflict-copy protection, and cross-machine `settings.json` sync) over **S3-compatible storage (AWS S3 / Cloudflare R2 / MinIO)** or **Dropbox (PKCE)**. At most one backend is active at a time, credentials live in macOS Keychain, and 60-second auto-sync automatically suspends while a CLI agent turn or frozen-region reconciliation is running.
 - **One-Way Project Import**: Start from a blank LaTeX project, open any local folder in place, or import from a ZIP archive, Git repository, arXiv source bundle, or Overleaf account.
-- **`simpleafy` CLI & MCP Server**: Run `simpleafy compile`, `simpleafy check`, `simpleafy lint`, and `simpleafy mcp` from any terminal or coding agent, backed by 5 bundled research-writing skills (`simpleafy-latex-build`, `simpleafy-pre-submission`, `simpleafy-verify-claims`, `simpleafy-review-manuscript`, `simpleafy-literature-sweep`).
+- **[CLI and MCP server](docs/cli.md)** Run `simpleafy compile`, `check`, `lint`, `verify-bib` or `mcp` from a terminal or coding agent. The [six bundled skills](docs/Skills.md#the-three-tiers) cover literature, BibTeX, compilation, claim verification, review and submission.
 
 ---
 
