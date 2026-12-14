@@ -21,6 +21,7 @@ export function resolveEditScope(
   editor: EditorState | null,
   index: ProjectIndex | null,
 ): EditScope | null {
+  if (kind === "selection" && editor?.selection.main.empty) return null;
   let from = 0;
   let to = source.length;
   let title = "";
@@ -33,7 +34,6 @@ export function resolveEditScope(
     };
     const selection = editor.selection.main;
     if (kind === "selection") {
-      if (selection.empty) return null;
       from = offset(selection.from);
       to = offset(selection.to);
     } else {

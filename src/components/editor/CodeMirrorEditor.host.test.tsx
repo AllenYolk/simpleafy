@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import { EditorState, type Extension } from "@codemirror/state";
+import { setEditorDocumentPath } from "@simpleafy/editor";
 import { emacsModeExtension } from "@simpleafy/editor/emacs-mode";
 import { stickyScrollFor } from "@simpleafy/editor/sticky-scroll";
 import { EditorView, type KeyBinding } from "@codemirror/view";
@@ -146,7 +147,23 @@ describe("features only the desktop host supplies", () => {
       expect(view.state.field(frozenScopeField).editableTo).toBe(6);
       expect(updates).toBe(2);
 
+      const switchFile = (path: string, content: string) => {
+        useFilesStore.setState({ activePath: path, files: { [path]: { content, dirty: false } } });
+        view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: content } });
+        setEditorDocumentPath(path);
+      };
+      switchFile("other.tex", "other");
+      expect(view.state.field(frozenScopeField).mode).toBe("whole-file");
+      switchFile("main.tex", "he!llo world");
+      expect(view.state.field(frozenScopeField).editableTo).toBe(6);
+      expect(scope.to).toBe(5);
+
+      switchFile("other.tex", "other");
+      switchFile("main.tex", "changed in background");
+      expect(view.state.field(frozenScopeField).editableTo).toBe(5);
+      switchFile("other.tex", "other");
       useAcpSessionsStore.setState({ activeTurnScopes: {} });
+      switchFile("main.tex", "changed in background");
       expect(view.state.field(frozenScopeField).mode).toBe("none");
     } finally {
       setEditorView(null);
