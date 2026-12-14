@@ -459,5 +459,3 @@ export function AcpHistoryDialog({
     </ModalShell>
   );
 }
-
-export default AcpHistoryDialog;

@@ -31,7 +31,6 @@ import type {
   ProjectDefinitionKind,
   ProjectDiagnostic,
   ProjectEdge,
-  ProjectIntelligenceEngine,
   ProjectUse,
   ProjectUseKind,
   LatexDefinitionArguments,
@@ -389,35 +388,11 @@ export function latexCommandKeyTokens(
   );
 }
 
-function definitionKind(
-  symbol: Sym,
-): ProjectDefinitionKind | null {
-  switch (symbol.kind) {
-    case "section":
-    case "label":
-    case "macro":
-    case "environment":
-    case "bibentry":
-      return symbol.kind;
-    case "theorem":
-      return "environment";
-    case "glossary":
-      return "label";
-    default:
-      return null;
-  }
-}
-
 function projectUseKind(
   symbol: Sym,
   source: string,
 ): ProjectUseKind | null {
   switch (symbol.kind) {
-    case "ref":
-    case "atuse":
-      return "reference";
-    case "cite":
-      return "citation";
     case "macrouse":
       return "macro";
     case "envuse":
@@ -442,117 +417,47 @@ function uniqueById<T extends { readonly id: string }>(
   });
 }
 
-interface DelimiterScanState {
-  readonly pairs: Record<string, string>;
-  readonly closers: ReadonlySet<string>;
-  readonly stack: { char: string; offset: number }[];
-}
-
-function delimiterStepReportsClosing(
-  masked: string,
-  offset: number,
-  state: DelimiterScanState,
-): boolean {
-  const char = masked[offset];
-  if (precedingBackslashCount(masked, offset, 0) % 2 === 1) {
-    return false;
-  }
-  if (char in state.pairs) {
-    state.stack.push({ char, offset });
-    return false;
-  }
-  if (!state.closers.has(char)) return false;
-  const expected = state.stack.at(-1);
-  if (expected && state.pairs[expected.char] === char) {
-    state.stack.pop();
-    return false;
-  }
-  return true;
-}
-
-function pushUnexpectedDelimiter(
-  file: string,
-  starts: readonly number[],
-  offset: number,
-  char: string,
-  diagnostics: ProjectDiagnostic[],
-): void {
-  diagnostics.push({
-    id: stableId("diag", file, offset, "unexpected-delimiter", char),
-    source: "project-intelligence",
-    severity: "error",
-    code: "malformed-source",
-    message: { key: "unexpectedClosingDelimiter", params: { char } },
-    location: location(file, starts, offset, offset + 1),
-    related: [],
-  });
-}
-
-function pushUnclosedDelimiters(
-  file: string,
-  starts: readonly number[],
-  state: DelimiterScanState,
-  diagnostics: ProjectDiagnostic[],
-): void {
-  for (const unmatched of state.stack.slice(-32)) {
-    const expected = state.pairs[unmatched.char];
-    diagnostics.push({
-      id: stableId(
-        "diag",
-        file,
-        unmatched.offset,
-        "unclosed-delimiter",
-        unmatched.char,
-      ),
-      source: "project-intelligence",
-      severity: "error",
-      code: "malformed-source",
-      message: {
-        key: "unclosedDelimiter",
-        params: { char: unmatched.char, expected: expected ?? "" },
-      },
-      location: location(
-        file,
-        starts,
-        unmatched.offset,
-        unmatched.offset + 1,
-      ),
-      related: [],
-    });
-  }
-}
-
 function addDelimiterDiagnostics(
   file: string,
   masked: string,
   starts: readonly number[],
   diagnostics: ProjectDiagnostic[],
 ): boolean {
-  const pairs: Record<string, string> = { "{": "}" };
-  const state: DelimiterScanState = {
-    pairs,
-    closers: new Set(Object.values(pairs)),
-    stack: [],
-  };
-  let partial = false;
-  for (let offset = 0; offset < masked.length; offset++) {
-    if (!delimiterStepReportsClosing(masked, offset, state)) continue;
-    partial = true;
-    pushUnexpectedDelimiter(
-      file,
-      starts,
-      offset,
-      masked[offset],
-      diagnostics,
-    );
+  const before = diagnostics.length;
+  const openings: number[] = [];
+  const brace = /[{}]/g;
+  while (brace.test(masked)) {
+    const offset = brace.lastIndex - 1;
+    if (precedingBackslashCount(masked, offset, 0) % 2 === 1) continue;
+    if (masked[offset] === "{") {
+      openings.push(offset);
+    } else if (openings.length) {
+      openings.pop();
+    } else {
+      diagnostics.push({
+        id: stableId("diag", file, offset, "unexpected-delimiter", "}"),
+        source: "project-intelligence",
+        severity: "error",
+        code: "malformed-source",
+        message: { key: "unexpectedClosingDelimiter", params: { char: "}" } },
+        location: location(file, starts, offset, offset + 1),
+        related: [],
+      });
+    }
   }
-  if (state.stack.length > 0) {
-    partial = true;
-    pushUnclosedDelimiters(file, starts, state, diagnostics);
+  for (const offset of openings.slice(-32)) {
+    diagnostics.push({
+      id: stableId("diag", file, offset, "unclosed-delimiter", "{"),
+      source: "project-intelligence",
+      severity: "error",
+      code: "malformed-source",
+      message: { key: "unclosedDelimiter", params: { char: "{", expected: "}" } },
+      location: location(file, starts, offset, offset + 1),
+      related: [],
+    });
   }
-  return partial;
+  return diagnostics.length !== before;
 }
-
 
 function latexEnvironmentDiagnostics(
   file: string,
@@ -636,7 +541,6 @@ function latexEnvironmentDiagnostics(
 
 function addUse(
   list: ProjectUse[],
-  engine: ProjectIntelligenceEngine,
   file: string,
   starts: readonly number[],
   kind: ProjectUseKind,
@@ -649,7 +553,7 @@ function addUse(
   const use: ProjectUse = {
     id: stableId("use", "local", file, from, kind, name),
     source: "local",
-    engine,
+    engine: "latex",
     kind,
     name,
     location: location(file, starts, from, to),
@@ -664,7 +568,6 @@ function addUse(
 
 function addDefinition(
   list: ProjectDefinition[],
-  engine: ProjectIntelligenceEngine,
   file: string,
   starts: readonly number[],
   kind: ProjectDefinitionKind,
@@ -678,7 +581,7 @@ function addDefinition(
   const definition: ProjectDefinition = {
     id: stableId("def", "local", file, from, kind, name),
     source: "local",
-    engine,
+    engine: "latex",
     kind,
     name,
     location: location(file, starts, from, to),
@@ -1139,7 +1042,6 @@ function addClassicMacroDefinitions(
     if (!latexGroup(masked, parsed.next)) continue;
     addDefinition(
       definitions,
-      "latex",
       file,
       starts,
       "macro",
@@ -1184,7 +1086,6 @@ function addXparseMacroDefinitions(
     const argumentsMetadata = xparseLatexArguments(value);
     addDefinition(
       definitions,
-      "latex",
       file,
       starts,
       "macro",
@@ -1223,7 +1124,6 @@ function addTexDefDefinitions(
     const nameFrom = match.index + match[0].lastIndexOf(match[1]) + 1;
     addDefinition(
       definitions,
-      "latex",
       file,
       starts,
       "macro",
@@ -1256,7 +1156,6 @@ function addMathOperatorDefinitions(
       match.index + match[0].lastIndexOf(`\\${match[1]}`) + 1;
     addDefinition(
       definitions,
-      "latex",
       file,
       starts,
       "macro",
@@ -1309,7 +1208,6 @@ function addClassicEnvironmentDefinitions(
         .indexOf(name);
     addDefinition(
       definitions,
-      "latex",
       file,
       starts,
       "environment",
@@ -1362,7 +1260,6 @@ function addXparseEnvironmentDefinitions(
         .indexOf(name);
     addDefinition(
       definitions,
-      "latex",
       file,
       starts,
       "environment",
@@ -1390,7 +1287,6 @@ function addTheoremDefinitions(
       match.index + match[0].lastIndexOf(match[1]);
     addDefinition(
       definitions,
-      "latex",
       file,
       starts,
       "environment",
@@ -1441,17 +1337,13 @@ function latexPackageReferences(
 }
 
 function latexAdditionalSyntax(
-  file: string,
-  source: string,
+  context: LatexContext,
   masked: string,
-  starts: readonly number[],
-  definitions: ProjectDefinition[],
-  uses: ProjectUse[],
-  edges: ProjectEdge[],
+  closingByOpening: CommandGroupIndex,
 ): void {
+  const { file, source, starts, definitions, uses, edges } = context;
   addDefinition(
     definitions,
-    "latex",
     file,
     starts,
     "file",
@@ -1469,7 +1361,6 @@ function latexAdditionalSyntax(
     definitions,
   );
 
-  const closingByOpening = buildCommandGroupIndex(masked);
   addLatexKeyedDefinitions(
     file,
     source,
@@ -1507,7 +1398,6 @@ function addLatexKeyedDefinitions(
     for (const token of latexLogicalGroupTokens(source, group, false)) {
       addDefinition(
         definitions,
-        "latex",
         file,
         starts,
         match[1] === "label" ? "label" : "anchor",
@@ -1535,7 +1425,6 @@ function addLatexKeyUses(
   )) {
     addUse(
       uses,
-      "latex",
       file,
       starts,
       token.kind,
@@ -1569,7 +1458,6 @@ function addLatexGlossaryUses(
     for (const token of latexLogicalGroupTokens(source, group, false)) {
       addUse(
         uses,
-        "latex",
         file,
         starts,
         "glossary",
@@ -1601,7 +1489,6 @@ function addLatexInputEdges(
     const target = resolveProjectPath(file, raw);
     const use = addUse(
       uses,
-      "latex",
       file,
       starts,
       "include",
@@ -1631,7 +1518,6 @@ function addLatexImportEdges(
     const target = resolveProjectPath(file, raw);
     const use = addUse(
       uses,
-      "latex",
       file,
       starts,
       "import",
@@ -1691,7 +1577,6 @@ function addLatexAssetEdges(
     const target = resolveProjectPath(file, raw);
     const use = addUse(
       uses,
-      "latex",
       file,
       starts,
       "asset",
@@ -1712,7 +1597,6 @@ function addLatexAssetEdges(
     const target = resolveProjectPath(file, raw);
     const use = addUse(
       uses,
-      "latex",
       file,
       starts,
       "asset",
@@ -1745,7 +1629,6 @@ function addLatexLinkEdges(
     if (anchorName && !external) {
       addUse(
         uses,
-        "latex",
         file,
         starts,
         "reference",
@@ -1762,7 +1645,6 @@ function addLatexLinkEdges(
     const target = resolveProjectPath(file, rawPath);
     const use = addUse(
       uses,
-      "latex",
       file,
       starts,
       "link",
@@ -1800,7 +1682,6 @@ function addLatexBibliographyEdges(
         bibliographyCandidatePaths(raw, file, bibliographyEngine)[0] ?? null;
       const use = addUse(
         uses,
-        "latex",
         file,
         starts,
         "bibliography",
@@ -1832,7 +1713,6 @@ function addLatexCommandCandidates(
     const nameOffset = match.index + 1;
     addUse(
       uses,
-      "latex",
       file,
       starts,
       "macro",
@@ -1845,8 +1725,7 @@ function addLatexCommandCandidates(
   }
 }
 
-interface LegacyContext {
-  readonly engine: ProjectIntelligenceEngine;
+interface LatexContext {
   readonly file: string;
   readonly source: string;
   readonly starts: readonly number[];
@@ -1856,97 +1735,43 @@ interface LegacyContext {
   readonly fullRanges: Map<string, SourceRange>;
 }
 
-const EDGE_USE_KINDS = new Set<ProjectUseKind>([
-  "include",
-  "import",
-  "link",
-  "asset",
-  "bibliography",
-]);
-
-function legacyDefinitionSkipped(
-  engine: ProjectIntelligenceEngine,
-  symbol: Sym,
-): boolean {
-  return engine === "latex" && symbol.kind === "label";
-}
-
 function addLegacyDefinitions(
-  context: LegacyContext,
+  context: LatexContext,
   symbols: readonly Sym[],
 ): void {
-  const { engine, file, starts, definitions, fullRanges } = context;
+  const { file, starts, definitions, fullRanges } = context;
   for (const symbol of symbols) {
-    if (legacyDefinitionSkipped(engine, symbol)) continue;
-    const kind = definitionKind(symbol);
-    if (!kind) continue;
-    if (
-      engine === "latex" &&
-      (kind === "macro" || kind === "environment")
-    ) {
-      continue;
-    }
+    if (symbol.kind !== "section" && symbol.kind !== "bibentry" && symbol.kind !== "glossary") continue;
     const definition = addDefinition(
       definitions,
-      engine,
       file,
       starts,
-      kind,
+      symbol.kind === "glossary" ? "label" : symbol.kind,
       symbol.name,
       symbol.nameFrom,
       symbol.nameTo,
       undefined,
       symbol.level,
     );
-    fullRanges.set(
-      definition.id,
-      rangeFromOffsets(starts, symbol.from, symbol.to),
-    );
+    fullRanges.set(definition.id, rangeFromOffsets(starts, symbol.from, symbol.to));
   }
-}
-
-function legacyUseSkipped(
-  engine: ProjectIntelligenceEngine,
-  kind: ProjectUseKind,
-): boolean {
-  return engine === "latex" && (kind === "reference" || kind === "citation");
-}
-
-function legacyUseTarget(
-  engine: ProjectIntelligenceEngine,
-  file: string,
-  symbol: Sym,
-): string | undefined {
-  if (symbol.kind === "inputedge" && engine === "latex") {
-    return resolveProjectPath(file, symbol.name) ?? undefined;
-  }
-  return symbol.target;
-}
-
-/** An `\\input` shown in verbatim text opens nothing. */
-function withoutShownInputs(uses: readonly Sym[], source: string): readonly Sym[] {
-  if (!uses.some((use) => use.kind === "inputedge")) return uses;
-  const masked = maskLatexIgnoredRegions(source);
-  return uses.filter((use) => use.kind !== "inputedge" || masked[use.from] === "\\");
-}
-
-function legacyUseSyntax(symbol: Sym): ProjectUse["syntax"] {
-  return symbol.counter ? "counter" : "explicit";
 }
 
 function addLegacyUses(
-  context: LegacyContext,
+  context: LatexContext,
   symbols: readonly Sym[],
+  masked: string,
 ): void {
-  const { engine, file, source, starts, uses, edges } = context;
+  const { file, source, starts, uses, edges } = context;
   for (const symbol of symbols) {
+    // An input shown inside verbatim text opens nothing.
+    const input = symbol.kind === "inputedge";
+    if (input && masked[symbol.from] !== "\\") continue;
     const kind = projectUseKind(symbol, source);
     if (!kind) continue;
-    if (legacyUseSkipped(engine, kind)) continue;
-    const target = legacyUseTarget(engine, file, symbol);
+    const target = input ? resolveProjectPath(file, symbol.name) ?? undefined : symbol.target;
     const use = addUse(
       uses,
-      engine,
       file,
       starts,
       kind,
@@ -1954,16 +1779,14 @@ function addLegacyUses(
       symbol.nameFrom,
       symbol.nameTo,
       target,
-      legacyUseSyntax(symbol),
+      symbol.counter ? "counter" : "explicit",
     );
-    if (EDGE_USE_KINDS.has(kind)) {
-      edges.push(edgeForUse(use, target ?? null));
-    }
+    if (input) edges.push(edgeForUse(use, target ?? null));
   }
 }
 
 function analyzeLatexBody(
-  context: LegacyContext,
+  context: LatexContext,
   diagnostics: ProjectDiagnostic[],
 ): {
   partial: boolean;
@@ -1971,25 +1794,22 @@ function analyzeLatexBody(
   searchPaths: LatexSearchPaths;
   unitFacts: LatexUnitFacts | undefined;
 } {
-  const { file, source, starts, definitions, uses, edges } = context;
+  const { file, source, starts, definitions } = context;
+  const legacy = parseFile(file, source);
   const ignored = latexIgnoredRanges(source);
   const masked = maskLatexIgnoredRegions(source, ignored);
+  addLegacyDefinitions(context, legacy.defs);
+  addLegacyUses(context, legacy.uses, masked);
+
+  const closingByOpening = buildCommandGroupIndex(masked);
   const unitFacts = latexUnitFacts(file, source, masked);
-  latexAdditionalSyntax(
-    file,
-    source,
-    masked,
-    starts,
-    definitions,
-    uses,
-    edges,
-  );
+  latexAdditionalSyntax(context, masked, closingByOpening);
   const packageRefs = latexPackageReferences(
     file,
     source,
     masked,
     starts,
-    buildCommandGroupIndex(masked),
+    closingByOpening,
   );
   const ast = astAugmentLatexFile(file, source, starts);
   if (ast) definitions.push(...ast.definitions);
@@ -2065,42 +1885,20 @@ export function analyzeProjectFile(
     return parseBibtexIntelligence(file, source, sourceRevision);
   }
 
-  const starts = lineStarts(source);
-  const legacy = parseFile(file, source);
   const diagnostics: ProjectDiagnostic[] = [];
-  const context: LegacyContext = {
-    engine,
+  const context: LatexContext = {
     file,
     source,
-    starts,
+    starts: lineStarts(source),
     definitions: [],
     uses: [],
     edges: [],
-    fullRanges: new Map<string, SourceRange>(),
+    fullRanges: new Map(),
   };
-
-  addLegacyDefinitions(context, legacy.defs);
-  addLegacyUses(context, engine === "latex" ? withoutShownInputs(legacy.uses, source) : legacy.uses);
-
-  let partial = false;
-  let packageRefs: PackageReference[] = [];
-  let searchPaths = NO_SEARCH_PATHS;
-  let unitFacts: LatexUnitFacts | undefined;
-  if (engine === "latex") {
-    const latex = analyzeLatexBody(context, diagnostics);
-    partial = latex.partial;
-    packageRefs = latex.packageRefs;
-    searchPaths = latex.searchPaths;
-    unitFacts = latex.unitFacts;
-  }
-
+  const { partial, packageRefs, searchPaths, unitFacts } = analyzeLatexBody(context, diagnostics);
   const uniqueDefinitions = uniqueById(context.definitions);
   const uniqueUses = uniqueById(context.uses);
   const uniqueEdges = uniqueById(context.edges);
-  const bibliographyEntries =
-    engine === "latex"
-      ? bibitemEntries(uniqueDefinitions, context.fullRanges)
-      : [];
   return {
     file,
     engine,
@@ -2122,7 +1920,7 @@ export function analyzeProjectFile(
     uses: uniqueUses,
     edges: uniqueEdges,
     diagnostics,
-    bibliographyEntries,
+    bibliographyEntries: bibitemEntries(uniqueDefinitions, context.fullRanges),
     ...(packageRefs.length ? { packageRefs } : {}),
     ...(searchPaths.graphics.length || searchPaths.svg.length
       ? { latexSearchPaths: searchPaths }

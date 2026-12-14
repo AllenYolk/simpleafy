@@ -26,7 +26,7 @@ export function resolveEditScope(
   let title = "";
   const positions = new TextPositionIndex(source);
   if (kind !== "file") {
-    if (!editor || !Text.of(source.split(/\r\n?|\n/u)).eq(editor.doc)) return null;
+    if (!editor) return null;
     const offset = (position: number) => {
       const line = editor.doc.lineAt(position);
       return positions.positionToOffset({ line: line.number - 1, character: position - line.from });
@@ -53,6 +53,7 @@ export function resolveEditScope(
       if (cursor >= to) return null;
       title = section.name;
     }
+    if (!Text.of(source.split(/\r\n?|\n/u)).eq(editor.doc)) return null;
   }
   const text = source.slice(from, to);
   if (kind !== "file" && !text.trim()) return null;

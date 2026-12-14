@@ -13,7 +13,7 @@ const LETTER = String.raw`(?:(?![${UNSEGMENTED_SCRIPTS}])\p{L})`;
 const RUN = String.raw`${LETTER}(?:${LETTER}|\p{M})*`;
 const JOINER = String.raw`(?:['’ʼ׳״·\u00AD\u200C\u200D]+|"(?=\p{sc=Hebrew}))`;
 const WORD = `${RUN}(?:${JOINER}${RUN})*`;
-const HYPHEN = String.raw`[-\u2010]`;
+const HYPHEN = /[-\u2010]/;
 
 const IDEOGRAPH = String.raw`(?=\p{L})[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]`;
 const CLUSTERED = String.raw`[\p{sc=Thai}\p{sc=Lao}\p{sc=Khmer}\p{sc=Myanmar}\p{sc=Tibetan}]`;
@@ -28,23 +28,22 @@ const COUNTED_WORD_PATTERN = new RegExp(
 export const EMAIL_ADDRESS_PATTERN =
   /(?<![\p{L}\p{M}\p{N}._%+-])[\p{L}\p{M}\p{N}._%+-]+@[\p{L}\p{M}\p{N}.-]+\.\p{L}[\p{L}\p{M}]+(?![\p{L}\p{M}\p{N}])/gu;
 const COMPOUND_PATTERN = new RegExp(
-  `${WORD}(?:${HYPHEN}${WORD})*`,
+  `${WORD}(?:${HYPHEN.source}${WORD})*`,
   "gu",
 );
 
 export function spellingWordSpans(masked: string): SpellingWord[] {
   const output: SpellingWord[] = [];
   for (const compound of masked.matchAll(COMPOUND_PATTERN)) {
-    const start = compound.index ?? 0;
+    const start = compound.index;
     const text = compound[0];
-    const parts = [...text.matchAll(WORD_PATTERN)];
-    if (parts.length === 1) {
-      output.push({ from: start, to: start + text.length, word: text });
+    const whole = { from: start, to: start + text.length, word: text };
+    if (!HYPHEN.test(text)) {
+      output.push(whole);
       continue;
     }
-    const whole = { from: start, to: start + text.length, word: text };
-    for (const part of parts) {
-      const from = start + (part.index ?? 0);
+    for (const part of text.matchAll(WORD_PATTERN)) {
+      const from = start + part.index;
       output.push({
         from,
         to: from + part[0].length,
@@ -57,7 +56,7 @@ export function spellingWordSpans(masked: string): SpellingWord[] {
 }
 
 export function countedWordStarts(masked: string): number[] {
-  return Array.from(masked.matchAll(COUNTED_WORD_PATTERN), (match) => match.index ?? 0);
+  return Array.from(masked.matchAll(COUNTED_WORD_PATTERN), (match) => match.index);
 }
 
 export function spellingWordRanges(

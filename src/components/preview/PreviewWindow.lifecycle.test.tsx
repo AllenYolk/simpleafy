@@ -518,18 +518,17 @@ describe("detached preview zoom and settings", () => {
 
   const zoomLabel = (percent: number) => enPreview.zoom.percentLabel.replace("{{percent}}", String(percent));
 
-  it("fits the page from the zoom menu and refits when the window resizes", async () => {
-    const observers: ResizeObserverCallback[] = [];
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        constructor(callback: ResizeObserverCallback) {
-          observers.push(callback);
-        }
-        observe() {}
-        disconnect() {}
-      },
-    );
+  it("refits the page on resize only while the PDF is visible", async () => {
+    const observers = new Set<ResizeObserverCallback>();
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(readonly callback: ResizeObserverCallback) {}
+      observe() { observers.add(this.callback); }
+      disconnect() { observers.delete(this.callback); }
+    });
+    const resize = () => act(async () => {
+      for (const callback of observers) callback([], {} as ResizeObserver);
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    });
     try {
       await showDocument();
       const user = userEvent.setup();
@@ -540,11 +539,20 @@ describe("detached preview zoom and settings", () => {
       expect(mocks.getFitScale).toHaveBeenLastCalledWith("width");
       expect(screen.getByLabelText(zoomLabel(200))).toBeInTheDocument();
 
+      await waitFor(() => expect(mocks.listeners.has("preview:workspace")).toBe(true));
+      act(() => mocks.listeners.get("preview:workspace")?.({ payload: workspace }));
+
+      fireEvent.click(screen.getByRole("button", { name: enPreview.toolbar.showLogs }));
+      expect(screen.getByTestId("detached-compile-log")).toBeInTheDocument();
+      mocks.getFitScale.mockClear();
+      await resize();
+      expect(mocks.getFitScale).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole("button", { name: enPreview.toolbar.showPdf }));
+      expect(mocks.getFitScale).not.toHaveBeenCalled();
       mocks.getFitScale.mockReturnValue(0.5);
-      await act(async () => {
-        for (const callback of observers) callback([], {} as ResizeObserver);
-        await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
-      });
+      await resize();
+      expect(mocks.getFitScale).toHaveBeenCalledWith("width");
       expect(screen.getByLabelText(zoomLabel(50))).toBeInTheDocument();
 
       await user.click(screen.getByLabelText(zoomLabel(50)));
@@ -553,6 +561,27 @@ describe("detached preview zoom and settings", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("fits a PDF that arrives while the compile log is open only once it is shown", async () => {
+    mocks.native = true;
+    mocks.readCompiledPdf.mockResolvedValue(buffer(1));
+    render(<PreviewWindow />);
+    await waitFor(() => expect(mocks.listeners.has("preview:refresh")).toBe(true));
+    await waitFor(() => expect(mocks.listeners.has("preview:workspace")).toBe(true));
+    act(() => mocks.listeners.get("preview:workspace")?.({ payload: workspace }));
+    fireEvent.click(screen.getByRole("button", { name: enPreview.toolbar.showLogs }));
+    mocks.getFitScale.mockClear();
+
+    refresh(state("alpha", 1, 1));
+    await screen.findByTestId("detached-pdf-bytes");
+    await act(async () => {
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    });
+    expect(mocks.getFitScale).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: enPreview.toolbar.showPdf }));
+    await waitFor(() => expect(mocks.getFitScale).toHaveBeenCalledWith("height"));
   });
 
   it("zooms with a pinch on the trackpad", async () => {

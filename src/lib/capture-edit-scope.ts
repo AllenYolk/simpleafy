@@ -13,18 +13,21 @@ import { useIndexStore } from "@/store/project-index";
 
 export class EditScopeUnavailableError extends Error {}
 
-export function captureEditScope(projectId: string, kind: EditScopeKind): EditScope | undefined {
-  if (kind === "project") return undefined;
+export function currentEditScope(projectId: string, kind: EditScope["kind"]): EditScope | null {
   const files = useFilesStore.getState();
   const path = files.activePath;
   const source = path ? files.files[path]?.content : undefined;
-  const fail = () => new EditScopeUnavailableError(i18n.t(($) => $.ai.acp.scope.unavailable[kind]));
-  if (files.projectId !== projectId || !path || source === undefined || !files.tree.some((file) => file.path === path && !file.is_dir)) throw fail();
+  if (files.projectId !== projectId || !path || source === undefined || !files.tree.some((file) => file.path === path && !file.is_dir)) return null;
   const index = useIndexStore.getState();
   const currentIndex = !index.building && !index.intelligenceState.stale && index.texts[path] === source ? index.index : null;
   const editor = getEditorDocumentPath() === path ? getEditorView()?.state ?? null : null;
-  const scope = resolveEditScope(kind, path, source, editor, currentIndex);
-  if (!scope) throw fail();
+  return resolveEditScope(kind, path, source, editor, currentIndex);
+}
+
+export function captureEditScope(projectId: string, kind: EditScopeKind): EditScope | undefined {
+  if (kind === "project") return undefined;
+  const scope = currentEditScope(projectId, kind);
+  if (!scope) throw new EditScopeUnavailableError(i18n.t(($) => $.ai.acp.scope.unavailable[kind]));
   return scope;
 }
 

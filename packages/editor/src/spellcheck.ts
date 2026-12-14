@@ -1000,7 +1000,7 @@ export function createSpellLinter() {
           const path = h.getActivePath() ?? "";
           if (!LATEX_PROSE_PATH.test(path)) return [];
           const text = view.state.doc.toString();
-          const ranges = fallbackSpellingRanges(text);
+          const ranges = spellcheckRanges(text);
           const diags: Diagnostic[] = [];
           for (const r of ranges) {
             if (r.word.length < 2 || h.isSessionIgnored(r.word)) continue;
@@ -1073,28 +1073,12 @@ const LOCAL_TYPO_CORRECTIONS = new Map<string, string>([
   ["hasnt", "hasn't"],
 ]);
 
-function fallbackSpellingRanges(text: string): SpellingWord[] {
-  return spellcheckRanges(text);
-}
-
-function fallbackProse(text: string) {
-  return decodeLatexProse(text);
-}
-
-function fallbackGrammarProse(text: string) {
-  return maskToProse(text);
-}
-
 function foldWord(word: string): string {
   return word.normalize("NFC").toLocaleLowerCase();
 }
 
-function localGrammarFallback(
-  text: string,
-  _path: string,
-  h: SpellHost,
-): Diagnostic[] {
-  const prose = fallbackProse(text);
+function localGrammarFallback(text: string, h: SpellHost): Diagnostic[] {
+  const prose = decodeLatexProse(text);
   const spans = spellingWordSpans(prose.text);
   const diagnostics: Diagnostic[] = [];
   const add = (
@@ -1215,16 +1199,11 @@ async function mainThreadGrammarDiagnostics(
   view: EditorView,
   path: string,
 ): Promise<Diagnostic[]> {
-  if (!h.lintGrammar) {
-    return localGrammarFallback(view.state.doc.toString(), path, h);
-  }
+  const text = view.state.doc.toString();
+  if (!h.lintGrammar || text.length > MAX_GRAMMAR_CHARS) return localGrammarFallback(text, h);
   const projectId = h.getProjectId();
   const { showRegionalism, showWordChoice } = h.getLintPrefs();
-  const text = view.state.doc.toString();
-  if (text.length > MAX_GRAMMAR_CHARS) {
-    return localGrammarFallback(text, path, h);
-  }
-  const { prose, map } = fallbackGrammarProse(text);
+  const { prose, map } = maskToProse(text);
   const diags = await h.lintGrammar(prose, prose.length);
   return proseGrammarDiagnostics(h, projectId, path, text, map, diags, {
     showRegionalism,
@@ -1254,7 +1233,7 @@ export function createHarperLinter(includeSpelling = false) {
         try {
           return await mainThreadGrammarDiagnostics(h, view, path);
         } catch {
-          return localGrammarFallback(view.state.doc.toString(), path, h);
+          return localGrammarFallback(view.state.doc.toString(), h);
         }
       }),
     { delay: 900, needsRefresh, tooltipFilter: noLintTooltip }

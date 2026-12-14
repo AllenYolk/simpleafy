@@ -10,7 +10,6 @@ export interface Position {
 interface LineSpan {
   start: number;
   contentEnd: number;
-  end: number;
 }
 
 function codePointWidth(
@@ -47,16 +46,12 @@ function readCodePoint(text: string, offset: number) {
 function buildLineSpans(text: string): LineSpan[] {
   const lines: LineSpan[] = [];
   let start = 0;
-  for (let offset = 0; offset < text.length; offset++) {
-    if (text.codePointAt(offset) !== 10) continue;
-    const contentEnd =
-      offset > start && text.codePointAt(offset - 1) === 13
-        ? offset - 1
-        : offset;
-    lines.push({ start, contentEnd, end: offset + 1 });
+  for (let offset = text.indexOf("\n"); offset !== -1; offset = text.indexOf("\n", start)) {
+    const contentEnd = text[offset - 1] === "\r" ? offset - 1 : offset;
+    lines.push({ start, contentEnd });
     start = offset + 1;
   }
-  lines.push({ start, contentEnd: text.length, end: text.length });
+  lines.push({ start, contentEnd: text.length });
   return lines;
 }
 

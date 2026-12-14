@@ -80,6 +80,7 @@ import { useAcpSessionsStore } from "@/store/acp-sessions";
 import {
   activeProjectEditScope,
   captureEditScope,
+  currentEditScope,
   EditScopeUnavailableError,
   revealEditScope,
 } from "@/lib/capture-edit-scope";
@@ -443,18 +444,10 @@ export function registerPaletteCommands() {
     when: (ctx) => !!ctx.projectId && useFilesStore.getState().manifestHome === "device",
     run: () => void useFilesStore.getState().saveSettingsToFolder(),
   });
-  const scopeUnavailableReason = (ctx: AppContext, kind: Exclude<EditScopeKind, "project">): string | false => {
-    if (!ctx.projectId) return false;
-    try {
-      captureEditScope(ctx.projectId, kind);
-      return false;
-    } catch (error) {
-      if (error instanceof EditScopeUnavailableError) {
-        return i18n.t(($) => $.shell.commands.scope.unavailable[kind]);
-      }
-      throw error;
-    }
-  };
+  const scopeUnavailableReason = (ctx: AppContext, kind: Exclude<EditScopeKind, "project">): string | false =>
+    ctx.projectId && !currentEditScope(ctx.projectId, kind)
+      ? i18n.t(($) => $.shell.commands.scope.unavailable[kind])
+      : false;
   const applyProjectScope = (ctx: AppContext, kind: EditScopeKind) => {
     const pid = ctx.projectId;
     if (!pid) return;

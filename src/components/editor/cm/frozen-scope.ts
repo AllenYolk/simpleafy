@@ -54,15 +54,6 @@ export function setFrozenScopeMode(mode: FrozenRangeState["mode"], scopeLabel: s
   useFrozenScopeModeStore.setState({ mode, scopeLabel });
 }
 
-export function sourceOffsetToDocOffset(source: string, rawOffset: number, doc: Text): number {
-  const clamped = Math.max(0, Math.min(rawOffset, source.length));
-  const positions = new TextPositionIndex(source);
-  const at = positions.offsetToPosition(clamped);
-  const lineNumber = Math.max(1, Math.min(doc.lines, at.line + 1));
-  const line = doc.line(lineNumber);
-  return Math.max(line.from, Math.min(line.to, line.from + at.character));
-}
-
 export function resolveFrozenRange(
   activeScope: EditScope | null,
   activePath: string | null,
@@ -79,16 +70,19 @@ export function resolveFrozenRange(
     };
   }
   if (activeScope.kind === "file") return EMPTY_FROZEN_RANGE;
-  const source = rawSource ?? doc.toString();
-  const from = sourceOffsetToDocOffset(source, activeScope.from, doc);
-  const to = sourceOffsetToDocOffset(source, activeScope.to, doc);
-  const editableFrom = Math.min(from, to);
-  const editableTo = Math.max(from, to);
+  const positions = new TextPositionIndex(rawSource ?? doc.toString());
+  const docOffset = (offset: number) => {
+    const at = positions.offsetToPosition(Math.min(offset, positions.text.length));
+    const line = doc.line(Math.min(doc.lines, at.line + 1));
+    return Math.min(line.to, line.from + at.character);
+  };
+  const from = docOffset(activeScope.from);
+  const to = docOffset(activeScope.to);
   return {
     mode: "range",
     scopeLabel: activeScope.label,
-    editableFrom,
-    editableTo,
+    editableFrom: Math.min(from, to),
+    editableTo: Math.max(from, to),
   };
 }
 
@@ -113,7 +107,7 @@ export function isPositionFrozen(state: FrozenRangeState, _doc: Text, pos: numbe
 
 export const setFrozenScopeEffect = StateEffect.define<FrozenRangeState>();
 
-function sameFrozenRange(left: FrozenRangeState, right: FrozenRangeState): boolean {
+export function sameFrozenRange(left: FrozenRangeState, right: FrozenRangeState): boolean {
   return (
     left.mode === right.mode &&
     left.scopeLabel === right.scopeLabel &&
@@ -236,7 +230,7 @@ export const scopeDividerField = StateField.define<DecorationSet>({
   update(value, tr) {
     const prev = tr.startState.field(frozenScopeField, false);
     const next = tr.state.field(frozenScopeField, false);
-    if (!next || next.mode !== "range") return Decoration.none;
+    if (next?.mode !== "range") return Decoration.none;
     if (tr.docChanged || !prev || !sameFrozenRange(prev, next)) {
       return buildScopeDividerDecorations(next, tr.newDoc);
     }

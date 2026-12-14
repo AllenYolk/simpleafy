@@ -69,57 +69,38 @@ export function DiffPdfPreviewMode() {
   const [logExpanded, setLogExpanded] = useState(false);
   const [exporting, setExporting] = useState(false);
 
-  // Gently mark workspace stale when files are edited in the left editor, without leaving Diff PDF mode.
-  const filesMap = useFilesStore((s) => s.files);
-  const initialFilesRef = useRef(filesMap);
   useEffect(() => {
-    if (status === "ready") {
-      initialFilesRef.current = useFilesStore.getState().files;
-    }
-  }, [status, runId]);
-  useEffect(() => {
-    if (!projectId || status !== "ready") return;
-    if (filesMap !== initialFilesRef.current) {
-      markWorkspaceStale(projectId);
-    }
-  }, [filesMap, projectId, status, markWorkspaceStale]);
+    if (!projectId || status !== "ready" || workspaceStale) return;
+    return useFilesStore.subscribe((state, previous) => {
+      if (state.files !== previous.files && state.projectId === projectId) {
+        markWorkspaceStale(projectId);
+      }
+    });
+  }, [projectId, status, workspaceStale, markWorkspaceStale]);
 
   const handlePageChange = (current: number, total: number) => {
     setPage(current);
     setNumPages(total);
   };
 
-  const handleExportPdf = async () => {
+  const handleExport = async (format: "pdf" | "tex") => {
     if (!runId || exporting) return;
     setExporting(true);
     try {
       const dest = await pickSavePath({
-        defaultPath: "diff.pdf",
-        filters: [{ name: "PDF", extensions: ["pdf"] }],
+        defaultPath: `diff.${format}`,
+        filters: [{ name: format === "pdf" ? "PDF" : "LaTeX", extensions: [format] }],
       });
       if (!dest) return;
-      await latexdiffExportPdf(runId, dest);
-      toast.success(t(($) => $.preview.diffPdf.exportedPdf));
+      if (format === "pdf") {
+        await latexdiffExportPdf(runId, dest);
+        toast.success(t(($) => $.preview.diffPdf.exportedPdf));
+      } else {
+        await latexdiffExportTex(runId, dest);
+        toast.success(t(($) => $.preview.diffPdf.exportedTex));
+      }
     } catch (err) {
-      notifyError("export diff pdf", err, t(($) => $.preview.diffPdf.exportFailed));
-    } finally {
-      setExporting(false);
-    }
-  };
-
-  const handleExportTex = async () => {
-    if (!runId || exporting) return;
-    setExporting(true);
-    try {
-      const dest = await pickSavePath({
-        defaultPath: "diff.tex",
-        filters: [{ name: "LaTeX", extensions: ["tex"] }],
-      });
-      if (!dest) return;
-      await latexdiffExportTex(runId, dest);
-      toast.success(t(($) => $.preview.diffPdf.exportedTex));
-    } catch (err) {
-      notifyError("export diff tex", err, t(($) => $.preview.diffPdf.exportFailed));
+      notifyError(`export diff ${format}`, err, t(($) => $.preview.diffPdf.exportFailed));
     } finally {
       setExporting(false);
     }
@@ -163,7 +144,7 @@ export function DiffPdfPreviewMode() {
               variant="outline"
               size="xs"
               disabled={exporting}
-              onClick={() => void handleExportPdf()}
+              onClick={() => void handleExport("pdf")}
             >
               <Download className="size-3" />
               {t(($) => $.preview.diffPdf.exportPdf)}
@@ -409,7 +390,7 @@ export function DiffPdfPreviewMode() {
                   size="sm"
                   variant="outline"
                   disabled={exporting}
-                  onClick={() => void handleExportTex()}
+                  onClick={() => void handleExport("tex")}
                   data-testid="diff-pdf-export-tex"
                 >
                   <FileCode2 className="size-3.5" />

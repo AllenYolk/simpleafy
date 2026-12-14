@@ -1,5 +1,4 @@
-import { Suspense, useState } from "react";
-import { lazy } from "@/lib/preloadable";
+import { useState } from "react";
 import { GitFork, History, LogOut, MoreHorizontal, Plus, RotateCw, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { acpDraftId } from "@/components/ai/acp/AcpComposer";
@@ -12,15 +11,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
-import { DeleteConversationDialog, deleteConversation } from "@/components/ai/acp/AcpHistoryDialog";
+import { AcpHistoryDialog, DeleteConversationDialog, deleteConversation } from "@/components/ai/acp/AcpHistoryDialog";
 import { Tooltip } from "@/components/ui/tooltip";
 import { aiAgentsTarget } from "@/components/settings/ai-settings-navigation";
 import { acpDisconnect, acpError, acpFork, acpLogout, acpReconnect, acpStartCancelled, acpUsable } from "@/lib/acp";
 import { isDelegatedSession, useAcpSessionView, useAcpSessionsStore } from "@/store/acp-sessions";
 import { useComposerDrafts } from "@/store/composer-drafts";
 import { useSettingsStore } from "@/store/settings";
-
-const AcpHistoryDialog = lazy(() => import("@/components/ai/acp/AcpHistoryDialog"), { warm: true });
 
 export function openCliAgentSettings(agentId?: string) {
   const settings = useSettingsStore.getState();
@@ -173,16 +170,14 @@ function AcpWorkspaceActions({ projectId }: Readonly<{ projectId: string }>) {
           }} />
       </>}
       {historyOpen && (
-        <Suspense fallback={null}>
-          <AcpHistoryDialog
-            projectId={projectId}
-            open
-            onClose={() => setHistoryOpen(false)}
-            onOpenSession={openSaved}
-            agentName={agentName}
-            importAgent={catalog.find((agent) => agent.definition.id === agentId)}
-          />
-        </Suspense>
+        <AcpHistoryDialog
+          projectId={projectId}
+          open
+          onClose={() => setHistoryOpen(false)}
+          onOpenSession={openSaved}
+          agentName={agentName}
+          importAgent={catalog.find((agent) => agent.definition.id === agentId)}
+        />
       )}
     </>
   );

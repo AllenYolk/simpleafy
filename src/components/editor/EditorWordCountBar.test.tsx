@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { Profiler } from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import enEditor from "@/i18n/locales/en/editor.json" with { type: "json" };
@@ -152,6 +153,23 @@ describe("EditorWordCountBar (#236)", () => {
     expect(label).toHaveTextContent("1,240 words");
   });
 
+  it("coalesces store edits without rendering each keystroke, including edits made outside CodeMirror", async () => {
+    mocks.collectProjectInfo.mockResolvedValueOnce(makeSnapshot(100)).mockResolvedValueOnce(makeSnapshot(120));
+    const onRender = vi.fn();
+    await act(async () => {
+      render(<Profiler id="counts" onRender={onRender}><EditorWordCountBar /></Profiler>);
+    });
+    onRender.mockClear();
+    for (let i = 1; i <= 20; i++) {
+      act(() => useFilesStore.setState(({ files }) => ({
+        files: { ...files, "chapters/intro.tex": { ...files["chapters/intro.tex"], content: "x".repeat(i), edits: i } },
+      })));
+    }
+    expect(onRender).not.toHaveBeenCalled();
+    await act(async () => vi.advanceTimersByTimeAsync(DOCUMENT_STATS_DEBOUNCE_MS));
+    expect(screen.getByTestId("editor-word-count-label")).toHaveTextContent("120 words");
+  });
+
   it("debounces rapid edits into a single document stats request", async () => {
     mocks.collectProjectInfo
       .mockResolvedValueOnce(makeSnapshot(100))
@@ -181,30 +199,26 @@ describe("EditorWordCountBar (#236)", () => {
     expect(screen.getByTestId("editor-word-count-label")).toHaveTextContent("105 words");
   });
 
-  it("drops stale async responses when a newer edit or project switch overtakes an in-flight request", async () => {
+  it.each(["edit", "project switch"])("discards stale counts after a newer %s", async (event) => {
     const first = deferred<ProjectInfoSnapshot>();
     const second = deferred<ProjectInfoSnapshot>();
-    const commitChecks: Array<() => boolean> = [];
-
     mocks.collectProjectInfo
-      .mockImplementationOnce((opts) => {
-        if (opts?.shouldCommit) commitChecks.push(opts.shouldCommit);
-        return first.promise;
-      })
-      .mockImplementationOnce((opts) => {
-        if (opts?.shouldCommit) commitChecks.push(opts.shouldCommit);
-        return second.promise;
-      });
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise);
 
-    render(<EditorWordCountBar />);
+    const { unmount } = render(<EditorWordCountBar />);
     expect(mocks.collectProjectInfo).toHaveBeenCalledTimes(1);
 
-    // Edit arrives while request #1 is still in flight
     act(() => {
-      bumpEditorDocChangeRevision();
-      vi.advanceTimersByTime(DOCUMENT_STATS_DEBOUNCE_MS);
+      if (event === "edit") {
+        bumpEditorDocChangeRevision();
+        vi.advanceTimersByTime(DOCUMENT_STATS_DEBOUNCE_MS);
+      } else {
+        useFilesStore.setState({ projectId: "proj-2" });
+      }
     });
     expect(mocks.collectProjectInfo).toHaveBeenCalledTimes(2);
+    const [[older], [newer]] = mocks.collectProjectInfo.mock.calls;
 
     // Request #2 resolves first
     await act(async () => {
@@ -212,8 +226,8 @@ describe("EditorWordCountBar (#236)", () => {
       await Promise.resolve();
     });
     expect(screen.getByTestId("editor-word-count-label")).toHaveTextContent("999 words");
-    expect(commitChecks[0]?.()).toBe(false);
-    expect(commitChecks[1]?.()).toBe(true);
+    expect(older?.shouldCommit?.()).toBe(false);
+    expect(newer?.shouldCommit?.()).toBe(true);
 
     // Request #1 resolves late and must be ignored
     await act(async () => {
@@ -221,6 +235,8 @@ describe("EditorWordCountBar (#236)", () => {
       await Promise.resolve();
     });
     expect(screen.getByTestId("editor-word-count-label")).toHaveTextContent("999 words");
+    unmount();
+    expect(newer?.shouldCommit?.()).toBe(false);
   });
 
   it("opens a stats-only popover with LaTeX breakdown, scope switch, per-file list, unreadable notice, and no project settings", async () => {

@@ -29,9 +29,10 @@ import { imagePasteExtension } from "./cm/image-paste";
 import { projectFileLinksExtension } from "./cm/file-links";
 import { cursorSignalExtension } from "./cm/cursor-signal";
 import {
-  EMPTY_FROZEN_RANGE,
   frozenScopeExtension,
+  frozenScopeField,
   resolveFrozenRange,
+  sameFrozenRange,
   setFrozenScopeEffect,
   setFrozenScopeHint,
   setFrozenScopeMode,
@@ -337,17 +338,23 @@ export function CodeMirrorEditor({ active = true }: Readonly<{ active?: boolean 
         useAcpSessionsStore.getState(),
         files.projectId,
       );
-      if (!activeScope || !docPath) {
-        view.dispatch({ effects: setFrozenScopeEffect.of(EMPTY_FROZEN_RANGE) });
-        return;
+      const source = docPath ? files.files[docPath]?.content : undefined;
+      const next = resolveFrozenRange(activeScope?.scope ?? null, docPath, source, view.state.doc);
+      const current = view.state.field(frozenScopeField, false);
+      if (!current || !sameFrozenRange(current, next)) {
+        view.dispatch({ effects: setFrozenScopeEffect.of(next) });
       }
-      const rawSource = files.files[docPath]?.content;
-      const next = resolveFrozenRange(activeScope.scope, docPath, rawSource, view.state.doc);
-      view.dispatch({ effects: setFrozenScopeEffect.of(next) });
     };
-    syncFrozenScope();
-    const unsubAcp = useAcpSessionsStore.subscribe(syncFrozenScope);
-    const unsubFiles = useFilesStore.subscribe(syncFrozenScope);
+    const unsubAcp = useAcpSessionsStore.subscribe((next, previous) => {
+      const id = useFilesStore.getState().projectId;
+      if (selectActiveProjectTurnScope(next, id) !== selectActiveProjectTurnScope(previous, id)) {
+        syncFrozenScope();
+      }
+    });
+    const unsubFiles = useFilesStore.subscribe((files, previous) => {
+      // CodeMirror maps the live range through edits. Reapplying snapshot offsets would undo that mapping.
+      if (files.projectId !== previous.projectId || files.activePath !== previous.activePath) syncFrozenScope();
+    });
     const unsubDoc = subscribeEditorDocument(syncFrozenScope);
     return () => {
       unsubAcp();

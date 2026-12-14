@@ -73,11 +73,15 @@ vi.mock("@/lib/proofreading/client", async (importOriginal) => ({
 
 import { useDictionary } from "@/lib/dictionary";
 import { currentDictionaryLocale } from "@/lib/proofreading/effective-locale";
+import { session } from "@/components/ai/acp/tests/ui-fixtures";
+import { useAcpSessionsStore } from "@/store/acp-sessions";
 import { useFilesStore } from "@/store/files";
 import { useInlineEditStore } from "@/store/inlineEdit";
 import { useIndexStore } from "@/store/project-index";
 import { useSettingsStore } from "@/store/settings";
 import { CodeMirrorEditor } from "./CodeMirrorEditor";
+import { setEditorView } from "./cm/controller";
+import { frozenScopeField } from "./cm/frozen-scope";
 
 function spellHost(): SpellHostShape {
   if (!captured.spellHost) throw new Error("spell host was not installed");
@@ -113,6 +117,44 @@ afterEach(() => {
 });
 
 describe("features only the desktop host supplies", () => {
+  it("updates the frozen range on turn boundaries without extra editor transactions for unrelated updates", () => {
+    const previous = useAcpSessionsStore.getState();
+    let updates = 0;
+    const view = new EditorView({
+      doc: "hello world",
+      extensions: [frozenScopeField, EditorView.updateListener.of(() => { updates++; })],
+    });
+    setEditorView(view);
+    try {
+      mountProps();
+      updates = 0;
+      for (let i = 0; i < 20; i++) useFilesStore.setState({ docVersion: i });
+      expect(updates).toBe(0);
+
+      const scope = { kind: "selection", path: "main.tex", from: 0, to: 5, text: "hello", label: "main.tex:1" } as const;
+      useAcpSessionsStore.setState({
+        sessions: { s: session("s", { projectId: "p1", status: "running" }) },
+        activeByProject: { p1: "s" },
+        activeTurnScopes: { s: { projectId: "p1", sessionId: "s", turnId: null, scope } },
+      });
+      expect(view.state.field(frozenScopeField)).toMatchObject({ mode: "range", editableFrom: 0, editableTo: 5 });
+      useAcpSessionsStore.setState({ events: {} });
+      expect(updates).toBe(1);
+
+      view.dispatch({ changes: { from: 2, insert: "!" } });
+      useFilesStore.setState({ files: { "main.tex": { content: "he!llo world", dirty: true, edits: 1 } } });
+      expect(view.state.field(frozenScopeField).editableTo).toBe(6);
+      expect(updates).toBe(2);
+
+      useAcpSessionsStore.setState({ activeTurnScopes: {} });
+      expect(view.state.field(frozenScopeField).mode).toBe("none");
+    } finally {
+      setEditorView(null);
+      view.destroy();
+      useAcpSessionsStore.setState(previous, true);
+    }
+  });
+
   it("gives LaTeX files their sticky section headers", () => {
     const { host } = mountProps();
     expect(host.stickyScroll).toBe(stickyScrollFor);

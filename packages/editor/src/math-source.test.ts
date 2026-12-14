@@ -80,6 +80,20 @@ describe("scanMathExpressions for Markdown", () => {
     expect(sources("see https://x.org/$a$ and www.y.org/$b$ and hello $c$", "markdown")).toEqual(["$c$"]);
   });
 
+  it("resumes inside a URL whose prefix is excluded and keeps absolute offsets in a scan window", () => {
+    const text = "ignore $x$ 😀 https://test/$hidden$ WWW.test/$seen$ \\(also\\) tail $y$";
+    const found = scanMathExpressions(text, {
+      format: "markdown",
+      from: text.indexOf("😀"),
+      to: text.indexOf(" tail"),
+      excluded: [{ from: text.indexOf("WWW"), to: text.indexOf("/$seen$") }],
+    });
+    expect(found.map(({ source, from }) => [source, from])).toEqual([
+      ["$seen$", text.indexOf("$seen$")],
+      ["\\(also\\)", text.indexOf("\\(also")],
+    ]);
+  });
+
   it("respects excluded ranges and the scan window", () => {
     const source = "$a$ $b$ $c$";
     expect(sources(source, "markdown", { excluded: [{ from: 4, to: 7 }, { from: 0, to: 1 }] })).toEqual(["$c$"]);

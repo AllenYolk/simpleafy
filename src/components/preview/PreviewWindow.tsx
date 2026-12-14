@@ -325,6 +325,8 @@ export function PreviewWindow({
   } = usePdfReader({
     positionKey: projectId,
     hasDocument: previewDocument !== null,
+    // The compile log hides the PDF, so its scroll box measures 0×0 until the log closes.
+    active: !logsOpen,
     initialLoadState: harnessDocument
       ? { status: "loading", documentIdentity: harnessDocument.identity }
       : INITIAL_PDF_LOAD_STATE,
@@ -632,6 +634,7 @@ export function PreviewWindow({
   const hasDocument = previewDocument !== null;
   useEffect(() => {
     if (
+      logsOpen ||
       !hasDocument ||
       numPages < 1 ||
       autoFitProjectRef.current === projectId ||
@@ -644,7 +647,7 @@ export function PreviewWindow({
       autoFitProjectRef.current = projectId;
     });
     return () => cancelAnimationFrame(frame);
-  }, [fitPreview, hasDocument, numPages, projectId, userAdjustedZoomRef]);
+  }, [fitPreview, hasDocument, logsOpen, numPages, projectId, userAdjustedZoomRef]);
 
   useEffect(() => {
     if (!isTauri()) return;

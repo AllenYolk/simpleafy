@@ -3,31 +3,16 @@ import { EMPTY_DOCUMENT_STATS } from "@/lib/document-stats";
 import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";
 
-type Binding = (
-  projectId: string,
-  request: { mainDocument: string; overrides: Record<string, string> },
-) => Promise<unknown>;
-
 const bridge = vi.hoisted(() => ({
-  documentStats: undefined as
-    | ((
-        projectId: string,
-        request: { mainDocument: string; overrides: Record<string, string> },
-      ) => Promise<unknown>)
-    | undefined,
+  documentStats: vi.fn<typeof import("@/lib/tauri").documentStats>(),
   readDocumentSources: vi.fn(),
   selection: null as string | null,
 }));
 
-vi.mock("@/lib/tauri", async (importOriginal) => {
-  const original = await importOriginal<Record<string, unknown>>();
-  const module: Record<string, unknown> = { ...original };
-  Object.defineProperty(module, "documentStats", {
-    enumerable: true,
-    get: () => bridge.documentStats,
-  });
-  return module;
-});
+vi.mock("@/lib/tauri", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/tauri")>()),
+  documentStats: bridge.documentStats,
+}));
 
 vi.mock("@/components/editor/selection-text", () => ({
   activeSelectionText: () => bridge.selection,
@@ -95,7 +80,7 @@ function openProject(): void {
 describe("collectProjectInfo", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    bridge.documentStats = undefined;
+    bridge.documentStats.mockResolvedValue(NATIVE);
     bridge.selection = null;
     bridge.readDocumentSources.mockResolvedValue({
       paths: ["main.tex", "chapters/one.tex"],
@@ -106,12 +91,10 @@ describe("collectProjectInfo", () => {
 
   it("counts in Rust when the binding exists, preserves per-file stats, and sends only dirty buffers", async () => {
     openProject();
-    const binding = vi.fn<Binding>().mockResolvedValue(NATIVE);
-    bridge.documentStats = binding;
 
     const snapshot = await collectProjectInfo();
 
-    expect(binding).toHaveBeenCalledWith("project-1", {
+    expect(bridge.documentStats).toHaveBeenCalledWith("project-1", {
       mainDocument: "main.tex",
       overrides: { "chapters/one.tex": "Unsaved words here." },
     });
@@ -128,6 +111,7 @@ describe("collectProjectInfo", () => {
 
   it("counts in TypeScript when the backend has no document_stats command and populates per-file breakdown", async () => {
     openProject();
+    bridge.documentStats.mockRejectedValueOnce(new Error("unknown command document_stats"));
 
     const snapshot = await collectProjectInfo();
 
@@ -144,7 +128,7 @@ describe("collectProjectInfo", () => {
 
   it("falls back to TypeScript when the Rust call fails", async () => {
     openProject();
-    bridge.documentStats = vi.fn<Binding>().mockRejectedValue(new Error("lock held"));
+    bridge.documentStats.mockRejectedValueOnce(new Error("lock held"));
 
     const snapshot = await collectProjectInfo();
 
@@ -159,12 +143,10 @@ describe("collectProjectInfo", () => {
       activePath: "scratch.tex",
       files: { "scratch.tex": { content: "Alpha beta gamma.", dirty: true } },
     });
-    const binding = vi.fn<Binding>().mockResolvedValue(NATIVE);
-    bridge.documentStats = binding;
 
     const snapshot = await collectProjectInfo();
 
-    expect(binding).not.toHaveBeenCalled();
+    expect(bridge.documentStats).not.toHaveBeenCalled();
     expect(bridge.readDocumentSources).not.toHaveBeenCalled();
     expect(snapshot.root).toBe("scratch.tex");
     expect(snapshot.fileCount).toBe(1);
@@ -177,7 +159,6 @@ describe("collectProjectInfo", () => {
     const { useManuscriptMetaStore } = await import("@/store/manuscript-meta");
     useManuscriptMetaStore.getState().reset();
     openProject();
-    bridge.documentStats = vi.fn<Binding>().mockResolvedValue(NATIVE);
 
     await collectProjectInfo({ shouldCommit: () => false });
     expect(useManuscriptMetaStore.getState().getMeta("project-1")).toBeUndefined();
@@ -189,7 +170,6 @@ describe("collectProjectInfo", () => {
   it("reports the selection word count alongside either path", async () => {
     openProject();
     bridge.selection = "one two three";
-    bridge.documentStats = vi.fn<Binding>().mockResolvedValue(NATIVE);
 
     const snapshot = await collectProjectInfo();
 

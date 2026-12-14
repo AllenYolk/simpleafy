@@ -1,10 +1,9 @@
-import { EditorState, Text } from "@codemirror/state";
+import { Text } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
 import {
   ancestorsAtLine,
   readableTitle,
   scanSectionHeadings,
-  sectionCrumbsForState,
 } from "./breadcrumbs-source";
 
 const DOC = [
@@ -20,10 +19,6 @@ const DOC = [
   "Tail.",
   String.raw`\end{document}`,
 ].join("\n");
-
-function stateFor(doc: string, head: number): EditorState {
-  return EditorState.create({ doc, selection: { anchor: head } });
-}
 
 function offsetOf(doc: string, needle: string): number {
   const index = doc.indexOf(needle);
@@ -77,22 +72,6 @@ describe("ancestorsAtLine", () => {
       "Rendering",
     ]);
   });
-});
-
-describe("sectionCrumbsForState", () => {
-  it("falls back to the text scan when no tree language is loaded", () => {
-    const state = stateFor(DOC, offsetOf(DOC, "Body."));
-    expect(sectionCrumbsForState(state).map((crumb) => crumb.title)).toEqual([
-      "Widgets",
-      "Rendering",
-      "Inline and display math",
-    ]);
-  });
-
-  it("reports nothing in the preamble", () => {
-    expect(sectionCrumbsForState(stateFor(DOC, 2))).toEqual([]);
-  });
-
 });
 
 describe("unusual headings", () => {

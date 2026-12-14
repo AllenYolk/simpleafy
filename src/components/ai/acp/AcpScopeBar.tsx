@@ -5,7 +5,7 @@ import { getEditorView, subscribeEditorDocument } from "@simpleafy/editor";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { EditScopeKind } from "@/lib/edit-scope";
-import { captureEditScope, EditScopeUnavailableError, revealEditScope } from "@/lib/capture-edit-scope";
+import { captureEditScope, currentEditScope, EditScopeUnavailableError, revealEditScope } from "@/lib/capture-edit-scope";
 import { toast } from "@/lib/toast";
 import { useAcpSessionsStore } from "@/store/acp-sessions";
 import { useFilesStore } from "@/store/files";
@@ -33,14 +33,6 @@ export function AcpScopeBar({ projectId, slot }: Readonly<{ projectId: string; s
   useFilesStore(useShallow((state) => [state.projectId, state.activePath, state.tree, state.activePath ? state.files[state.activePath]?.content : null]));
   useIndexStore(useShallow((state) => [state.index, state.building, state.intelligenceState.stale, state.texts]));
   useSyncExternalStore(subscribeEditor, () => getEditorView()?.state ?? null, () => null);
-  const available = new Set<EditScopeKind>(["project"]);
-  for (const option of KINDS) {
-    try {
-      if (captureEditScope(projectId, option)) available.add(option);
-    } catch (error) {
-      if (!(error instanceof EditScopeUnavailableError)) throw error;
-    }
-  }
   const choose = (next: EditScopeKind) => {
     try {
       useAcpSessionsStore.getState().setComposer(slot, { scope: captureEditScope(projectId, next) });
@@ -59,12 +51,13 @@ export function AcpScopeBar({ projectId, slot }: Readonly<{ projectId: string; s
       <div className="inline-flex max-w-full shrink-0 items-center gap-px rounded-[7px] bg-[rgba(15,23,42,0.05)] p-[1.5px] dark:bg-[rgba(255,255,255,0.05)]">
         {KINDS.map((option) => {
           const active = kind === option;
+          const unavailable = option !== "project" && !currentEditScope(projectId, option);
           return (
             <Tooltip
               key={option}
               wide
               label={
-                option !== "project" && !available.has(option)
+                unavailable
                   ? t(($) => $.ai.acp.scope.unavailable[option])
                   : t(($) => $.ai.acp.scope.hint)
               }
@@ -79,7 +72,7 @@ export function AcpScopeBar({ projectId, slot }: Readonly<{ projectId: string; s
                     : "h-[19px] rounded-[5.5px] px-[7px] text-[0.65625rem] font-medium text-[#5F6572] hover:bg-transparent hover:text-[#18191D] dark:text-[#9DA3B0] dark:hover:text-[#ECEEF2]"
                 }
                 aria-pressed={active}
-                disabled={!available.has(option)}
+                disabled={unavailable}
                 onClick={() => choose(option)}
               >
                 {t(($) => $.ai.acp.scope.kinds[option])}
