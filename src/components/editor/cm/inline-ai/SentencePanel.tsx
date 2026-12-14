@@ -1,8 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Check, MessageSquareText, RotateCcw, Square, X } from "lucide-react";
 import type {
-  InformationDelta,
-  LengthDelta,
   SentenceTrackMode,
   SentenceTrackResult,
 } from "@/lib/ai-sentence";
@@ -10,18 +8,6 @@ import { AiChrome } from "@/components/ai/AiChrome";
 import { TrackPermissionBadge } from "@/components/ai/TrackPermissionBadge";
 import { ModelSelector, type ModelSelectorGroup } from "@/components/ai/ModelSelector";
 import { cn } from "@/lib/utils";
-
-function infoLabelKey(delta: InformationDelta) {
-  if (delta === "less") return "less" as const;
-  if (delta === "more") return "more" as const;
-  return "same" as const;
-}
-
-function lengthLabelKey(delta: LengthDelta) {
-  if (delta === "shorter") return "shorter" as const;
-  if (delta === "longer") return "longer" as const;
-  return "same" as const;
-}
 
 export interface SentencePanelProps {
   readonly sentenceMode: SentenceTrackMode;
@@ -77,38 +63,30 @@ export function SentencePanel({
           aria-label={t(($) => $.editor.sentenceAi.modeLabel)}
           className="m-0 inline-flex items-center rounded-sm border border-border bg-muted/40 p-0.5 text-[0.6875rem]"
         >
-          <button
-            type="button"
-            disabled={loading}
-            aria-pressed={sentenceMode === "suggest"}
-            onClick={() => {
-              if (sentenceMode !== "suggest") onModeChange("suggest");
-            }}
-            className={cn(
-              "rounded px-2 py-0.5 transition-colors disabled:opacity-50",
-              sentenceMode === "suggest"
-                ? "bg-background font-medium text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {t(($) => $.editor.sentenceAi.modeSuggest)}
-          </button>
-          <button
-            type="button"
-            disabled={loading}
-            aria-pressed={sentenceMode === "annotate"}
-            onClick={() => {
-              if (sentenceMode !== "annotate") onModeChange("annotate");
-            }}
-            className={cn(
-              "rounded px-2 py-0.5 transition-colors disabled:opacity-50",
-              sentenceMode === "annotate"
-                ? "bg-background font-medium text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {t(($) => $.editor.sentenceAi.modeAnnotate)}
-          </button>
+          {(["suggest", "annotate"] as const).map((mode) => {
+            const active = sentenceMode === mode;
+            return (
+              <button
+                key={mode}
+                type="button"
+                disabled={loading}
+                aria-pressed={active}
+                onClick={() => {
+                  if (!active) onModeChange(mode);
+                }}
+                className={cn(
+                  "rounded px-2 py-0.5 transition-colors disabled:opacity-50",
+                  active
+                    ? "bg-background font-medium text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {mode === "suggest"
+                  ? t(($) => $.editor.sentenceAi.modeSuggest)
+                  : t(($) => $.editor.sentenceAi.modeAnnotate)}
+              </button>
+            );
+          })}
         </fieldset>
 
         <div className="min-w-0 flex-1" />
@@ -214,8 +192,6 @@ export function SentencePanel({
               <div className="space-y-1.5">
                 {result.candidates.map((candidate, index) => {
                   const selected = selectedCandidateIndex === index;
-                  const infoKey = infoLabelKey(candidate.information);
-                  const lenKey = lengthLabelKey(candidate.length);
                   return (
                     <div
                       key={`${candidate.text}:${candidate.rationale}`}
@@ -238,7 +214,7 @@ export function SentencePanel({
                         <div className="flex flex-wrap items-center gap-1.5 text-[0.6875rem]">
                           <span className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground">
                             {t(($) => $.editor.sentenceAi.deltaInfo, {
-                              value: t(($) => $.editor.sentenceAi.infoValues[infoKey]),
+                              value: t(($) => $.editor.sentenceAi.infoValues[candidate.information]),
                             })}
                           </span>
                           <span className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground">
@@ -248,7 +224,7 @@ export function SentencePanel({
                           </span>
                           <span className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground">
                             {t(($) => $.editor.sentenceAi.deltaLength, {
-                              value: t(($) => $.editor.sentenceAi.lengthValues[lenKey]),
+                              value: t(($) => $.editor.sentenceAi.lengthValues[candidate.length]),
                             })}
                           </span>
                         </div>

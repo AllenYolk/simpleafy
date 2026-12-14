@@ -1,4 +1,4 @@
-import { countedWordStarts, maskLatex, maskToProse } from "@simpleafy/editor";
+import { latexTextStats } from "@simpleafy/editor";
 import { splitLatexDocument } from "@/lib/latex-document";
 
 export interface WordCountStats {
@@ -10,13 +10,8 @@ export interface WordCountStats {
 
 export function countWords(tex: string): WordCountStats {
   try {
-    const masked = maskLatex(tex);
-    const words = countedWordStarts(masked).length;
-    const characters = maskToProse(tex).prose.length;
-    const lines = masked
-      .split("\n")
-      .filter((line) => line.trim().length > 0).length;
-    return { words, characters, lines, method: "masked" };
+    const { starts, characters, lines } = latexTextStats(tex);
+    return { words: starts.length, characters, lines, method: "masked" };
   } catch {
     return { ...heuristicCount(tex), method: "heuristic" };
   }

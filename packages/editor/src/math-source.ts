@@ -68,9 +68,9 @@ export function scanMathEnvironments(text: string): MathEnvironment[] {
   return found;
 }
 
-const OPEN_INLINE = String.raw`\(` as MathDelimiter;
+const OPEN_INLINE = "\\(";
 const CLOSE_INLINE = String.raw`\)`;
-const OPEN_DISPLAY = String.raw`\[` as MathDelimiter;
+const OPEN_DISPLAY = "\\[";
 const CLOSE_DISPLAY = String.raw`\]`;
 
 function startsAtLinePrefix(text: string, index: number): boolean {
@@ -148,46 +148,6 @@ function afterMarkdownTag(text: string, index: number, limit: number): number {
     return index + 1;
   }
   return close + 1;
-}
-
-function afterPlainUrl(text: string, index: number, limit: number): number | null {
-  if (!/[hHwW]/u.test(text[index] ?? "")) return null;
-  const match = /^(?:https?:\/\/|www\.)[^\s<>()]+/iu.exec(text.slice(index, limit));
-  return match ? index + match[0].length : null;
-}
-
-function afterLatexVerb(
-  text: string,
-  index: number,
-  limit: number,
-): number | null {
-  const match = /^\\verb\*?/u.exec(text.slice(index));
-  if (!match || isBackslashEscaped(text, index)) return null;
-  const delimiterIndex = index + match[0].length;
-  const delimiter = text[delimiterIndex];
-  if (!delimiter || /\s/u.test(delimiter)) return null;
-  const close = text.indexOf(delimiter, delimiterIndex + 1);
-  return close < 0 || close >= limit ? limit : close + 1;
-}
-
-function afterLatexVerbatim(
-  text: string,
-  index: number,
-  limit: number,
-): number | null {
-  const match =
-    /^\\begin\{(verbatim\*?|Verbatim|lstlisting|minted)\}/u.exec(
-      text.slice(index),
-    );
-  if (!match || isBackslashEscaped(text, index)) return null;
-  const environment = match[1];
-  const close = text.indexOf(
-    `\\end{${environment}}`,
-    index + match[0].length,
-  );
-  return close < 0 || close >= limit
-    ? limit
-    : close + `\\end{${environment}}`.length;
 }
 
 function normalizeExcluded(
@@ -279,7 +239,7 @@ function findClosingDelimiter(
     ) {
       return found;
     }
-    cursor = found + Math.max(1, close.length);
+    cursor = found + close.length;
   }
   return -1;
 }
@@ -308,7 +268,7 @@ function markdownSkipEnd(
     return afterMarkdownLinkDestination(text, cursor + 1, to);
   }
   if (text[cursor] === "<") return afterMarkdownTag(text, cursor, to);
-  return afterPlainUrl(text, cursor, to);
+  return null;
 }
 
 function latexSkipEnd(
@@ -320,55 +280,35 @@ function latexSkipEnd(
     const lineEnd = text.indexOf("\n", cursor + 1);
     return lineEnd < 0 || lineEnd >= to ? to : lineEnd + 1;
   }
-  const verbEnd = afterLatexVerb(text, cursor, to);
-  if (verbEnd !== null) return verbEnd;
-  return afterLatexVerbatim(text, cursor, to);
+  if (text[cursor] !== "\\") return null;
+  // Match in place. Running a regexp on each remaining suffix is quadratic in WebKit.
+  const verbatim = /\\(?:verb\*?|begin\{(verbatim\*?|Verbatim|lstlisting|minted)\})/uy;
+  verbatim.lastIndex = cursor;
+  const match = verbatim.exec(text);
+  if (!match || isBackslashEscaped(text, cursor)) return null;
+  const environment = match[1];
+  const end = environment ? `\\end{${environment}}` : text[verbatim.lastIndex];
+  if (!end || /\s/u.test(end)) return null;
+  const close = text.indexOf(end, verbatim.lastIndex + (environment ? 0 : 1));
+  return close < 0 || close >= to ? to : close + end.length;
 }
 
-interface MathOpener {
-  readonly delimiter: MathDelimiter;
-  readonly length: number;
-}
-
-const MATH_OPENERS: readonly (MathOpener | null)[] = [
-  null,
-  { delimiter: "$", length: 1 },
-  { delimiter: "$$", length: 2 },
-  { delimiter: OPEN_INLINE, length: 2 },
-  { delimiter: OPEN_DISPLAY, length: 2 },
-];
-
-function mathOpenerKindAt(
+function mathOpenerAt(
   text: string,
   cursor: number,
   format: MathSourceFormat,
   pandoc: boolean,
-): number {
-  if (
-    text.startsWith("$$", cursor) &&
-    !isBackslashEscaped(text, cursor) &&
-    text[cursor - 1] !== "$" &&
-    text[cursor + 2] !== "$"
-  ) {
-    return 2;
+): MathDelimiter | null {
+  const char = text[cursor];
+  if (char === "$") {
+    if (text[cursor - 1] === "$" || isBackslashEscaped(text, cursor)) return null;
+    if (text[cursor + 1] === "$") return text[cursor + 2] === "$" ? null : "$$";
+    return format === "markdown" && !markdownDollarCanOpen(text, cursor) ? null : "$";
   }
-  if (
-    text[cursor] === "$" &&
-    !isBackslashEscaped(text, cursor) &&
-    text[cursor - 1] !== "$" &&
-    text[cursor + 1] !== "$" &&
-    (format !== "markdown" || markdownDollarCanOpen(text, cursor))
-  ) {
-    return 1;
-  }
-  if (pandoc) return 0;
-  if (text.startsWith(OPEN_INLINE, cursor) && !isBackslashEscaped(text, cursor)) {
-    return 3;
-  }
-  if (text.startsWith(OPEN_DISPLAY, cursor) && !isBackslashEscaped(text, cursor)) {
-    return 4;
-  }
-  return 0;
+  if (char !== "\\" || pandoc) return null;
+  const next = text[cursor + 1];
+  if ((next !== "(" && next !== "[") || isBackslashEscaped(text, cursor)) return null;
+  return next === "(" ? OPEN_INLINE : OPEN_DISPLAY;
 }
 
 function appendMathExpression(
@@ -376,14 +316,12 @@ function appendMathExpression(
   text: string,
   cursor: number,
   to: number,
-  opener: MathOpener,
+  delimiter: MathDelimiter,
   format: MathSourceFormat,
   excluded: readonly { from: number; to: number }[],
 ): number {
-  const delimiter = opener.delimiter;
-  const openerLength = opener.length;
   const display = delimiter === "$$" || delimiter === OPEN_DISPLAY;
-  const bodyFrom = cursor + openerLength;
+  const bodyFrom = cursor + delimiter.length;
   const closeAt = findClosingDelimiter(
     text,
     bodyFrom,
@@ -392,43 +330,29 @@ function appendMathExpression(
     format,
     excluded,
   );
-  if (closeAt >= 0) {
-    const expressionTo = closeAt + openerLength;
-    expressions.push({
-      from: cursor,
-      to: expressionTo,
-      bodyFrom,
-      bodyTo: closeAt,
-      source: text.slice(cursor, expressionTo),
-      body: text.slice(bodyFrom, closeAt),
-      display,
-      delimiter,
-      status: "complete",
-    });
-    return expressionTo;
-  }
-
   if (
+    closeAt < 0 &&
     format === "markdown" &&
     delimiter === "$" &&
     /\d/u.test(text[bodyFrom] ?? "")
   ) {
-    return cursor + openerLength;
+    return bodyFrom;
   }
 
-  const expressionTo = incompleteEnd(text, bodyFrom, to);
+  const bodyTo = closeAt < 0 ? incompleteEnd(text, bodyFrom, to) : closeAt;
+  const expressionTo = closeAt < 0 ? bodyTo : closeAt + delimiter.length;
   expressions.push({
     from: cursor,
     to: expressionTo,
     bodyFrom,
-    bodyTo: expressionTo,
+    bodyTo,
     source: text.slice(cursor, expressionTo),
-    body: text.slice(bodyFrom, expressionTo),
+    body: text.slice(bodyFrom, bodyTo),
     display,
     delimiter,
-    status: "incomplete",
+    status: closeAt < 0 ? "incomplete" : "complete",
   });
-  return Math.max(cursor + openerLength, expressionTo);
+  return Math.max(bodyFrom, expressionTo);
 }
 
 export function scanMathExpressions(
@@ -441,7 +365,6 @@ export function scanMathExpressions(
   const pandoc = options.pandoc === true;
   const expressions: MathExpression[] = [];
   let excludedIndex = 0;
-  let cursor = from;
   let blankLine = -1;
 
   const paragraphEnd = (at: number): number => {
@@ -465,29 +388,31 @@ export function scanMathExpressions(
     return range && range.from <= at && range.to > at ? range.to : null;
   };
 
-  while (cursor < to && expressions.length < MAX_SCANNED_EXPRESSIONS) {
+  const window = text.slice(from, to);
+  const markers = options.format === "markdown"
+    ? /(?:https?:\/\/|www\.)[^\s<>()]+|[\\$`~\]<]/giu
+    : /[\\$%]/g;
+  let match: RegExpExecArray | null;
+  while (expressions.length < MAX_SCANNED_EXPRESSIONS && (match = markers.exec(window))) {
+    const cursor = from + match.index;
     const excludedEnd = skipExcluded(cursor);
     if (excludedEnd !== null) {
-      cursor = excludedEnd;
+      markers.lastIndex = Math.ceil(excludedEnd - from);
       continue;
     }
+    if (match[0].length > 1) continue; // Bare URLs consume the whole match.
 
-    const skipped =
-      options.format === "markdown"
-        ? markdownSkipEnd(text, cursor, to)
-        : latexSkipEnd(text, cursor, to);
+    const skipped = options.format === "markdown"
+      ? markdownSkipEnd(text, cursor, to)
+      : latexSkipEnd(text, cursor, to);
     if (skipped !== null) {
-      cursor = skipped;
+      markers.lastIndex = skipped - from;
       continue;
     }
 
-    const opener = MATH_OPENERS[mathOpenerKindAt(text, cursor, options.format, pandoc)];
-    if (!opener) {
-      cursor++;
-      continue;
-    }
-
-    cursor = appendMathExpression(
+    const opener = mathOpenerAt(text, cursor, options.format, pandoc);
+    if (!opener) continue;
+    markers.lastIndex = appendMathExpression(
       expressions,
       text,
       cursor,
@@ -495,7 +420,7 @@ export function scanMathExpressions(
       opener,
       options.format,
       excluded,
-    );
+    ) - from;
   }
 
   return expressions;

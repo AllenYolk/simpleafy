@@ -162,6 +162,15 @@ describe("malformed source diagnostics", () => {
     expect(keys(analysis)).toEqual([["unexpectedClosingDelimiter", { char: "}" }]]);
     expect(analysis.diagnostics[0].location.range.from).toBe(7);
   });
+
+  it("keeps the last 32 unmatched opening braces in source order after stray closers", () => {
+    const prefix = "}% comment {\n";
+    const analysis = analyzeProjectFile("main.tex", `${prefix}${"{".repeat(36)}a\\}`, 1);
+    expect(analysis.diagnostics.map((d) => d.location.range.from)).toEqual([
+      0, ...Array.from({ length: 32 }, (_, i) => prefix.length + 4 + i),
+    ]);
+    expect(keys(analysis)[1]).toEqual(["unclosedDelimiter", { char: "{", expected: "}" }]);
+  });
 });
 
 describe("LaTeX citation key forms", () => {

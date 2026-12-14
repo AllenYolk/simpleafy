@@ -13,7 +13,6 @@ import {
   isPositionFrozen,
   resolveFrozenRange,
   setFrozenScopeEffect,
-  sourceOffsetToDocOffset,
   type FrozenScopeHintState,
 } from "./frozen-scope";
 
@@ -48,10 +47,6 @@ describe("frozen-scope pure geometry & CRLF conversion (#120)", () => {
     const rawFrom = crlfSource.indexOf("\\section{Methods}");
     const rawTo = crlfSource.length;
 
-    const cmFrom = sourceOffsetToDocOffset(crlfSource, rawFrom, doc);
-    const cmTo = sourceOffsetToDocOffset(crlfSource, rawTo, doc);
-    expect(doc.sliceString(cmFrom, cmTo)).toBe("\\section{Methods}\nMethod body\n");
-
     const scope: EditScope = {
       kind: "section",
       path: "main.tex",
@@ -62,6 +57,7 @@ describe("frozen-scope pure geometry & CRLF conversion (#120)", () => {
     };
     const resolved = resolveFrozenRange(scope, "main.tex", crlfSource, doc);
     expect(resolved.mode).toBe("range");
+    expect(doc.sliceString(resolved.editableFrom, resolved.editableTo)).toBe("\\section{Methods}\nMethod body\n");
     expect(editableLineBounds(resolved, doc)).toEqual({ startLine: 3, endLine: 4 });
   });
 

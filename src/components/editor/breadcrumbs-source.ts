@@ -1,4 +1,4 @@
-import type { EditorState, Text } from "@codemirror/state";
+import type { Text } from "@codemirror/state";
 import { decodeLatexAccents, latexHeadingTitleBrace } from "@simpleafy/latex";
 
 export interface SectionCrumb {
@@ -107,9 +107,4 @@ export function ancestorsAtLine(
     stack.push(heading);
   }
   return stack;
-}
-
-export function sectionCrumbsForState(state: EditorState): SectionCrumb[] {
-  const cursorLine = state.doc.lineAt(state.selection.main.head).number;
-  return ancestorsAtLine(scanSectionHeadings(state.doc), cursorLine);
 }

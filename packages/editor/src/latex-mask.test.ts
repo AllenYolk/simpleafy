@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   intersectsMaskedRegion,
+  latexTextStats,
   maskLatex,
   maskLatexForProse,
   maskLatexForProseRegions,
@@ -166,6 +167,14 @@ describe("maskLatex", () => {
 });
 
 describe("maskToProse (Harper input)", () => {
+  it("counts the same compact prose while preserving UTF-16 offsets across CRLF and citations", () => {
+    const text = "A😀\r\n \\cite{x} .\t Fin";
+    const { prose, map } = maskToProse(text);
+    expect(prose).toBe("A😀. Fin");
+    expect(map).toEqual([0, 1, 2, 15, 18, 18, 19, 20]);
+    expect(latexTextStats(text)).toEqual({ starts: [0, 18], characters: prose.length, lines: 2 });
+  });
+
   it("collapses masking gaps so there are no multi-space runs", () => {
     // The gaps a masked \command leaves behind are what triggered Harper's
     // 'N spaces where there should be only one' false positives.

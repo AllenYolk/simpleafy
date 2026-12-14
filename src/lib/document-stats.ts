@@ -1,24 +1,7 @@
-import {
-  countedWordStarts,
-  maskLatex,
-  maskToProse,
-  scanMathExpressions,
-} from "@simpleafy/editor";
+import type { DocumentStatsCounts } from "@simpleafy/backend-port";
+import { latexTextStats, scanMathExpressions } from "@simpleafy/editor";
 
-export interface DocumentStats {
-  words: number;
-  wordsInText: number;
-  wordsInHeaders: number;
-  wordsOutsideText: number;
-  headers: number;
-  figures: number;
-  mathInline: number;
-  mathDisplayed: number;
-  characters: number;
-  lines: number;
-}
-
-export const EMPTY_DOCUMENT_STATS: DocumentStats = {
+export const EMPTY_DOCUMENT_STATS: DocumentStatsCounts = {
   words: 0,
   wordsInText: 0,
   wordsInHeaders: 0,
@@ -219,17 +202,12 @@ function scanStructure(text: string): StructureScan {
   return scan;
 }
 
-export function documentStats(text: string): DocumentStats {
+export function documentStats(text: string): DocumentStatsCounts {
   let starts: number[];
   let characters: number;
   let lines: number;
   try {
-    const masked = maskLatex(text);
-    starts = countedWordStarts(masked);
-    characters = maskToProse(text).prose.length;
-    lines = masked
-      .split("\n")
-      .filter((line) => line.trim().length > 0).length;
+    ({ starts, characters, lines } = latexTextStats(text));
   } catch {
     return { ...EMPTY_DOCUMENT_STATS };
   }
@@ -267,7 +245,7 @@ export function documentStats(text: string): DocumentStats {
   };
 }
 
-export function sumDocumentStats(parts: readonly DocumentStats[]): DocumentStats {
+export function sumDocumentStats(parts: readonly DocumentStatsCounts[]): DocumentStatsCounts {
   const total = { ...EMPTY_DOCUMENT_STATS };
   for (const part of parts) {
     total.words += part.words;

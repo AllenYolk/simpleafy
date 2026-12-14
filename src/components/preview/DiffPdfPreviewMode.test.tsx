@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Profiler } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import enPreview from "@/i18n/locales/en/preview.json" with { type: "json" };
 import { activeDiff, useDiffStore } from "@/store/diff";
@@ -57,22 +58,26 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
+function showWorktreeDiff() {
+  useDiffPdfStore.setState({
+    active: true,
+    projectId: "proj-1",
+    status: "ready",
+    stage: "ok",
+    left: { kind: "git", rev: "HEAD", label: "HEAD" },
+    right: { kind: "worktree" },
+    leftLabel: "HEAD",
+    rightLabel: "Working Tree",
+    runId: "run-1",
+    pdfBytes: new Uint8Array([0x25, 0x50, 0x44, 0x46]),
+    hasDiffTex: true,
+    workspaceStale: false,
+  });
+}
+
 describe("DiffPdfPreviewMode", () => {
   it("stays locked in Diff PDF mode during background compiles and gently flags workspace edits", async () => {
-    useDiffPdfStore.setState({
-      active: true,
-      projectId: "proj-1",
-      status: "ready",
-      stage: "ok",
-      left: { kind: "git", rev: "HEAD", label: "HEAD" },
-      right: { kind: "worktree" },
-      leftLabel: "HEAD",
-      rightLabel: "Working Tree",
-      runId: "run-1",
-      pdfBytes: new Uint8Array([0x25, 0x50, 0x44, 0x46]),
-      hasDiffTex: true,
-      workspaceStale: false,
-    });
+    showWorktreeDiff();
 
     render(<DiffPdfPreviewMode />);
     expect(screen.getByTestId("diff-pdf-revisions")).toHaveTextContent("HEAD → Working Tree");
@@ -107,6 +112,33 @@ describe("DiffPdfPreviewMode", () => {
     // Back to normal preview exits Diff PDF mode
     fireEvent.click(screen.getByTestId("diff-pdf-exit"));
     expect(useDiffPdfStore.getState().active).toBe(false);
+  });
+
+  it("marks only the compared project stale and stops rendering on subsequent edits", () => {
+    showWorktreeDiff();
+    const onRender = vi.fn();
+    const edit = (projectId: string, content: string) => act(() => {
+      useFilesStore.setState({ projectId, files: { "main.tex": { content, dirty: true } } });
+    });
+    render(<Profiler id="diff-pdf" onRender={onRender}><DiffPdfPreviewMode /></Profiler>);
+    edit("proj-2", "other project");
+    expect(screen.queryByTestId("diff-pdf-stale-badge")).not.toBeInTheDocument();
+    edit("proj-1", "first");
+    expect(screen.getByTestId("diff-pdf-stale-badge")).toBeInTheDocument();
+    onRender.mockClear();
+    edit("proj-1", "second");
+    edit("proj-1", "third");
+    expect(onRender).not.toHaveBeenCalled();
+
+    act(() => useDiffPdfStore.setState({ status: "running", workspaceStale: false, runId: null }));
+    edit("proj-1", "during regeneration");
+    expect(useDiffPdfStore.getState().workspaceStale).toBe(false);
+    act(() => useDiffPdfStore.setState({ status: "ready", runId: "run-2" }));
+    edit("proj-1", "after regeneration");
+    expect(screen.getByTestId("diff-pdf-stale-badge")).toBeInTheDocument();
+    act(() => useDiffPdfStore.setState({ status: "cancelled", workspaceStale: false }));
+    edit("proj-1", "after cancellation");
+    expect(useDiffPdfStore.getState().workspaceStale).toBe(false);
   });
 
   it("renders compile failure with Safe Mode retry, diff.tex export, build log, and Source Diff fallback", async () => {

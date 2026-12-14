@@ -21,7 +21,7 @@ import { askAiAboutFindings } from "@/features/ask-ai-preflight";
 import { fixWritingFindings } from "@/features/writing-actions";
 import { verificationFinding, updateVerifiedEntry } from "@/lib/citation/verification";
 import { useReferencesStore } from "@/store/references";
-import { TurnChangesCard } from "@/components/ai/turns/TurnChangesCard";
+import { LazyTurnChangesCard } from "@/components/ai/turns/LazyTurnChangesCard";
 import { notifyError } from "@/lib/toast";
 import { useScrollMemory } from "@/hooks/use-scroll-memory";
 import { usePreflightStore } from "@/store/preflight";
@@ -328,7 +328,7 @@ export function PreflightPanel() {
                   )}
                   {on && c.id === "refs" && projectId && verificationRows.map(({ path, entry, finding }) => (
                       <FindingRow key={JSON.stringify([path, entry.key])} finding={finding}>
-                        {entry.review && <TurnChangesCard projectId={projectId} changes={entry.review.changes} />}
+                        {entry.review && <LazyTurnChangesCard projectId={projectId} changes={entry.review.changes} />}
                         {entry.review?.hash !== entry.contentHash && entry.tier === "fieldMismatch" && (
                           <button type="button" className={PREFLIGHT_RUN_CHIP_CLASS}
                             onClick={() => void updateVerifiedEntry(projectId, path, entry).catch(error => notifyError("update verified bibliography entry", error))}>

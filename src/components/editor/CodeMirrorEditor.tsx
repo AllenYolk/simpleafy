@@ -3,7 +3,7 @@ import { aiCompletionExtension } from "@/lib/ai-completion";
 import { functionKeyTextInput } from "@/lib/function-key-text";
 import { activeFileReadOnly, useActiveFileReadOnly } from "@/lib/read-only-files";
 import { useEffect } from "react";
-import type { Extension } from "@codemirror/state";
+import type { Extension, Text } from "@codemirror/state";
 import type { KeyBinding } from "@codemirror/view";
 import {
   CodeMirrorEditor as CodeMirrorEditorCore,
@@ -29,9 +29,11 @@ import { imagePasteExtension } from "./cm/image-paste";
 import { projectFileLinksExtension } from "./cm/file-links";
 import { cursorSignalExtension } from "./cm/cursor-signal";
 import {
-  EMPTY_FROZEN_RANGE,
+  type FrozenRangeState,
   frozenScopeExtension,
+  frozenScopeField,
   resolveFrozenRange,
+  sameFrozenRange,
   setFrozenScopeEffect,
   setFrozenScopeHint,
   setFrozenScopeMode,
@@ -324,6 +326,8 @@ export function CodeMirrorEditor({ active = true }: Readonly<{ active?: boolean 
   );
 
   useEffect(() => {
+    // Only the displayed range follows local edits. The turn's authorization snapshot stays immutable.
+    let suspended: { doc: Text; range: FrozenRangeState } | undefined;
     const syncFrozenScope = () => {
       const view = getEditorView();
       if (!view) {
@@ -337,17 +341,34 @@ export function CodeMirrorEditor({ active = true }: Readonly<{ active?: boolean 
         useAcpSessionsStore.getState(),
         files.projectId,
       );
-      if (!activeScope || !docPath) {
-        view.dispatch({ effects: setFrozenScopeEffect.of(EMPTY_FROZEN_RANGE) });
-        return;
+      const source = docPath ? files.files[docPath]?.content : undefined;
+      const returning = activeScope?.scope.path === docPath ? suspended : undefined;
+      if (returning) suspended = undefined;
+      const next = returning?.doc.eq(view.state.doc)
+        ? returning.range
+        : resolveFrozenRange(activeScope?.scope ?? null, docPath, source, view.state.doc);
+      const current = view.state.field(frozenScopeField, false);
+      if (!current || !sameFrozenRange(current, next)) {
+        view.dispatch({ effects: setFrozenScopeEffect.of(next) });
       }
-      const rawSource = files.files[docPath]?.content;
-      const next = resolveFrozenRange(activeScope.scope, docPath, rawSource, view.state.doc);
-      view.dispatch({ effects: setFrozenScopeEffect.of(next) });
     };
-    syncFrozenScope();
-    const unsubAcp = useAcpSessionsStore.subscribe(syncFrozenScope);
-    const unsubFiles = useFilesStore.subscribe(syncFrozenScope);
+    const unsubAcp = useAcpSessionsStore.subscribe((next, previous) => {
+      const id = useFilesStore.getState().projectId;
+      if (selectActiveProjectTurnScope(next, id) !== selectActiveProjectTurnScope(previous, id)) {
+        suspended = undefined;
+        syncFrozenScope();
+      }
+    });
+    const unsubFiles = useFilesStore.subscribe((files, previous) => {
+      if (files.projectId !== previous.projectId) {
+        suspended = undefined;
+        syncFrozenScope();
+      } else if (files.activePath !== previous.activePath || files.docVersion !== previous.docVersion) {
+        const state = getEditorView()?.state;
+        const range = state?.field(frozenScopeField, false);
+        if (state && range?.mode === "range") suspended = { doc: state.doc, range };
+      }
+    });
     const unsubDoc = subscribeEditorDocument(syncFrozenScope);
     return () => {
       unsubAcp();

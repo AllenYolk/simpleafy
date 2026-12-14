@@ -1,14 +1,10 @@
-import { Fragment, memo, useEffect, useSyncExternalStore } from "react";
+import { Fragment, memo, useMemo, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { FileText } from "lucide-react";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { Tooltip } from "@/components/ui/tooltip";
-import { sectionCrumbsForState, type SectionCrumb } from "./breadcrumbs-source";
-import {
-  editorCursorRevision,
-  noteEditorDocument,
-  subscribeEditorCursor,
-} from "./cm/cursor-signal";
+import { ancestorsAtLine, scanSectionHeadings } from "./breadcrumbs-source";
+import { subscribeEditorCursor } from "./cm/cursor-signal";
 import { getEditorView, gotoRange } from "./cm/controller";
 import { useFilesStore } from "@/store/files";
 import { basename, dirname } from "@/lib/path-utils";
@@ -25,28 +21,16 @@ function parentDirectory(path: string): string {
   return dir === "." ? "" : dir;
 }
 
-function currentCrumbs(): SectionCrumb[] {
-  const view = getEditorView();
-  if (!view?.state) return [];
-  return sectionCrumbsForState(view.state);
-}
-
 function BreadcrumbsBar({ inline = false, showFileName = !inline }: Readonly<BreadcrumbsProps>) {
   const { t } = useTranslation(["common", "editor"]);
   const activePath = useFilesStore((s) => s.activePath);
-  const docVersion = useFilesStore((s) => s.docVersion);
-  useSyncExternalStore(
-    subscribeEditorCursor,
-    editorCursorRevision,
-    editorCursorRevision,
-  );
-  useEffect(() => {
-    noteEditorDocument(activePath, docVersion);
-  }, [activePath, docVersion]);
+  const state = useSyncExternalStore(subscribeEditorCursor, () => getEditorView()?.state, () => undefined);
+  const doc = state?.doc;
+  const headings = useMemo(() => (doc ? scanSectionHeadings(doc) : []), [doc]);
   if (!activePath) return null;
 
+  const crumbs = state ? ancestorsAtLine(headings, state.doc.lineAt(state.selection.main.head).number) : [];
   const parentDir = parentDirectory(activePath);
-  const crumbs = currentCrumbs();
   const hasLeadingItem = showFileName || parentDir !== "";
   if (!hasLeadingItem && crumbs.length === 0) return null;
 

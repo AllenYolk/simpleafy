@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ProjectInfoSnapshot } from "@/components/editor/project-info-data";
-import { documentStats, type DocumentStats } from "@/lib/document-stats";
+import { documentStats } from "@/lib/document-stats";
 import { formatNumber } from "@/lib/intl";
 import { basename } from "@/lib/path-utils";
 import { cn } from "@/lib/utils";
@@ -56,10 +56,6 @@ export function WordCountPopover({
 }: Readonly<WordCountPopoverProps>) {
   const { t } = useTranslation(["editor"]);
   const [scope, setScope] = useState<StatsScope>("document");
-  const activeFileContent = useFilesStore((s) =>
-    activePath ? (s.files[activePath]?.content ?? null) : null,
-  );
-
   const activeFileEntry = useMemo(() => {
     if (!snapshot || !activePath) return null;
     return snapshot.files.find((entry) => entry.path === activePath) ?? null;
@@ -72,7 +68,10 @@ export function WordCountPopover({
   );
   const effectiveScope: StatsScope = canCompareCurrentFile ? scope : "document";
 
-  const displayedStats: DocumentStats | null = useMemo(() => {
+  const activeFileContent = useFilesStore((s) =>
+    effectiveScope === "current" && !activeFileEntry && activePath ? (s.files[activePath]?.content ?? null) : null,
+  );
+  const displayedStats = useMemo(() => {
     if (!snapshot) return null;
     if (effectiveScope === "document") return snapshot.stats;
     if (activeFileEntry) return activeFileEntry.stats;

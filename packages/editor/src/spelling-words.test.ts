@@ -88,6 +88,7 @@ Crease pattern na listu papíru se skládá z vrcholů a hran. Bakalářka, údo
     expect(spans[1]?.compound).toEqual({ from: 2, to: 12, word: "well-known" });
     expect(spans[2]?.compound).toEqual({ from: 2, to: 12, word: "well-known" });
     expect(spans[0]?.compound).toBeUndefined();
+    expect(words("multi‐word-case")).toEqual(["multi", "word", "case"]);
     expect(words("pages 10--20 and word--word")).toEqual([
       "pages",
       "and",

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { countWords } from "./wordcount";
 
 describe("countWords (masked)", () => {
@@ -95,19 +95,19 @@ describe("countWords (masked)", () => {
 });
 
 describe("countWords heuristic fallback", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.doMock("@simpleafy/editor", () => ({
+      latexTextStats() { throw new Error("mask exploded"); },
+    }));
+  });
+
   afterEach(() => {
     vi.doUnmock("@simpleafy/editor");
     vi.resetModules();
   });
 
   it("falls back to the legacy heuristic when masking throws", async () => {
-    vi.resetModules();
-    vi.doMock("@simpleafy/editor", () => {
-      const boom = () => {
-        throw new Error("mask exploded");
-      };
-      return { countedWordStarts: boom, maskLatex: boom, maskToProse: boom };
-    });
     const { countWords: mockedCountWords } = await import("./wordcount");
 
     const r = mockedCountWords("\\textbf{hello} world");
@@ -118,13 +118,6 @@ describe("countWords heuristic fallback", () => {
   });
 
   it("strips comments but keeps escaped percents and line breaks", async () => {
-    vi.resetModules();
-    vi.doMock("@simpleafy/editor", () => {
-      const boom = () => {
-        throw new Error("mask exploded");
-      };
-      return { countedWordStarts: boom, maskLatex: boom, maskToProse: boom };
-    });
     const { countWords: mockedCountWords } = await import("./wordcount");
 
     expect(mockedCountWords("alpha %note here\nbeta").words).toBe(2);

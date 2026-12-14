@@ -1,21 +1,17 @@
 import { EditorView } from "@codemirror/view";
+import { subscribeEditorDocument } from "@simpleafy/editor";
 import { SECTION_LINE_RE } from "@/components/editor/breadcrumbs-source";
 import { createEmitter } from "@/lib/emitter";
 
-let revision = 0;
-let lastLine = -1;
-let lastDocument = "";
 const cursorMoved = createEmitter();
 
-export function editorCursorRevision(): number {
-  return revision;
-}
-
-export const subscribeEditorCursor = cursorMoved.subscribe;
-
-export function bumpEditorCursorRevision(): void {
-  revision++;
-  cursorMoved.emit();
+export function subscribeEditorCursor(listener: () => void) {
+  const stopCursor = cursorMoved.subscribe(listener);
+  const stopDocument = subscribeEditorDocument(listener);
+  return () => {
+    stopCursor();
+    stopDocument();
+  };
 }
 
 const TYPED_EVENTS = ["input", "delete", "undo", "redo"] as const;
@@ -54,28 +50,16 @@ export function bumpEditorDocChangeRevision(): void {
   docChangedEmitter.emit();
 }
 
-export function noteEditorDocument(path: string | null, version: number): void {
-  const key = `${path ?? ""}\u0000${version}`;
-  if (key === lastDocument) return;
-  lastDocument = key;
-  lastLine = -1;
-  bumpEditorCursorRevision();
-}
-
 export function cursorSignalExtension() {
   return EditorView.updateListener.of((update) => {
     if (!update.selectionSet && !update.docChanged) return;
-    if (update.docChanged) {
-      bumpEditorDocChangeRevision();
+    if (update.docChanged) bumpEditorDocChangeRevision();
+    bumpEditorSelectionRevision(update.transactions.some((tr) => TYPED_EVENTS.some((event) => tr.isUserEvent(event))));
+    const previous = update.startState.doc.lineAt(update.startState.selection.main.head);
+    const line = update.state.doc.lineAt(update.state.selection.main.head);
+    if (line.number !== previous.number ||
+      (update.docChanged && (SECTION_LINE_RE.test(line.text) || SECTION_LINE_RE.test(previous.text)))) {
+      cursorMoved.emit();
     }
-    if (update.selectionSet || update.docChanged) {
-      bumpEditorSelectionRevision(update.transactions.some((tr) => TYPED_EVENTS.some((event) => tr.isUserEvent(event))));
-    }
-    const head = update.state.selection.main.head;
-    const line = update.state.doc.lineAt(head);
-    const movedLine = line.number !== lastLine;
-    lastLine = line.number;
-    const editedHeading = update.docChanged && SECTION_LINE_RE.test(line.text);
-    if (movedLine || editedHeading) bumpEditorCursorRevision();
   });
 }

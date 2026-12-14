@@ -5,6 +5,7 @@ import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LATEX_ENGINE } from "@/lib/document-engine";
+import { EMPTY_DOCUMENT_STATS } from "@/lib/document-stats";
 import { useDiffStore } from "@/store/diff";
 import { useFilesStore } from "@/store/files";
 import { useZenStore } from "@/store/zen";
@@ -41,7 +42,9 @@ vi.mock("@simpleafy/preview", () => ({
   setPdfLogger: vi.fn(),
 }));
 vi.mock("@/components/editor/project-info-data", () => ({
-  collectProjectInfo: vi.fn(),
+  collectProjectInfo: async () => ({
+    root: "main.tex", fileCount: 1, stats: EMPTY_DOCUMENT_STATS, files: [], unreadable: [], selectionWords: null,
+  }),
 }));
 vi.mock("./diff/DiffView", () => ({
   DiffView: () => <div data-testid="mock-diff-view" />,

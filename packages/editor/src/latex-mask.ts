@@ -1,4 +1,5 @@
 import {
+  countedWordStarts,
   EMAIL_ADDRESS_PATTERN,
   spellingWordSpans,
   type SpellingWord,
@@ -164,8 +165,6 @@ const BABEL_OPTION_LIST = /\\(?:usepackage|documentclass)\s*\[([^\]\\]*)\]/gu;
 const GERMAN_BABEL_OPTION = /\bn?(?:german|austrian|swissgerman)\b/u;
 const GERMAN_BABEL_PACKAGE = /\\usepackage\s*\{\s*n?german\s*\}/gu;
 
-const LATEX_SPECIAL = new Set(["{", "}", "[", "]", "~", "&", "#", "^", "_"]);
-
 const VERBATIM_CMDS = new Set(["verb", "Verb", "lstinline", "mintinline"]);
 
 export const PROSE_PLACEHOLDER = "Dummy";
@@ -214,51 +213,32 @@ function collectLatexRegions(
 ): LatexScan {
   const regions: MaskRegion[] = [];
   const constructs: LatexConstruct[] = [];
-  const chars = text.split("");
-  const n = chars.length;
+  const n = text.length;
   let documentClassAt = -1;
   let preambleEnd = -1;
 
-  const blankSource = (a: number, b: number) => {
-    for (let k = a; k < b; k++) if (chars[k] !== "\n") chars[k] = " ";
-  };
-  const clampSpans = (spans: MaskSpan[]): MaskSpan[] => {
-    const output: MaskSpan[] = [];
-    for (const span of spans) {
-      const from = Math.max(0, Math.min(span.from, n));
-      const to = Math.max(from, Math.min(span.to, n));
-      if (to > from) output.push({ from, to });
-    }
-    return output;
-  };
   const push = (
-    rawFrom: number,
+    from: number,
     rawTo: number,
     kind: MaskKind,
     spans?: MaskSpan[],
   ) => {
-    const from = Math.max(0, Math.min(rawFrom, n));
-    const to = Math.max(from, Math.min(rawTo, n));
-    if (to <= from) return;
-    regions.push({
-      from,
-      to,
-      kind,
-      blanks: spans ? clampSpans(spans) : [{ from, to }],
-    });
+    const to = Math.min(rawTo, n);
+    regions.push({ from, to, kind, blanks: spans ?? [{ from, to }] });
   };
 
-  for (const pattern of [
-    /(?:https?:\/\/|www\.)[^\s<>{}\\]+/giu,
-    EMAIL_ADDRESS_PATTERN,
-  ]) {
+  let hidden: string[] | undefined;
+  const hideAddresses = (pattern: RegExp) => {
     for (const match of text.matchAll(pattern)) {
-      if (match.index === undefined) continue;
       const to = match.index + match[0].length;
       push(match.index, to, "inline");
-      blankSource(match.index, to);
+      hidden ??= text.split("");
+      blankInto(hidden, match.index, to);
     }
-  }
+  };
+  hideAddresses(/(?:https?:\/\/|www\.)[^\s<>{}\\]+/giu);
+  if (text.includes("@")) hideAddresses(EMAIL_ADDRESS_PATTERN);
+  const chars = hidden?.join("") ?? text;
 
   const matchGroup = (open: number): number => {
     const o = chars[open];
@@ -518,7 +498,6 @@ function collectLatexRegions(
       end > option &&
       chars
         .slice(option + 1, end - 1)
-        .join("")
         .replace(/\$[^$]*\$/gu, "")
         .includes("=")
     ) {
@@ -567,7 +546,7 @@ function collectLatexRegions(
     const ch = chars[at] ?? "";
     if (ch === "{") {
       const end = matchGroup(at);
-      const inner = chars.slice(at + 1, end - 1).join("");
+      const inner = chars.slice(at + 1, end - 1);
       const letters = (
         tie ? /^[ \t]*(\p{L}{1,2})[ \t]*$/u : /^[ \t]*(\p{L})[ \t]*$/u
       ).exec(inner);
@@ -644,22 +623,22 @@ function collectLatexRegions(
     return stop;
   };
 
-  const regionAt = (i: number): number => {
-    const c = chars[i];
+  const special = /[%\\{}[\]~&#^_$]/g;
+  let match: RegExpExecArray | null;
+  while ((match = special.exec(chars))) {
+    const i = match.index;
     const next = chars[i + 1] ?? "";
-    if (c === "%") {
-      const stop = endOfLine(i);
-      push(i, stop, "block");
-      return stop;
+    if (match[0] === "%") {
+      special.lastIndex = endOfLine(i);
+      push(i, special.lastIndex, "block");
+    } else if (match[0] === "\\") {
+      special.lastIndex = backslashRegion(i, next);
+    } else if (match[0] === "$") {
+      special.lastIndex = dollarRegion(i, next);
+    } else {
+      push(i, i + 1, "block");
     }
-    if (c === "\\") return backslashRegion(i, next);
-    if (c === "$") return dollarRegion(i, next);
-    if (LATEX_SPECIAL.has(c)) push(i, i + 1, "block");
-    return i + 1;
-  };
-
-  let i = 0;
-  while (i < n) i = regionAt(i);
+  }
 
   const maskedPreambleEnd = options.preamble ? preambleEnd : -1;
   if (maskedPreambleEnd > 0) push(0, maskedPreambleEnd, "block");
@@ -679,17 +658,21 @@ function blankInto(out: string[], from: number, to: number): void {
 }
 
 function maskRegions(text: string, regions: readonly MaskRegion[]): string {
-  const out = text.split("");
+  let out = "";
+  let cursor = 0;
   let applied = 0;
   for (const region of regions) {
     if (region.to <= applied) continue;
     for (const span of region.blanks) {
       const from = Math.max(span.from, applied);
-      if (span.to > from) blankInto(out, from, span.to);
+      if (span.to <= from) continue;
+      out += text.slice(cursor, from);
+      out += text.slice(from, span.to).replace(/[^\n]+/g, (run) => " ".repeat(run.length));
+      cursor = span.to;
     }
     applied = region.to;
   }
-  return out.join("");
+  return out + text.slice(cursor);
 }
 
 export function maskLatex(text: string): string {
@@ -715,18 +698,18 @@ function germanBabelIndices(text: string): number[] {
   const options = [...text.matchAll(BABEL_OPTION_LIST)].filter((match) =>
     GERMAN_BABEL_OPTION.test(match[1]),
   );
-  const indices = options.map((match) => match.index ?? 0);
+  const indices = options.map((match) => match.index);
   let next = 0;
   for (const match of text.matchAll(GERMAN_BABEL_PACKAGE)) {
-    const index = match.index ?? 0;
+    const index = match.index;
     while (
       next < options.length &&
-      (options[next].index ?? 0) + options[next][0].length <= index
+      options[next].index + options[next][0].length <= index
     ) {
       next++;
     }
     const option = options[next];
-    if (option === undefined || (option.index ?? 0) > index) {
+    if (option === undefined || option.index > index) {
       indices.push(index);
     }
   }
@@ -734,6 +717,7 @@ function germanBabelIndices(text: string): number[] {
 }
 
 function germanShorthands(text: string, masked: string): LatexConstruct[] {
+  if (!masked.includes('"')) return [];
   const active = germanBabelIndices(text).some((index) =>
     uncommented(text, index),
   );
@@ -767,24 +751,24 @@ function decodeScan(text: string, scan: LatexScan): DecodedLatexProse {
   const starts: number[] = [];
   const ends: number[] = [];
   let cursor = 0;
-  for (const construct of constructs) {
-    if (construct.from < cursor) continue;
-    for (; cursor < construct.from; cursor++) {
-      decoded += masked[cursor];
+  const copyUntil = (to: number) => {
+    decoded += masked.slice(cursor, to);
+    for (; cursor < to; cursor++) {
       starts.push(cursor);
       ends.push(cursor + 1);
     }
-    const units = construct.text.split("");
+  };
+  for (const construct of constructs) {
+    if (construct.from < cursor) continue;
+    copyUntil(construct.from);
     decoded += construct.text;
-    starts.push(...units.map(() => construct.from));
-    ends.push(...units.map(() => construct.to));
+    for (let i = 0; i < construct.text.length; i++) {
+      starts.push(construct.from);
+      ends.push(construct.to);
+    }
     cursor = construct.to;
   }
-  for (; cursor < masked.length; cursor++) {
-    decoded += masked[cursor];
-    starts.push(cursor);
-    ends.push(cursor + 1);
-  }
+  copyUntil(masked.length);
   return {
     text: decoded,
     decoded: true,
@@ -916,7 +900,9 @@ export function maskLatexForProseRegions(text: string): ProseMask {
     blankInto(out, from, region.to);
     writeProsePlaceholder(out, text, from, region.to);
   }
-  const regions = writeDecodedWords(out, masked, text, decodeScan(text, scan));
+  const regions = scan.constructs.length || text.includes('"')
+    ? writeDecodedWords(out, masked, text, decodeScan(text, scan))
+    : masked;
   return { prose: out.join(""), masked: regions };
 }
 
@@ -943,30 +929,39 @@ export function intersectsMaskedRegion(
 
 const TRAILING_PUNCT = new Set([".", ",", ";", ":", "!", "?", ")", "]", "}", "'"]);
 
-export function maskToProse(text: string): { prose: string; map: number[] } {
-  const masked = maskLatex(text);
-  let prose = "";
-  const map: number[] = [];
-  let pending = false;
-  for (let i = 0; i < masked.length; i++) {
-    const c = masked[i];
-    if (c === " " || c === "\n" || c === "\t" || c === "\r") {
-      if (prose.length > 0) pending = true;
-      continue;
+function compactProse(masked: string, output?: { prose: string; map: number[] }): number {
+  let characters = 0;
+  for (const match of masked.matchAll(/[^ \n\t\r]+/g)) {
+    const word = match[0];
+    const space = characters > 0 && !TRAILING_PUNCT.has(word[0]);
+    characters += word.length + (space ? 1 : 0);
+    if (!output) continue;
+    if (space) {
+      output.prose += " ";
+      output.map.push(match.index);
     }
-    if (pending) {
-      pending = false;
-      if (!TRAILING_PUNCT.has(c)) {
-        prose += " ";
-        map.push(i);
-      }
-    }
-    prose += c;
-    map.push(i);
+    output.prose += word;
+    for (let i = 0; i < word.length; i++) output.map.push(match.index + i);
   }
-  return { prose, map };
+  return characters;
+}
+
+export function maskToProse(text: string): { prose: string; map: number[] } {
+  const output = { prose: "", map: [] as number[] };
+  compactProse(maskLatex(text), output);
+  return output;
+}
+
+export function latexTextStats(text: string) {
+  const masked = maskLatex(text);
+  return {
+    starts: countedWordStarts(masked),
+    characters: compactProse(masked),
+    lines: masked.split("\n").filter((line) => line.trim().length > 0).length,
+  };
 }
 
 export function spellcheckRanges(text: string): SpellingWord[] {
-  return decodedWords(decodeLatexProse(text), text);
+  const prose = decodeLatexProse(text);
+  return prose.decoded ? decodedWords(prose, text) : spellingWordSpans(prose.text);
 }

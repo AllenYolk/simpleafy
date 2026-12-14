@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useShallow } from "zustand/react/shallow";
 import { useTranslation } from "react-i18next";
 import { getConfig, setConfig as saveConfig } from "@/lib/tauri";
 import {
@@ -9,7 +10,8 @@ import { aiFeaturesReady, cliAgentRoute } from "@/lib/ai-route";
 import { i18n } from "@/i18n";
 import { configuredModelGroups } from "@/lib/ai-model-groups";
 import { instructionBlock, runInlineCompletion } from "@/lib/ai-inline";
-import { extractSentenceContext, runSentenceTrack, type SentenceTrackMode } from "@/lib/ai-sentence";
+import { extractSentenceContext, runSentenceTrack } from "@/lib/ai-sentence";
+import type { ModelSelectorGroup } from "@/components/ai/ModelSelector";
 import { logError } from "@/lib/log";
 import { addSavedInstruction, recordSavedInstructionUse } from "@/features/saved-instructions";
 import {
@@ -72,8 +74,13 @@ function SetUpProviderCard({ onOpenSettings }: Readonly<{ onOpenSettings: () => 
 }
 
 export function InlineEditPanel() {
-  const { t } = useTranslation(["common", "editor"]);
-  const session = useInlineEditStore((s) => s.session);
+  const { t } = useTranslation(["editor"]);
+  // CodeMirror renders the streamed proposal. The controls only need session changes.
+  const session = useInlineEditStore(useShallow(({ session }) => {
+    if (!session) return null;
+    const { proposed: _, ...controls } = session;
+    return controls;
+  }));
   const picked = useInlineEditStore((s) => s.picked);
   const { config } = useProviderConfig();
   const providerReady = config ? aiFeaturesReady(config) : true;
@@ -90,30 +97,23 @@ export function InlineEditPanel() {
   }, [config?.ai_keys?.ollama]);
 
   useEffect(() => {
-    return () => {
+    const cancel = () => {
       abortRef.current?.abort();
       abortRef.current = null;
     };
+    // React can batch a withdrawal and a new prompt into one render.
+    const unsubscribe = useInlineEditStore.subscribe(({ session }) => {
+      if (!session || session.phase === "withdrawn" || session.phase === "prompting") cancel();
+    });
+    return () => {
+      unsubscribe();
+      cancel();
+    };
   }, []);
 
-  useEffect(() => {
-    if (session?.phase !== "withdrawn") return;
-    abortRef.current?.abort();
-    abortRef.current = null;
-  }, [session?.phase]);
-
-  const saved = rankSavedInstructions(config);
-  const chosen = pickedInstructions(config, picked);
-  const chosenIds = chosen.map((instruction) => instruction.id);
-
-  const reset = () => useInlineEditStore.getState().reset();
   const close = () => {
-    reset();
+    useInlineEditStore.getState().reset();
     getEditorView()?.focus();
-  };
-  const stop = () => {
-    abortRef.current?.abort();
-    close();
   };
   const accept = () => {
     const v = getEditorView();
@@ -123,38 +123,57 @@ export function InlineEditPanel() {
     const v = getEditorView();
     if (v) rejectInlineEdit(v);
   };
-  const runSentence = async (modeOverride?: SentenceTrackMode) => {
-    const s = useInlineEditStore.getState().session;
-    if (s?.mode !== "sentence") return;
-    const targetMode = modeOverride ?? s.sentenceMode ?? "suggest";
+
+  const run = async (preset?: string) => {
     const store = useInlineEditStore.getState();
+    const s = store.session;
+    if (!s || s.phase === "streaming") return;
+    const instruction = [preset?.trim(), s.instruction.trim()].filter(Boolean).join("\n");
+    const standing = s.mode === "rewrite" ? pickedInstructions(config, store.picked) : [];
+    if (s.mode === "rewrite") {
+      if (!instruction && !standing.length) return;
+      store.setInstruction(instruction);
+    }
+
     const view = getEditorView();
-    const original = view ? view.state.sliceDoc(s.from, s.to) : s.original;
-    const context = view
-      ? extractSentenceContext(view.state.doc.toString(), s.from, s.to)
-      : undefined;
-    store.startStreaming(original);
-    const ctrl = new AbortController();
-    abortRef.current = ctrl;
+    const selection = view ? view.state.sliceDoc(s.from, s.to) : s.original;
+    const files = useFilesStore.getState();
+    store.startStreaming(selection);
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const { signal } = controller;
+    const request = {
+      engine: files.engineLoaded ? files.engine : undefined,
+      preferences: config?.ai_system_prompt,
+      selection,
+      signal,
+    };
     try {
-      const result = await runSentenceTrack({
-        mode: targetMode,
-        selection: original,
-        context,
-        engine: useFilesStore.getState().engineLoaded
-          ? useFilesStore.getState().engine
-          : undefined,
-        preferences: config?.ai_system_prompt,
-        signal: ctrl.signal,
+      if (s.mode === "sentence") {
+        const result = await runSentenceTrack({
+          ...request,
+          mode: s.sentenceMode ?? "suggest",
+          context: view ? extractSentenceContext(view.state.doc.toString(), s.from, s.to) : undefined,
+        });
+        if (!signal.aborted) store.finishSentenceResult(result);
+        return;
+      }
+      if (standing.length) {
+        void recordSavedInstructionUse(standing.map((entry) => entry.id)).catch((error) => logError("ai", error));
+      }
+      await runInlineCompletion({
+        ...request,
+        instruction,
+        saved: standing.map((entry) => entry.text),
+        onToken: (text) => {
+          if (!signal.aborted) store.appendProposed(text);
+        },
       });
-      if (!ctrl.signal.aborted) {
-        useInlineEditStore.getState().finishSentenceResult(result);
-      }
-    } catch (e) {
-      if (!ctrl.signal.aborted) {
-        void logError("ai", e);
-        useInlineEditStore.getState().fail(String((e as Error)?.message ?? e));
-      }
+      if (!signal.aborted) store.finishReviewing();
+    } catch (error) {
+      if (signal.aborted) return;
+      void logError("ai", error);
+      store.fail(String((error as Error)?.message ?? error));
     }
   };
 
@@ -162,7 +181,7 @@ export function InlineEditPanel() {
     const current = useInlineEditStore.getState().session;
     if (!current) return;
     if (current.mode === "sentence") {
-      void runSentence(current.sentenceMode ?? "suggest");
+      void run();
       return;
     }
     useInlineEditStore.setState((st) =>
@@ -171,52 +190,8 @@ export function InlineEditPanel() {
   };
   const dismiss = () => {
     const phase = useInlineEditStore.getState().session?.phase;
-    if (phase === "streaming") stop();
-    else if (phase === "reviewing") reject();
+    if (phase === "reviewing") reject();
     else close();
-  };
-
-  const run = async (preset?: string) => {
-    const s = useInlineEditStore.getState().session;
-    if (!s) return;
-    if (s.mode === "sentence") {
-      await runSentence(s.sentenceMode ?? "suggest");
-      return;
-    }
-    const instruction = [preset?.trim(), s.instruction.trim()].filter(Boolean).join("\n");
-    const standing = pickedInstructions(config, useInlineEditStore.getState().picked);
-    if (!instruction && standing.length === 0) return;
-    const store = useInlineEditStore.getState();
-    store.setInstruction(instruction);
-    const view = getEditorView();
-    const original = view ? view.state.sliceDoc(s.from, s.to) : s.original;
-    store.startStreaming(original);
-    const ctrl = new AbortController();
-    abortRef.current = ctrl;
-    if (standing.length > 0) {
-      recordSavedInstructionUse(standing.map((entry) => entry.id)).catch((e: unknown) => {
-        void logError("ai", e);
-      });
-    }
-    try {
-      await runInlineCompletion({
-        engine: useFilesStore.getState().engineLoaded
-          ? useFilesStore.getState().engine
-          : undefined,
-        instruction,
-        saved: standing.map((entry) => entry.text),
-        preferences: config?.ai_system_prompt,
-        selection: original,
-        signal: ctrl.signal,
-        onToken: (full) => useInlineEditStore.getState().appendProposed(full),
-      });
-      if (!ctrl.signal.aborted) useInlineEditStore.getState().finishReviewing();
-    } catch (e) {
-      if (!ctrl.signal.aborted) {
-        void logError("ai", e);
-        useInlineEditStore.getState().fail(String((e as Error)?.message ?? e));
-      }
-    }
   };
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `run` reads the live store; re-creating the effect on its identity would re-fire the request.
@@ -255,7 +230,7 @@ export function InlineEditPanel() {
   if (!session) return null;
 
   const openSettings = (scrollTarget: string | null) => {
-    reset();
+    useInlineEditStore.getState().reset();
     const settings = useSettingsStore.getState();
     if (scrollTarget) settings.setSettingsScrollTarget(scrollTarget);
     settings.setSettingsInitialSection("ai");
@@ -304,7 +279,7 @@ export function InlineEditPanel() {
       .filter(Boolean)
       .join("\n");
     handoffToAssistant(prompt, { autoSend: true });
-    reset();
+    useInlineEditStore.getState().reset();
   };
 
   const selectModel = async (providerId: string, modelId: string) => {
@@ -313,40 +288,6 @@ export function InlineEditPanel() {
     await saveConfig(next);
     window.dispatchEvent(new CustomEvent("simpleafy:ai-config-changed", { detail: next }));
   };
-
-  // With no API provider, inline edits go to the CLI agent picked for Tools,
-  // which is chosen there rather than here.
-  const agentRoute = config ? cliAgentRoute(config) : null;
-  const agentGroup = agentRoute
-    ? {
-        id: agentRoute.provider_id,
-        name: agentRoute.agent,
-        models: [{
-          id: agentRoute.model_id,
-          name: agentRoute.model_id === "default"
-            ? i18n.t(($) => $.researchTools.converterModel.agentDefaultModel)
-            : agentRoute.model_id,
-        }],
-      }
-    : null;
-  const configuredActive = config && !agentRoute ? pickActiveProvider(config) : null;
-  const active = agentRoute
-    ? { providerId: agentRoute.provider_id, modelId: agentRoute.model_id }
-    : configuredActive;
-  const configuredGroups = config && !agentRoute
-    ? configuredModelGroups(
-        {
-          keys: effectiveProviderKeys(config),
-          customProviders: config.ai_custom_providers ?? [],
-          providerModels: config.ai_provider_models ?? {},
-        },
-        {
-          liveOllama: ollamaModels,
-          keep: active ? { providerId: active.providerId, modelId: active.modelId } : undefined,
-        },
-      )
-    : [];
-  const modelGroups = agentGroup ? [agentGroup] : configuredGroups;
 
   const renderPanel = () => {
     if (session.phase === "withdrawn") {
@@ -358,34 +299,7 @@ export function InlineEditPanel() {
     if (session.phase === "error") {
       return <DiffErrorBar message={session.error ?? ""} onRetry={retry} onDismiss={close} />;
     }
-    if (session.mode === "sentence") {
-      return (
-        <SentencePanel
-          sentenceMode={session.sentenceMode ?? "suggest"}
-          loading={session.phase === "prompting" || session.phase === "streaming"}
-          result={session.sentenceResult ?? null}
-          restatementConfirmed={Boolean(session.restatementConfirmed)}
-          selectedCandidateIndex={session.selectedCandidateIndex ?? null}
-          providerId={active?.providerId ?? ""}
-          modelId={active?.modelId ?? ""}
-          modelGroups={modelGroups}
-          onModelChange={(providerId, modelId) => {
-            if (!agentRoute) void selectModel(providerId, modelId);
-          }}
-          onModeChange={(mode) => {
-            abortRef.current?.abort();
-            useInlineEditStore.getState().setSentenceMode(mode);
-          }}
-          onConfirmRestatement={() => useInlineEditStore.getState().confirmRestatement()}
-          onSelectCandidate={(index) => useInlineEditStore.getState().selectCandidate(index)}
-          onApply={accept}
-          onRetry={retry}
-          onStop={stop}
-          onClose={dismiss}
-        />
-      );
-    }
-    if (session.phase === "reviewing") {
+    if (session.mode !== "sentence" && session.phase === "reviewing") {
       return (
         <DiffActionBar
           onAccept={accept}
@@ -395,6 +309,56 @@ export function InlineEditPanel() {
         />
       );
     }
+
+    const agent = config ? cliAgentRoute(config) : null;
+    let providerId = "";
+    let modelId = "";
+    let modelGroups: ModelSelectorGroup[] = [];
+    if (agent) {
+      providerId = agent.provider_id;
+      modelId = agent.model_id;
+      const name = modelId === "default" ? i18n.t(($) => $.researchTools.converterModel.agentDefaultModel) : modelId;
+      modelGroups = [{ id: providerId, name: agent.agent, models: [{ id: modelId, name }] }];
+    } else if (config) {
+      ({ providerId, modelId } = pickActiveProvider(config));
+      modelGroups = configuredModelGroups(
+        {
+          keys: effectiveProviderKeys(config),
+          customProviders: config.ai_custom_providers ?? [],
+          providerModels: config.ai_provider_models ?? {},
+        },
+        { liveOllama: ollamaModels, keep: { providerId, modelId } },
+      );
+    }
+    const modelProps = {
+      providerId,
+      modelId,
+      modelGroups,
+      onModelChange: (provider: string, model: string) => {
+        if (!agent) void selectModel(provider, model);
+      },
+    };
+
+    if (session.mode === "sentence") {
+      return (
+        <SentencePanel
+          sentenceMode={session.sentenceMode ?? "suggest"}
+          loading={session.phase === "prompting" || session.phase === "streaming"}
+          result={session.sentenceResult ?? null}
+          restatementConfirmed={Boolean(session.restatementConfirmed)}
+          selectedCandidateIndex={session.selectedCandidateIndex ?? null}
+          {...modelProps}
+          onModeChange={(mode) => useInlineEditStore.getState().setSentenceMode(mode)}
+          onConfirmRestatement={() => useInlineEditStore.getState().confirmRestatement()}
+          onSelectCandidate={(index) => useInlineEditStore.getState().selectCandidate(index)}
+          onApply={accept}
+          onRetry={retry}
+          onStop={close}
+          onClose={dismiss}
+        />
+      );
+    }
+
     return (
       <PromptPopover
         instruction={session.instruction}
@@ -403,15 +367,10 @@ export function InlineEditPanel() {
         onPreset={(instr) => void run(instr)}
         onClose={dismiss}
         streaming={session.phase === "streaming"}
-        onStop={stop}
-        providerId={active?.providerId ?? ""}
-        modelId={active?.modelId ?? ""}
-        modelGroups={modelGroups}
-        onModelChange={(providerId, modelId) => {
-          if (!agentRoute) void selectModel(providerId, modelId);
-        }}
-        saved={saved}
-        picked={chosenIds}
+        onStop={close}
+        {...modelProps}
+        saved={rankSavedInstructions(config)}
+        picked={pickedInstructions(config, picked).map((instruction) => instruction.id)}
         onToggleSaved={(id) => useInlineEditStore.getState().togglePicked(id)}
         canSave={canSave}
         onSave={(name) => void saveInstruction(name)}

@@ -1,20 +1,21 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { afterEach, describe, expect, it } from "vitest";
 import en from "@/i18n/locales/en/editor.json" with { type: "json" };
 import { useFilesStore } from "@/store/files";
 import { Breadcrumbs } from "./Breadcrumbs";
+import { cursorSignalExtension } from "./cm/cursor-signal";
 import { setEditorView } from "./cm/controller";
 
 const DOC = ["\\section{Methods}", "Intro.", "\\subsection{}", "Body text."].join("\n");
 
 let view: EditorView | null = null;
 
-function mountEditor(head: number) {
+function mountEditor(head: number, doc = DOC) {
   view = new EditorView({
-    state: EditorState.create({ doc: DOC, selection: { anchor: head } }),
+    state: EditorState.create({ doc, selection: { anchor: head }, extensions: [cursorSignalExtension()] }),
     parent: document.body,
   });
   setEditorView(view);
@@ -66,8 +67,16 @@ describe("Breadcrumbs", () => {
 
   it("renders nothing in inline mode for a root-level file outside any section", () => {
     useFilesStore.setState({ activePath: "main.tex" });
+    mountEditor(0, `% Preamble\n${DOC}`);
     const { container } = render(<Breadcrumbs inline />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("shows the current section when the editor mounts after the toolbar", () => {
+    useFilesStore.setState({ activePath: "main.tex" });
+    render(<Breadcrumbs inline />);
+    act(() => mountEditor(DOC.indexOf("Body")));
+    expect(screen.getByRole("button", { name: "Methods" })).toBeInTheDocument();
   });
 
   it("shows only section navigation in inline mode for a root-level file without duplicating the file name", () => {
@@ -103,6 +112,28 @@ describe("Breadcrumbs", () => {
     expect(dirLabel).not.toHaveAttribute("title");
     fireEvent.mouseEnter(dirLabel);
     expect(await screen.findByRole("tooltip")).toHaveTextContent("chapters/sub/intro.tex");
+  });
+
+  it("follows the cursor and picks up an edited heading", () => {
+    useFilesStore.setState({ activePath: "main.tex" });
+    mountEditor(DOC.indexOf("Body"));
+    render(<Breadcrumbs inline />);
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "Methods",
+      en.breadcrumbs.untitled,
+    ]);
+
+    act(() => {
+      view?.dispatch({ selection: { anchor: DOC.indexOf("Methods") } });
+    });
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Methods"]);
+
+    act(() => {
+      view?.dispatch({
+        changes: { from: DOC.indexOf("Methods"), to: DOC.indexOf("Methods") + "Methods".length, insert: "Results" },
+      });
+    });
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Results"]);
   });
 
   it("keeps showing the parent directory in inline mode for a nested file even without sections", () => {

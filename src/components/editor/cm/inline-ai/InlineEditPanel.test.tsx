@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { Profiler } from "react";
 import { act, fireEvent, getDefaultNormalizer, render, screen, waitFor } from "@testing-library/react";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
@@ -125,6 +126,21 @@ afterEach(() => {
 });
 
 describe("InlineEditPanel", () => {
+  it("leaves streamed text to CodeMirror and updates the controls when review starts", async () => {
+    openSession();
+    const onRender = vi.fn();
+    render(<Profiler id="inline" onRender={onRender}><InlineEditPanel /></Profiler>);
+    await screen.findByLabelText(inlineAi.submit);
+    setPhase("streaming");
+    onRender.mockClear();
+    for (let i = 1; i <= 20; i++) {
+      act(() => useInlineEditStore.getState().appendProposed("x".repeat(i)));
+    }
+    expect(onRender).not.toHaveBeenCalled();
+    act(() => useInlineEditStore.getState().finishReviewing());
+    expect(screen.getByLabelText(inlineAi.accept)).toBeInTheDocument();
+  });
+
   it("renders nothing without a session", async () => {
     const { container } = await renderPanel();
     expect(container).toBeEmptyDOMElement();
@@ -259,6 +275,25 @@ describe("InlineEditPanel", () => {
     await waitFor(() => expect(signal).not.toBeNull());
     unmount();
     expect((signal as AbortSignal | null)?.aborted).toBe(true);
+  });
+
+  it("ignores a withdrawn stream even when another edit opens in the same tick", async () => {
+    openSession({ instruction: "Shorten" });
+    await renderPanel();
+    let finish!: () => void;
+    inline.runInlineCompletion.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    fireEvent.click(screen.getByLabelText(inlineAi.submit));
+    const request = inline.runInlineCompletion.mock.calls[0][0];
+    await act(async () => {
+      useInlineEditStore.getState().withdraw();
+      openSession({ instruction: "Clarify" });
+      request.onToken("ignored");
+      finish();
+    });
+    expect(request.signal.aborted).toBe(true);
+    expect(useInlineEditStore.getState().session).toMatchObject({
+      instruction: "Clarify", proposed: "", phase: "prompting",
+    });
   });
 
   it("accepts the proposal into the editor", async () => {
