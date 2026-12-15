@@ -1,115 +1,44 @@
-# Integrations
+# Sync between Macs
 
-Integrations are opt-in boundaries around the local-first application. Core
-editing, indexing, compilation with available local engines, preview, and
-preflight do not require an account.
+Open **Settings → Integrations → Cloud Sync** on both Macs. Use the same Dropbox account or the same S3 bucket and key prefix on both.
 
-## Supported boundaries
+## Connect storage
 
-| Integration | Purpose | Boundary |
-| --- | --- | --- |
-| Online LaTeX service | Import projects, keep a project in two-way sync through the service's Git bridge, and edit it live with coauthors (experimental) | Network calls go only to the service address you sign in to. The sign-in and the Git token stay encrypted on this computer. Browser sign-in uses a separate window that Simpleafy closes once you're in |
-| Git remotes | Push, pull and fetch through a remote you add by address | Git uses your own SSH keys or credential helper. The app stores no remote credentials of its own |
-| MCP | Expose project tools to external clients | Localhost HTTP with a bearer token you can regenerate, and the same approval model |
-| alphaXiv | Lets the assistant search papers, read them and use your alphaXiv library, through alphaXiv's MCP server | API key from alphaXiv; the assistant asks before each call, and a key alphaXiv refuses is not saved |
-| Zotero | Search the whole Zotero library while citing, add only the cited entries to the project's `.bib` and keep them up to date, or import a whole library | Read-only. Talks to Zotero on this computer through its local API with no account, or to zotero.org with an API key kept in encrypted storage that never reaches the webview |
-| AI providers | Chat, edits, compilation assistance, and figure generation | User-selected hosted provider or local Ollama model; credentials stay local |
-| Citation services | DOI, arXiv, Crossref, multi-source literature, optional Serper (Google Scholar), OpenAlex email | Sends the requested identifier, title, or search keywords only |
-| OpenAlex contact email | Improves OpenAlex rate limits (polite pool) | Optional; stored locally as connector value `openalex-email`; used only in OpenAlex request User-Agent |
-| Optional downloads | The TinyTeX distribution, font packs, spelling dictionaries, and language servers | Checksum or manifest policy applies before installation |
+1. Choose a provider.
+   - **Dropbox** opens a browser for authorization. If the browser does not return to Simpleafy, click **Paste an authorization code instead** and enter the one-time code.
+   - **S3-compatible storage** needs an endpoint URL, region, bucket, access key ID and secret access key. The bucket must support conditional writes. Use the same **Key prefix** on both Macs. The default is `simpleafy`. **Use path-style addressing** is on by default. Turn it off if your server expects the bucket name in the hostname.
+2. Give each Mac a different **Device name** so you can tell its conflict copies apart.
+3. On the Mac with the paper, turn on **Sync on this computer**. Turn on the project's switch, then click **Sync now** under **Sync preferences**. Wait for **Synced**.
+4. On the other Mac, find the project under **Projects** and download it to the library. **Download all** copies cloud-only projects and skips the Recycle Bin.
 
-## Live editing with an online LaTeX service
+**Sync automatically** queues changes for about a minute. Before switching Macs, finish any active agent turn and click **Sync now**. The project pauses uploads while the agent writes files and Simpleafy checks its edits. The cloud icon in the project toolbar shows pending transfers and conflicts.
 
-Live editing is experimental and stays off until you turn it on in
-**Settings › Experimentation**. Then a project you imported from your online
-LaTeX service is live whenever it's open. You see your coauthors' typing as
-they type in the service's web editor, and they see yours. Files and folders
-that someone adds, renames or deletes show up on both sides, and you can see
-where each person is working. It uses the same sign-in as importing, with no
-Git token.
+## What travels with the paper
 
-### What a crash can lose
+- Library projects, the [shared bibliography](Citations.md#share-references-between-projects) and portable settings sync. To include an external folder, choose **Copy into library** from its library row.
+- Git history, build output, local checkpoints, the terminal shell and the default LaTeX engine stay on each Mac. Use a [Git remote](SourceControl.md) for commits and a [checkpoint archive](Checkpoints.md) for saved revisions.
+- Check **Skipped files** for links, unsupported names, private files or files larger than 16 GiB. If a figure is missing on the second Mac, check this list on the first one.
 
-Simpleafy writes every change to disk within 250 ms of your typing it, then
-sends it. If the whole app crashes, you lose at most the last 250 ms of
-typing. Everything before that goes to the service the next time the project
-is live. Typing while offline works the same way: it waits on disk and goes
-out once, in order, when the connection is back. If you and a coauthor
-changed the same text in the meantime and the two can't be merged, Simpleafy
-shows both versions and asks which one to keep.
+## Resolve conflicts
 
-### Characters the service can't store
+| Message | Action |
+| --- | --- |
+| Conflict copy | Click **Review**. Compare the versions, then choose **Keep local version** or **Use other device's version**. Save any passages you want from both before choosing. |
+| Held to protect deleted files | If you deleted files by mistake on this Mac, choose **Restore local files**. If they vanished from storage, choose the re-upload option for your provider. Confirm deletion only to propagate it to the other copy. |
+| Settings differ | Choose the provider's settings, **Keep local settings** or **Decide later**. |
+| Access ended | Reconnect the account in **Cloud Sync**. |
 
-The online LaTeX service can't store some characters, emoji among them, and
-its own editor turns them into `�` (U+FFFD). Simpleafy does the same before it
-sends your typing, so every copy of the file matches, and it tells you the
-first time it happens in a project.
+## Pause, disconnect or remove
 
-### Git sync
+Pause one project with its switch, or turn off **Sync on this computer** to pause this Mac. **Disconnect** removes the saved credentials from the Mac's Keychain and leaves the local and remote files in place. Disconnect before changing providers.
 
-While a project is live, the project's Git sync with the service stays off, so
-the two never write the same files.
+Removing a project from cloud storage deletes the remote copy. If you have a local copy, Simpleafy keeps it and pauses syncing that project. Download a cloud-only project before removing it if you want to keep it.
 
-### The service's limits
+## Other integrations
 
-The service limits how long one document can be, how big one change can be,
-and how many comments (500) and tracked changes (2,000) one document can
-hold. A file that reaches a limit stops live editing on its own, with a line
-that says why, and the rest of the project stays live. Your text stays on
-this computer. Once the file is back under the limit, **Try live again**
-picks up where it stopped. **Keep mine as a copy** saves your version next to
-the file and reloads the one on the service.
+- **Overleaf** imports a local copy. To bring in a newer version, [import it again](ProjectLibrary.md#import-a-project).
+- **Zotero** supplies references. **Bibliography** controls [online verification](Citations.md#verify-an-entry).
+- **Simpleafy MCP** connects [external AI clients](mcp.md) to the open project.
+- Configure [Writing AI and CLI agents](AICopilot.md) in their own Settings sections.
 
-### Access and sharing
-
-If a coauthor makes you a viewer, the project turns read-only. As a
-reviewer, or while track changes is on, your edits go in as suggestions. If
-you lose access or the project is deleted on the service, your copy stays on
-this computer. A project is live in one place at a time.
-
-### Signing in on Windows, Linux and macOS
-
-The sign-in window works for a password sign-in on every system. For Google,
-institution or passkey sign-in, use **Sign in with your browser**: Simpleafy
-opens the service in a separate, clean window of Chrome, Edge, Brave,
-Chromium or Firefox and closes it once you're in. On Windows, Edge is always
-installed, so it's the quickest pick. On Linux, browsers installed as a Snap
-or a Flatpak work as well as the others. On macOS you can also copy the
-sign-in from a browser where you're already signed in; that isn't available
-on Windows or Linux.
-
-## MiniMax (China)
-
-Open **Settings > Writing AI > Providers and keys > MiniMax (China)** and
-save a China region API key. Simpleafy uses the MiniMax Messages endpoint
-for selection rewrites and inline completions. M3 is the default. M3.1 Flash
-and M4 use low thinking effort, with up to 2,048 tokens per inline completion
-including thinking.
-
-## Provider adapter model
-
-AI providers implement the common provider interface in
-`packages/ai-core/src/providers.ts`. OpenAI-compatible services supply a base
-URL and model catalog; provider-specific UI code does not leak into the editor
-or compiler packages.
-
-## Security expectations
-
-- No integration may silently send project files.
-- User approval is required for file-changing AI actions.
-- OAuth, AI, and MCP credentials use encrypted app-managed storage.
-- Network-dependent operations expose offline and unavailable states explicitly.
-- External clients cannot bypass the application's file sandbox or approval
-  policy through the MCP endpoint.
-
-## Engineering anchors
-
-- `crates/simpleafy-online/src/live/`: the live session, its document clients
-  and the on-disk journal.
-- `crates/simpleafy-online/src/browser_signin/`: Sign in with your browser.
-- `src-tauri/src/citation.rs` and `src-tauri/src/literature.rs`: metadata
-  lookups.
-- `src-tauri/src/zotero/`: Zotero local API, Better BibTeX and Web API sync.
-- `src-tauri/src/mcp/`: local MCP server.
-- `packages/ai-core/`: provider and model abstractions.
-- `docs/mcp.md`: protocol-level setup and threat model.
+[User guide](README.md) · [Project library](ProjectLibrary.md)

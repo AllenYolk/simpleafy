@@ -1,38 +1,31 @@
-# Export
+# Export a paper
 
-Export writes what the app already produced. It does not convert between
-formats: the only outputs are the compiled PDF and a raster image of a page
-from that PDF.
+## Save a submission PDF
 
-## What can be exported
+1. Press ⌘Enter and wait for the build to finish. Check the title, page count and final edits in the preview.
+2. If you see **Recompile to update PDF**, open **Logs** and fix the first error. A failed build can leave the previous PDF on screen.
+3. Press ⌘K, choose **Export PDF…** and save outside the project folder.
 
-- **The compiled PDF.** Export from the toolbar or the command palette saves
-  the PDF on screen. The result says so when that PDF came from a failed
-  compile or is missing the latest edits.
-- **The current page as a PNG.** The page shown in the preview is rasterized
-  and written as a PNG. A project that holds a single figure offers it as
-  "Export as PNG" instead of "Export page as PNG".
+**Export PDF…** records the export in project history. If you save an older PDF, the confirmation tells you so. Exporting does not compile the paper.
 
-Both come from the same source: the PDF the last compile produced. With no
-compiled PDF, the export items stay disabled and say to compile first.
+The download button in either preview window saves the displayed PDF. In **More preview controls**, the action reads **Download PDF** or **Download stale, non-current PDF**. Use **Copy output path** to open the build output in another tool.
 
-## Where an export can go
+## Send the LaTeX source
 
-- The destination is a file you pick in a save dialog. The app rejects a
-  destination inside the project folder, so a compile and an export never
-  write the same file.
-- The file is written to a staging path first and moved into place at the
-  end, so a failed write leaves the previous file untouched.
-- PDF and image downloads use explicit filenames and do not expose
-  credentials.
-- Each PDF export is recorded in the project's metadata with its file name and
-  path. The list keeps the last 50 records.
+Run **Export source (.zip)…** from the command palette, **More actions** in the top toolbar or the project's library menu. Save the ZIP outside the project folder.
 
-## Engineering anchors
+Simpleafy saves pending edits before creating the ZIP. For a read-only folder, the ZIP contains the files on disk. Copy the project into the library first if you need to edit it.
 
-- `src-tauri/src/project.rs`: `export_pdf`, the destination check, and the
-  export record.
-- `src-tauri/src/commands.rs`: `export_project_image` and the shared
-  atomic write.
-- `src-tauri/src/sandbox.rs`: the staging and commit of an export.
-- `src-tauri/src/path_grants.rs`: the save-path policy.
+The ZIP includes `.bib`, `.bbl`, styles and figures in the project. It skips `.simpleafy/`, `.git/`, `.DS_Store`, the root `project.json`, symbolic links and build files such as `.aux`, `.log` and `.synctex.gz`.
+
+Check the ZIP for notes, unused figures and old drafts before sharing. For blind review, run [Preflight](Preflight.md).
+
+## Save a figure or an earlier version
+
+| Output | Action |
+| --- | --- |
+| Figure PNG | In a figure project, click **Download image** in the main preview. This saves page 1 as a PNG at 3× scale. A detached preview saves the PDF. |
+| Earlier PDF | Open [Checkpoints](Checkpoints.md) and click **Save PDF** on a checkpoint with a stored PDF. |
+| Revision comparison | In [Diff PDF](SourceControl.md), choose **Export Diff PDF**. Use **Export diff.tex** to inspect the generated source when compilation fails. |
+
+[User guide](README.md) · [PDF preview](PDFPreview.md) · [Project library](ProjectLibrary.md)

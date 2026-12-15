@@ -1,130 +1,53 @@
-# Source control
+# Git and revision history
 
-An Simpleafy project can use a normal Git repository. Simpleafy does not hide the
-source from command-line tools.
+Open **Source Control** in the sidebar to review files, commit changes or share a branch. For automatic snapshots after a successful compile, see [Checkpoints](Checkpoints.md).
 
-By default a new project is also a Git repository. When Simpleafy creates or
-imports a project, it runs `git init` in the project folder and records the
-project's files as one first commit, "Create project". The Git panel then shows
-real differences from the start. That first commit runs with hooks, commit
-signing and the fsmonitor
-turned off, so a global hook or a signing prompt cannot block project creation.
-If the files add up to more than 100 MB, or the commit fails for any other
-reason, the repository is left with nothing staged, the reason goes to the app
-log, and the project is created as usual.
+## Commit your changes
 
-Simpleafy also skips the first commit when a file looks like it holds a key or
-password, such as `.env` or `.env.local`, `*.pem`, `*.key`, `*.p12`, `*.pfx`,
-an SSH key like `id_rsa` or `id_ed25519`, `.npmrc`, or `credentials.json`. A
-secret that lands in a commit stays in the history even after you add it to
-`.gitignore`, so every file is left untracked in the Git panel for you to sort
-out, and the app log names the files that stopped the commit. Files the
-project's own `.gitignore` already covers don't count. Neither do templates
-like `.env.example`, SSH public keys or Keynote `.key` files.
+1. Click a file under **Changes** to inspect the diff. Use the plus button to stage it, or choose **Stage all**.
+2. Check **Staged Changes**. Unstage anything you want to keep editing.
+3. Enter a commit title and an optional description. Click **Commit** to record the staged changes.
 
-A commit uses the same list, in any folder and any mix of upper and lower
-case. It commits everything else, and the dialog names the files it left out.
-Those stay in the project folder and aren't staged. A push uploads the whole
-branch history, so if a file with one of these names was ever committed,
-Simpleafy lists it and waits for **Cancel** or **Publish anyway** before it
-pushes anything. The history check only looks at names, so it lists a Keynote
-`.key` file too.
+**More commit actions** includes **Amend last commit**, **Commit & Push** and **Commit & Sync**. Amend rewrites the most recent commit.
 
-Opening a project that has no repository yet only runs `git init`. It stages
-nothing and commits nothing. After the first commit, Simpleafy commits only when
-you ask for it in the panel. Simpleafy leaves the folder alone when it already
-sits inside another repository or was opened in place. You can turn all of this
-off in Settings, with **Initialise Git for every project**. With the switch
-off, Source Control starts only when you press **Initialize Repository**, or
-when an imported project already carries its own repository.
+**Discard changes** removes unstaged edits. For a tracked file it restores the staged version, or the last commit if nothing is staged. For an untracked file it deletes the file. Check the paths before you confirm **Discard all changes**.
 
-## Remote repositories
+### Start a repository
 
-A project can push and pull through any Git remote. **Link by address** takes
-the HTTPS or SSH address of a repository and adds it as the project's remote.
-Simpleafy won't save an address that has a password or an access token in it.
+If the panel says **Source Control is not initialized**, click **Initialize Repository**. If Git is missing, run `xcode-select --install` in Terminal, finish installing Apple's command line tools and click **Refresh**.
 
-Push, pull and fetch use your own Git sign-in. Over SSH, Git uses your own
-keys. Over HTTPS, Git uses your own Git credentials. When a push or pull
-fails for one of these reasons, Source Control says so:
+Simpleafy normally creates a local repository for a new library project. It skips the first **Create project** commit when the files exceed 100 MiB, a filename suggests credentials or Git fails. Review untracked files before staging them. A folder opened in place keeps its existing Git setup.
 
-- The server asked for a user name and password. Set up an SSH key or a Git
-  credential helper.
-- SSH doesn't know the server yet. Connect to it once from a terminal to accept
-  its host key, then try again.
-- The server refused your SSH key. Add your public key to your account on that
-  server, or load the key into your SSH agent.
+## Compare revisions
 
-**Import** clones a repository by its address. The imported project keeps the
-repository's history. **Cancel** stops a clone that is taking too long, and so
-does closing the dialog. Simpleafy clones into `clone-staging` in its data folder
-first and clears what a stopped clone left there.
+Run ⌘K → **Git history**. In **Graph**, hover over a commit.
 
-## When Git is not installed
+- **View commit changes** compares the commit with its parent.
+- **Compare with working tree** compares the commit with your current files.
+- **Generate Diff PDF** uses `latexdiff` to mark changes in a PDF. If it is missing, install it in your TeX distribution. For a macro conflict, try **Retry in Safe Mode** or **Export diff.tex** to inspect the generated source.
 
-Simpleafy uses the Git installed on your computer. Once it finds Git, it keeps
-using it for the session; while Git is missing, it looks again every few
-seconds, so a refresh picks up a new install. On a Mac, the `/usr/bin/git`
-placeholder counts as missing until Apple's command line tools are installed,
-so Simpleafy never triggers the macOS install prompt on its own. Without Git,
-projects are created and opened as usual, the missing program is written to the
-app log once per session, and Source Control explains how to install Git
-instead of offering buttons that would fail:
+Use **Regenerate** after editing the paper. **Export Diff PDF** saves the comparison. **Back to normal preview** returns to the manuscript.
 
-- Windows: install [Git for Windows](https://git-scm.com/downloads/win), then
-  restart Simpleafy.
-- macOS: run `xcode-select --install` in Terminal, then refresh the panel.
-- Linux: install the `git` package with your package manager, then refresh the
-  panel.
+## Restore a Git version
 
-## Product surface
+Commit or stash edits you want to keep. Finish any merge and resolve conflicts. In **Graph**, choose **Restore version** on the commit and confirm.
 
-- One first commit when Simpleafy creates a project; every later commit is yours.
-- Unified and side-by-side diffs for changes in the working tree.
-- Stage, discard, commit, push, and pull from the source-control panel.
-- Ahead and behind indicators for the configured remote.
-- The Explorer marks changed files with the same letters as Source Control (M,
-  U, D and so on), and a folder that holds changes gets a dot.
-- Link a project to any repository by address, and push, pull and fetch
-  through it.
-- Continue editing from another editor or terminal without conversion.
+This replaces the tracked files and staging area with the selected version. It removes tracked files added since that commit. The branch stays at its current commit. Review the staged changes and commit them to record the restoration.
 
-## Safety boundaries
+## Publish to a remote
 
-- User project paths are resolved through the Rust sandbox before file or Git
-  operations.
-- Destructive operations are explicit and preserve the application's approval
-  policy.
-- Saving, compiling, and closing a project never touch Git. Opening a project
-  only ever runs `git init`, and only while the setting above is on; it never
-  creates a commit. Creating or importing a project makes the single first
-  commit described above.
-- Simpleafy keeps its own files and common clutter out of Git through the
-  repository's private exclude file (`.git/info/exclude`), and never edits the
-  project's `.gitignore`. In a repository Simpleafy creates, the exclude file
-  lists `.simpleafy/`, `.DS_Store`,
-  `Thumbs.db`, `desktop.ini`, `_minted-*/`, `pythontex-files-*/`, and the TeX
-  build output that other tools write next to the sources (`*.aux`, `*.log`,
-  `*.out`, `*.toc`, `*.blg`, `*.bcf`, `*.run.xml`, `*.fls`, `*.fdb_latexmk`,
-  `*.synctex.gz`, `*.synctex(busy)`, `*.nav`, `*.snm`, `*.vrb`, `*.lof`, `*.lot`,
-  `*.idx`, `*.ilg`, `*.ind`, `*.xdv`). `.bbl` files stay visible, because arXiv
-  sources ship them as their bibliography. Simpleafy adds these lines only then.
-  When you stage files in any other repository, one you made yourself or one an
-  older Simpleafy version made, it adds just `.simpleafy/`, so your own `.log` and
-  `.out` files stay visible and you can still stage them. A rule in the
-  project's own `.gitignore` still wins.
-- Account tokens never appear in command arguments, remote addresses or
-  `.git/config`. Git gets a token only through a credential helper that answers
-  for that account's server address and nothing else.
-- The Git transport rejects helper syntax that could execute an unexpected
-  command.
-- Export destinations are validated independently from project paths.
+1. Create a repository on your Git host or use an existing one. Copy its HTTPS or SSH address without credentials.
+2. Open **More Source Control actions → Publish…**. For an existing connection, choose **Change repo**.
+3. Enter the **Remote address**. Check your working files and history before clicking **Link and push**.
 
-## Engineering anchors
+Publishing stages and commits eligible changes before pushing the branch. It can include files outside your staged selection. Simpleafy skips new files with names such as `.env` or `id_rsa` and flags matching paths in earlier commits. If the warning lists a credential, cancel the push. Deleting it from the latest draft leaves it in earlier commits.
 
-- `src-tauri/src/git.rs`: Git commands, remotes, authentication, and safety.
-- `src-tauri/src/project.rs`: project metadata and export history.
-- `src/store/files.ts`: filesystem-backed file state and autosave.
-- `src/components/layout/SourceControl.tsx`,
-  `src/components/files/gitStatus.tsx`, and `src/contributions/tabs.tsx`:
-  product surface.
+For authentication errors, check the SSH key or Git credential helper for that host. **Unlink** removes the connection to the remote. To bring an existing repository into the library, [clone it](ProjectLibrary.md#import-a-project).
+
+## Work on a branch
+
+Click the branch name to switch branches or choose **Create branch…**. Under **More Source Control actions**, use **Stash changes** to set aside local edits and **Apply latest stash** to bring them back.
+
+Use **Fetch** to update remote history, **Pull** to bring in changes and **Push** to upload commits. For each merge conflict, choose **Use current**, **Use incoming** or edit the file and select **Mark resolved**. Finish with **Complete merge** or cancel with **Abort merge**.
+
+[User guide](README.md) · [Checkpoints](Checkpoints.md) · [Export](Export.md)

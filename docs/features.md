@@ -1,37 +1,46 @@
-# Product capabilities
+# Troubleshooting
 
-This page is a product-level capability map. It records what the application
-surface is designed to provide without duplicating task walkthroughs.
+## The PDF still shows my old text
 
-| Capability area | Public engineering reference |
+1. Press ⌘Enter. If the preview says **Recompile to update PDF**, the displayed file is from an earlier build.
+2. Open **Logs**. Fix the first error and compile again. If the build succeeded but the PDF failed to load, click **Retry viewer**.
+3. If a different paper appears, check **Compile options → Compile target** and the `% !TEX root` line in the file you're editing. See [Choose the main document](CompilationEngines.md#choose-the-main-document).
+
+**Download stale, non-current PDF** saves the old copy. Wait for the updated preview before [exporting a submission](Export.md#save-a-submission-pdf).
+
+## A package or class is missing
+
+Find the filename in **Logs**. For a publisher's `.cls` or `.sty` file, check that the file is in the project and the capitalization matches.
+
+For Tectonic, turn off **Settings → General → Offline mode** and compile while connected. For latexmk, install the package in the [selected TeX distribution](CompilationEngines.md#use-a-local-tex-distribution). Changing [download sources](download-sources.md) can help when the package server is unreachable.
+
+## A citation shows a question mark
+
+Check that the key in `\cite{key}` matches the entry in the project's `.bib` file. A reference in Zotero or the shared library still needs to be [added to this project](Citations.md#cite-a-source).
+
+Check which bibliography the main document loads. For BibTeX, compare it with the [working example](Citations.md#try-a-complete-bibtex-example). After changing bibliography styles, run **Compile options → Recompile from scratch**.
+
+## My file changed outside Simpleafy
+
+Click **Compare** in the banner. Save any passages you need from both versions before choosing **Keep mine** or **Reload**. Reload discards unsaved editor changes.
+
+| What happened | Where to recover it |
 | --- | --- |
-| Editor and language services | [Editor](Editor.md) |
-| PDF and compiled-artifact preview | [PDF preview](PDFPreview.md) |
-| Project lifecycle and library | [General](General.md), [Project library](ProjectLibrary.md) |
-| Optional Git history | [Source control](SourceControl.md) |
-| Automatic project snapshots after a successful compile | [Checkpoints](Checkpoints.md) |
-| AI assistance and external clients | [AI Copilot](AICopilot.md), [Integrations](Integrations.md), [MCP](mcp.md) |
-| Reusable AI skills, bundled and your own | [Skills](Skills.md) |
-| Citations and literature metadata | [Citations](Citations.md) |
-| Compilation and export | [Compilation engines](CompilationEngines.md), [Export](Export.md) |
-| Compile, submission, accessibility, reference, privacy, and ATS checks | [Preflight](Preflight.md) |
+| I overwrote or deleted a file | Open [Checkpoints](Checkpoints.md#compare-and-restore) and check **Show files** before restoring. |
+| I discarded a tracked Git change | Look for the text in [Git history](SourceControl.md#compare-revisions) or a checkpoint saved before the discard. |
+| I deleted a library project | Go to **Settings → Data Storage → Recycle Bin** and click **Restore**. |
+| I moved a folder in Finder | In the [project library](ProjectLibrary.md#remove-or-recover-a-project), choose **Locate** and select the moved folder. |
+| Another Mac edited the same file | Open **Cloud Sync** and [review the conflict copy](Integrations.md#resolve-conflicts). |
 
-## Product boundary
+## A rewrite or agent request won't start
 
-The local workflow includes project files, indexing, compilation, preview,
-optional Git history, and deterministic preflight. Network-backed providers,
-literature lookup, optional downloads, and the Overleaf import are explicit
-integrations. See [Integrations](Integrations.md) for the
-boundary and data-handling rules. The bundled skill pack follows the same
-rule: it runs from files on disk and makes no network call of its own. The
-exception inside it is a vendored skill's scripts, which may call the
-literature APIs they are built around. The domain shelf is the one part that
-goes to the network by itself, and only to fetch its catalog or download a
-skill you chose to install.
+- **⌘L asks for a selection**. Highlight the passage first. For the sentence at the cursor, use ⌥⌘L.
+- **No writing model**. Open [Providers and keys](ai-model-catalog.md#connect-a-provider). Check your key or start Ollama and select an installed model.
+- **The agent asks for sign-in**. Finish signing in with the [CLI agent](AICopilot.md#connect-a-cli-agent), then click **Reconnect after sign-in**.
+- **The scoped text changed**. Click [Selection, Section or File](agent-edit-scope.md#choose-the-text) again to capture the current text and resend.
 
-## Status source of truth
+## The app crashed
 
-Capability claims should be backed by the implementation and its tests. Engine
-capabilities come from the `DocumentEngine` descriptor; editor acceptance is
-tracked in `test/fixtures/editor-support/contract.json`; package ownership and
-maintenance rules are documented in [Product architecture](architecture.md).
+Open **Settings → Help & About**. **Copy Info** copies the app and macOS versions. **Report a crash (attach logs)** opens a GitHub issue draft with system details and recent log text in the URL. Review the draft, remove private details and add the steps that led to the crash before submitting.
+
+[User guide](README.md) · [Keyboard shortcuts](KeyboardShortcuts.md) · [MCP connection problems](mcp.md#fix-a-connection)

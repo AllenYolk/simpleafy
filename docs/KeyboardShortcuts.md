@@ -1,276 +1,116 @@
 # Keyboard shortcuts
 
-Shortcuts are application contributions backed by a small typed store. The
-default bindings are platform-aware: `Mod` means Command on macOS and Ctrl on
-Windows and Linux. The defaults follow VS Code wherever Simpleafy has the same
-feature.
+These are the macOS defaults. ⌘ means Command, ⌥ Option, ⇧ Shift and ⌃ Control. Open **Settings → Keyboard Shortcuts** to see or change your bindings.
 
-Every place that names a key reads it from the same bindings: tooltips, menus,
-the command palette, the shortcut reference (Command-/ or Ctrl-/) and Settings >
-Keyboard Shortcuts. Rebind an action and all of them show the new key. On macOS
-keys show as symbols (⇧⌘J). On Windows and Linux they use the key names printed
-on keyboards for the interface language, so German shows Strg+Umschalt+J.
-Buttons and menu items also give their keys to screen readers through
-`aria-keyshortcuts`.
+## Workspace
 
-## Default bindings
+| Action | Keys |
+| --- | --- |
+| Compile | ⌘Enter |
+| Open the command palette | ⌘K |
+| Search all documents | ⇧⌘F |
+| Open a folder | ⇧⌘O |
+| Open a new window | ⇧⌘N |
+| Open Settings | ⌘, |
+| Show the shortcut reference | ⌘/ outside the editor |
+| Toggle the sidebar | ⌘B outside the editor |
+| Toggle PDF preview | ⌥⌘P |
+| Toggle Zen mode | ⌃⇧⌘F |
+| Leave Zen mode | Esc twice within half a second |
+| Zoom in, zoom out, reset app zoom | ⌘=, ⌘−, ⌘0 |
+| Focus the next or previous pane | F6, ⇧F6 |
+| Copy the file path or relative path | ⌥⌘C, ⇧⌥⌘C |
+| Show the file in Finder | ⌥⌘R |
 
-| Action | macOS | Windows/Linux |
-| --- | --- | --- |
-| Recompile | Command-Enter | Ctrl-Enter |
-| Command palette | Command-K | Ctrl-K |
-| Search all documents | Command-Shift-F | Ctrl-Shift-F |
-| Go to PDF (SyncTeX) | Command-Shift-J | Ctrl-Shift-J |
-| Shortcut reference | Command-/ | Ctrl-/ |
-| Toggle terminal | Ctrl-` | Ctrl-` |
-| New terminal | Ctrl-Shift-` | Ctrl-Shift-` |
-| Close terminal | Ctrl-Shift-W | Ctrl-Shift-W |
-| Next terminal | Ctrl-PageDown | Ctrl-PageDown |
-| Previous terminal | Ctrl-PageUp | Ctrl-PageUp |
-| Toggle sidebar | Command-B | Ctrl-B |
-| Toggle PDF preview | Command-Option-P | Ctrl-Alt-P |
-| Toggle Zen mode | Ctrl-Command-Shift-F | Shift-F11 |
-| Open folder | Command-Shift-O | Ctrl-Shift-O |
-| New window | Command-Shift-N | Ctrl-Shift-N |
-| Open settings | Command-, | Ctrl-, |
-| Zoom in | Command-= | Ctrl-= |
-| Zoom out | Command-- | Ctrl-- |
-| Reset zoom | Command-0 | Ctrl-0 |
-| Copy path | Command-Option-C | Shift-Alt-C (Windows), Ctrl-Alt-C (Linux) |
-| Copy relative path | Command-Shift-Option-C | Ctrl-Shift-Alt-C |
-| Show in file manager | Command-Option-R | Shift-Alt-R (Windows), Ctrl-Alt-R (Linux) |
-| Focus next part | F6 | F6 |
-| Focus previous part | Shift-F6 | Shift-F6 |
-
-New terminal works anywhere in a project. Close terminal, Next terminal and
-Previous terminal act while focus is in the terminal dock, including inside a
-terminal. The backtick in Toggle terminal and New terminal is the key left of 1
-on every keyboard layout, so on a UK, German, French or Spanish layout press
-that key even though it types another character.
-
-Zen mode hides the toolbar, sidebar, assistant and terminal so only the editor
-(and the PDF, if it was showing) is left. While it is on, the toggle shortcuts
-for the sidebar and terminal, the command palette and search still
-work, and Toggle PDF preview shows or hides the PDF, including one a compile
-opened. Press Escape twice within half a second, or use the same shortcut, to
-leave. Command-B and Ctrl-B still mean Bold while the editor has focus, so the
-sidebar toggle only works from outside the editor. Settings > Appearance >
-Project has the Zen mode options.
-
-Focus next part and Focus previous part move the keyboard focus around the
-window: sidebar, editor, PDF, assistant and terminal, skipping the ones that are
-hidden. They work from inside the terminal too.
-
-Copy path, Copy relative path and Show in file manager use the same default
-keys as VS Code. In the Explorer they act on the file row that has focus, and
-anywhere else on the file in the front editor tab. If the editor already uses
-one of these keys, the editor wins. The right-click menus on Explorer rows and editor
-tabs show each action's current key. VS Code
-also has two-step chords that start with Command-K or Ctrl-K. Simpleafy has none,
-since that key opens the command palette, so Copy relative path on Windows is
-Ctrl-Shift-Alt-C instead.
-
-The reference list is generated from `SHORTCUT_DEFINITIONS` in
-`src/store/shortcuts.ts`; it is the source of truth for labels and defaults.
+File commands use the focused Explorer row or the active editor tab. Inside the editor, ⌘B applies bold and ⌘/ toggles a comment. In the terminal, ⌘K clears the screen.
 
 ## Editor keys
 
-These live in the editor's own keymap rather than the shortcut store, so they
-are not remappable. `src/lib/built-in-keys.ts` lists them, and the keys Simpleafy
-adds to the editor are bound from that list, so the shortcut reference and
-Settings always match what the editor does. The reference hides a key when an
-application shortcut or an editor key you recorded uses it, since that one
-wins.
-
-| Action | macOS | Windows/Linux |
-| --- | --- | --- |
-| Move line up, down | Option-Up, Option-Down | Alt-Up, Alt-Down |
-| Copy line up, down | Shift-Option-Up, Shift-Option-Down | Shift-Alt-Up, Shift-Alt-Down (Ctrl-Shift-Alt on Linux) |
-| Select all occurrences of the selection | Command-Shift-L | Ctrl-Shift-L |
-| Change all occurrences | Command-F2 | Ctrl-F2 |
-| Expand the selection | Ctrl-Shift-Command-Right | Shift-Alt-Right |
-| Find next, previous | Command-G, Command-Shift-G, F3, Shift-F3 | F3, Shift-F3 |
-| Find the selected text | Command-E | |
-| Find the next, previous match of the selection | Command-F3, Shift-Command-F3 | Ctrl-F3, Shift-Ctrl-F3 |
-| Find and replace with the replace field open | Command-Option-F | Ctrl-H |
-| Go to matching bracket | Shift-Command-\ | Shift-Ctrl-\ |
-| Toggle block comment | | Shift-Alt-A (Ctrl-Shift-A on Linux) |
-| Fold, unfold | Command-Option-[, Command-Option-] | Ctrl-Shift-[, Ctrl-Shift-] |
-| Fold all, unfold all | Ctrl-Option-[, Ctrl-Option-] | Ctrl-Alt-[, Ctrl-Alt-] |
-| Undo, redo the last cursor change | Command-U, Command-Shift-U | Ctrl-U, Alt-U |
-| Move to the previous, next word part | Ctrl-Option-Left, Ctrl-Option-Right | |
-| Toggle word wrap | | Alt-Z |
-| Go to next, previous problem | F8, Shift-F8 | F8, Shift-F8 |
-| Let Tab move focus out of the editor | Ctrl-Shift-M | Ctrl-M |
-| Suggest completions | Ctrl-Space, Option-Escape | Ctrl-Space |
-| Save the file | Command-S | Ctrl-S |
-| Add a cursor | Option-click | Alt-click |
-| Column selection | Shift-Option-drag | Shift-Alt-drag |
-
-Command-click and Ctrl-click go to a definition, as in VS Code, which is why
-adding a cursor uses Option or Alt. On macOS the editor never takes Option with
-a letter, because on most keyboard layouts that types a character (ą on a
-Polish keyboard, @ on a German one), so block comment has no key there.
-
-The find bar takes VS Code's keys while it has focus: Option-Command-C,
-Option-Command-W and Option-Command-R on macOS, or Alt-C, Alt-W, Alt-R and
-Alt-P elsewhere, switch match case, whole word, regular expression and preserve
-case. Option-Enter or Alt-Enter selects every match, Shift-Command-1 or
-Ctrl-Shift-1 replaces one, and Command-Option-Enter or Ctrl-Alt-Enter replaces
-all. Command-Enter or Ctrl-Enter in the replace field replaces all too.
-
-LaTeX sources add these:
-
-| Key | Effect |
+| Action | Keys |
 | --- | --- |
-| Command-Option-. or Ctrl-Alt-. | Closes the open environment |
-| Command-Option-E or Ctrl-Alt-E | Surrounds the selection with an environment |
-| Enter on an `\item` line | Starts the next item at the same level |
-| Enter at the end of a `\begin{...}` line | Writes the matching `\end` below |
-| Shift-Enter | Plain newline, no item marker |
-| Backspace behind an `\item` marker | Blanks the marker, then deletes it |
-| Backspace inside an empty math pair | Removes both delimiters |
+| Save | ⌘S |
+| Undo, redo | ⌘Z, ⇧⌘Z |
+| Bold, italic | ⌘B, ⌘I |
+| Show completions | ⌃Space or ⌥Esc |
+| Open the LaTeX insert menu | `/` |
+| Wrap selection in an environment | ⌥⌘E |
+| Close the current environment | ⌥⌘. |
+| Continue an `\item`, insert a plain newline | Enter, ⇧Enter |
+| Rewrite selected text | ⌘L |
+| Suggest changes to a sentence | ⌥⌘L |
+| Go to a definition | F12 or ⌘-click |
+| Rename a symbol | F2 |
+| Next or previous problem | F8, ⇧F8 |
+| Go to the matching bracket | ⇧⌘`\` |
+| Fold, unfold | ⌥⌘[, ⌥⌘] |
+| Fold all, unfold all | ⌃⌥[, ⌃⌥] |
 
-The completion popup binds Enter ahead of these keys. When it has a suggestion
-ready, it takes the key; otherwise Enter falls through to the editor keys
-above.
+### Lines and selections
 
-## Keybinding modes
+| Action | Keys |
+| --- | --- |
+| Go to a line | ⌃G |
+| Select the current line | ⌃L |
+| Move a line up or down | ⌥↑, ⌥↓ |
+| Copy a line up or down | ⇧⌥↑, ⇧⌥↓ |
+| Duplicate a line or selection | ⇧⌘D |
+| Delete a line | ⇧⌘K |
+| Indent, outdent | ⌘], ⌘[ |
+| Reindent selected lines | ⌥⌘`\` |
+| Add a cursor | ⌥-click |
+| Add a cursor above or below | ⌥⌘↑, ⌥⌘↓ |
+| Select a column | ⇧⌥-drag |
+| Select the next occurrence | ⌘D |
+| Select all occurrences | ⇧⌘L |
+| Expand selection | ⌃⇧→ |
+| Undo or redo the last cursor change | ⌘U, ⇧⌘U |
+| Uppercase, lowercase | ⌃U, ⌃⇧U |
 
-Settings > Appearance > Editor picks the keybinding set the source editor
-uses: Default, Vim or Emacs. Vim keeps its status line and its `:w` save.
-Emacs binds `C-s` and `C-r` to the search panel, pushing the mark first so
-`C-x C-x` comes back, `C-x C-s` to save, `C-a` and `C-e` to the start and end
-of the visual line, and `C-k` to kill to the visual line end. A mode sees a
-key before every other editor binding, so while Vim or Emacs is on it wins
-any chord it claims.
+### Find and replace
 
-## Remappable editor keys
+| Action | Keys |
+| --- | --- |
+| Show Find, show Replace | ⌘F, ⌥⌘F |
+| Use the selection as the search text | ⌘E |
+| Next or previous match | ⌘G, ⇧⌘G |
+| Toggle case, whole word or regular expression in Find | ⌥⌘C, ⌥⌘W, ⌥⌘R |
+| Select all matches in Find | ⌥Enter |
+| Replace one match | ⇧⌘1 |
+| Replace all from the find bar | ⌥⌘Enter |
+| Close Find | Esc |
 
-Settings > Keyboard Shortcuts > Editor keys records a new chord for any of
-these. Backspace leaves an action unbound, Escape cancels, and every row has
-its own reset.
-The reset control at the foot of the section restores the application
-shortcuts and these together.
+Use the **Preserve case** button in the replace row to match capitalization.
 
-| Action | macOS | Windows/Linux |
-| --- | --- | --- |
-| Uppercase | Ctrl-U | unbound |
-| Lowercase | Ctrl-Shift-U | unbound |
-| Title case | unbound | unbound |
-| Delete line | Command-Shift-K | Ctrl-Shift-K |
-| Duplicate selection or line | Command-Shift-D | Ctrl-Shift-D |
-| Add cursor above | Command-Option-Up | Ctrl-Alt-Up (Windows), Shift-Alt-Up (Linux) |
-| Add cursor below | Command-Option-Down | Ctrl-Alt-Down (Windows), Shift-Alt-Down (Linux) |
-| Go to line | Ctrl-G | Ctrl-G |
-| Toggle comment | Command-/ | Ctrl-/ |
-| Select next occurrence | Command-D | Ctrl-D |
-| Indent | unbound | unbound |
-| Outdent | unbound | unbound |
+## PDF preview
 
-These are VS Code's keys. Uppercase and lowercase have no VS Code default; they
-keep Ctrl-U and Ctrl-Shift-U on macOS only, because on Windows and Linux Ctrl-U
-undoes the last cursor change. On Windows and Linux, Ctrl-G goes to a line, so
-find next stays on F3 there. CodeMirror's own `Shift-Mod-K` still deletes a
-line and `Mod-Alt-Up` and `Mod-Alt-Down` still add cursors whatever you remap.
-
-`Mod-/` is also the default for the shortcut reference. Inside the editor the
-comment toggle wins and the reference stays shut; anywhere else the reference
-opens.
+Press ⇧⌘J in the editor to show the matching passage in the PDF. Click the passage in the PDF to return to its source. With the preview focused, ⌘F searches the PDF and ⇧⌘R rotates the pages. Esc closes search or the outline.
 
 ## Terminal keys
 
-While a terminal has focus, keys go to the shell. These app shortcuts still
-work from the terminal: Toggle terminal, Command palette, Open settings and the
-four terminal tab shortcuts, with whatever bindings you gave them. On macOS
-every other Command shortcut keeps working too, except Command-F, Command-K,
-Command-Left, Command-Right and Command-Backspace, which the terminal uses, so
-Command-K clears the terminal there instead of opening the command palette. On
-Windows and Linux, Ctrl with a letter, Alt combinations, function keys and keys
-such as Enter, Tab and the arrows go to the shell. That includes the shortcuts
-above when they are bound to Ctrl with a letter, or to Ctrl with a key such as
-PageUp, PageDown or an arrow. With the default bindings, Ctrl-K, Ctrl-PageUp
-and Ctrl-PageDown reach the shell, so bind the command palette and the
-next and previous terminal shortcuts to other keys to use them from the
-terminal. Chords a shell has no use for, such as Ctrl-= and Ctrl-0, still
-reach Simpleafy. Ctrl-Shift-F finds in the
-terminal output there instead of searching all documents, and plain Ctrl-F
-stays with the program, for vim, less and the shell's line editor. Characters
-typed with an input method or AltGr always reach the shell.
+| Action | Keys |
+| --- | --- |
+| Toggle terminal | ⌃ and the backtick key |
+| New terminal | ⌃⇧ and the backtick key |
+| Close the active terminal | ⌃⇧W |
+| Next or previous terminal | ⌃Page Down, ⌃Page Up |
+| Search output | ⌘F |
+| Clear the terminal | ⌘K |
+| Move by word | ⌥←, ⌥→ |
+| Move to line start or end | ⌘←, ⌘→ |
+| Delete to line start | ⌘Backspace |
 
-The terminal turns these keys into what shells and command-line programs
-expect:
+On a US keyboard the backtick key sits left of 1. Other layouts use the same physical key. Set ⇧Enter behavior and **Use Option as Meta** in **Settings → Appearance → Terminal**.
 
-| Key | macOS | Windows | Linux |
-| --- | --- | --- | --- |
-| Shift-Enter | ESC CR (as Option-Enter) | LF in Git Bash and under WSL, Enter in Command Prompt, ESC CR in PowerShell and other shells | ESC CR in zsh and fish, LF in other shells |
-| Option-Left, Option-Right | Word left, word right | | |
-| Alt-Left, Alt-Right | | Word left, word right (as Ctrl-Left, Ctrl-Right) | Word left, word right (as Ctrl-Left, Ctrl-Right) |
-| Alt-Up, Alt-Down (Option on macOS) | Sent as Ctrl-Up, Ctrl-Down | Sent as Ctrl-Up, Ctrl-Down | Sent as Ctrl-Up, Ctrl-Down |
-| Command-Left, Command-Right | Start, end of line | | |
-| Command-Backspace | Delete to line start | | |
-| Command-K | Clear the terminal | | |
-| Ctrl-Backspace | | | Delete word before |
-| Ctrl-Delete | | Delete word after | Delete word after |
-| Ctrl-/ | Undo (0x1F) | Undo (0x1F) | Undo (0x1F) |
-| Ctrl-Shift-C, Ctrl-Shift-V | | Copy, paste | Copy, paste |
-| Ctrl-C with text selected, Ctrl-V | | Copy, paste | |
-| Command-F | Find | | |
-| Ctrl-Shift-F | | Find | Find |
+## Keybinding modes
 
-Shift-Enter sends a plain Enter instead when Settings > Appearance > Terminal
-says so.
+Choose **Default**, **Vim** or **Emacs** under **Settings → Appearance → Editor → Keybindings**. Vim and Emacs take priority for keys they handle. Save with `:w` in Vim or `C-x C-s` in Emacs.
+
+In **Settings → Keyboard Shortcuts**, select a binding and press the new keys. Esc cancels recording. Under **Editor keys**, Backspace clears a binding. Use the row's reset button to restore its default.
 
 ## Keyboard and screen reader use
 
-- F6 and Shift-F6 move between the parts of the window. Each part is a named
-  region, so a screen reader announces where the focus landed.
-- In the editor, Tab indents. To leave the editor with the keyboard, press
-  Escape and then Tab, or turn on Tab focus mode with Ctrl-M (Ctrl-Shift-M on
-  macOS) so Tab moves the focus until you turn it off. A screen reader
-  announces the mode, and the editor's description says how to leave.
-- F8 and Shift-F8 move to the next or previous problem, and a screen reader
-  reads its message.
-- Shift-F10, or the Menu key on keyboards that have one, opens the right-click
-  menu of whatever has focus: a file, a tab, a project card, or the editor at
-  the text cursor. In the terminal, Shift-F10 goes to the shell.
-- A screen reader hears how each compile ended. Automatic compiles only speak
-  up when the result changes, so typing doesn't bring a stream of
-  announcements.
-- The editor's accessible name includes the open file's name.
-- When you record a shortcut in Settings, Escape cancels and Tab leaves the
-  recorder. The new key, a reset or a clash with another action is announced.
-- Tooltips open on keyboard focus as well as on hover, stay open while the
-  pointer is over them, and close with Escape.
-- Focus shows as a fill or a border colour, never an outline, and Windows
-  High Contrast and the operating system's increased contrast setting are
-  respected.
+Press Esc then Tab to leave the editor, or use ⌃⇧M to toggle Tab focus mode. ⇧F10 opens the context menu for the focused item outside the terminal. F6 and ⇧F6 move between visible panes.
 
-## Configuration model
+Screen readers announce the result of a manual compile. For automatic builds, the announcement repeats only when the result changes.
 
-- Users can change bindings from the shortcut settings surface.
-- No two default bindings clash, across application shortcuts and editor
-  keys. A test checks it for every platform.
-- Bindings are validated before being stored in local application state.
-- Reset one binding or restore all defaults.
-- Modifier-only keys and invalid platform combinations are rejected.
-- On Windows and Linux, Shift-Alt with a letter can be recorded without Ctrl,
-  the way VS Code binds Copy path on Windows. macOS leaves Shift-Option with a
-  letter to typing accented characters.
-- Reserved operating-system and browser commands are reported rather than
-  silently shadowed.
-
-## Engineering anchors
-
-- `src/store/shortcuts.ts`: definitions, matching, persistence, and labels.
-- `src/lib/keyboard.ts`: one parser and formatter for every key shown in the
-  app, with localized key names and the `aria-keyshortcuts` form.
-- `src/lib/built-in-keys.ts`: the fixed editor and PDF keys.
-- `src/components/editor/cm/vscode-keymap.ts` and `editor-a11y.ts`: the VS Code
-  editor keys Simpleafy adds and the keyboard accessibility keys.
-- `src/store/editor-keymap.ts`: editor key definitions, parsing, and
-  persistence.
-- `packages/editor/src/editor-commands.ts` and `emacs-mode.ts`: the editor
-  commands behind the remappable keys and the Emacs customisations.
-- `src/store/shortcuts.test.ts`: platform, persistence, and reservation tests.
-- `src/contributions/commands.tsx`: command registration and execution.
+[User guide](README.md) · [Editor](Editor.md) · [PDF preview](PDFPreview.md) · [Terminal](General.md#use-the-terminal)

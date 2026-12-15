@@ -1,149 +1,41 @@
-# Checkpoints
+# Recover a draft with checkpoints
 
-A checkpoint is a snapshot of your project folder, saved automatically after a
-compile succeeds. Checkpoints are separate from Git. They never initialize a
-repository, create a commit, or change a branch.
+Press ⌘K and choose **Checkpoints**, or open **More actions → Versioning** in the toolbar. The timeline shows the newest checkpoint first. **Current** marks the last version saved or restored. You can have newer edits in the editor.
 
-## When Simpleafy saves one
+## Compare and restore
 
-Simpleafy attempts a checkpoint when a compile succeeds and the project folder
-differs from the current checkpoint, the one your files were last saved as or
-restored to. It publishes the snapshot only when the included files can all be
-read and stored. If the folder matches an older checkpoint, say after you undo
-an edit, that checkpoint becomes current again and no copy is made.
+1. Choose a checkpoint by its date, label or version number. Use **Show files** to check that it contains the files you need.
+2. Click **Compare** to see what changed since that version. To compare two saved drafts, choose **Compare with another checkpoint**. **Diff PDF** shows the changes against your working copy in a [marked-up PDF](SourceControl.md#compare-revisions).
+3. Keep a copy of any newer edits you need. Click **Restore** and confirm. Then compile to check the result.
 
-The save runs on its own background task. Starting it costs the compile nothing,
-because no file is read and no store is opened until after the compile has
-returned its result. A new project gets its first checkpoint from its first
-successful compile.
+**Restore** overwrites your copies of the saved files and brings back any you deleted. Files marked **Not stored** stay as they are.
 
-There is no queue. Compile again while a save is still running and that save
-stops, so the newer state is the one recorded. Compile five times in quick
-succession and you end up with one checkpoint, holding the last state.
+If you added `figures/plot.pdf` after the checkpoint, restoring the checkpoint keeps that file. [Git's Restore version](SourceControl.md#restore-a-git-version) removes tracked files added later.
 
-## What a checkpoint holds
+To recover a PDF that appears in **Show files**, click **Save PDF**. Build output under `.simpleafy/` is excluded. To recreate an old build, restore its sources and compile them.
 
-The project folder as it stands after the compile. Everything under the project
-root, whether or not the document refers to it. Simpleafy does
-not work out which files the compiler read and keep only those.
+## Save a version
 
-Left out: `.git`, `.simpleafy`, `node_modules`, and any directory named
-`_minted-*` or `pythontex-files-*`. Build output lives inside `.simpleafy`, so
-the compiled PDF and the log go out with it.
+By default, Simpleafy saves a checkpoint after a successful compile when the files change. Returning to an existing version marks that checkpoint current again. Use the pencil to label a milestone such as `Submitted draft`.
 
-A folder you opened in place follows extra rules. Simpleafy also leaves out
-hidden folders, `target`, `build`, `out`, `__MACOSX`, links, cloud-only files
-and files over 25 MB, except the main document and files a latexmk build
-reads. It says how many files it skipped. Checkpoints
-pause for a folder with more than 5,000 files or 512 MB.
+**Settings → Data Storage** has separate switches for **Save a checkpoint after each successful compile** and **Show a notice when a checkpoint cannot be saved**. A PDF can build successfully even if the checkpoint fails.
 
-There is nothing to configure. Checkpoints have no include list and no ignore
-list. No setting in `project.json` can keep a file out of one or push a file
-into one.
+Checkpoints include project files beyond those the paper uses. They skip Git history, Simpleafy's internal files, dependency folders and generated caches.
 
-Every engine is covered, since a checkpoint does not depend on how the document
-was built.
+For a folder opened in place, Simpleafy also skips hidden folders, build directories, symbolic links, cloud-only files and files over 25 MiB. The main document and recorded latexmk inputs can exceed the size cutoff. Capture pauses above 5,000 files or 512 MiB. Check the notice for skipped paths, available space or names that collide, then compile again after fixing the problem.
 
-## When it fails
+## Back up the history
 
-A failed checkpoint does not change a successful compile into a failure.
-Simpleafy reports storage problems and files it could not capture, with the
-reason and a suggested next step. It does not publish an incomplete snapshot
-as though every file had been saved. Settings can hide these notices.
+Checkpoints stay on this Mac. A [source ZIP](Export.md#send-the-latex-source) contains the paper's files. To keep the revision history too, export a checkpoint archive.
 
-Unicode filenames keep their original spelling, including decomposed names
-created on macOS. Paths that collide after Unicode normalization or case
-folding cannot share a portable checkpoint. Symbolic links, special files,
-and filenames that cannot be restored across platforms also prevent capture;
-rename or move the affected entries before compiling again.
+1. Open **Advanced → Archive** and enter a password of at least eight characters. Keep the password separately. Simpleafy does not save it.
+2. Choose **Export** to save a `.simpleafy-checkpoints` file.
+3. To recover this project's history, enter the password and choose **Import**. Archives belong to the project that created them. Import adds checkpoints to the timeline. Use **Restore** to apply one.
 
-Starting a newer compile cancels the older capture without an error notice.
-Other internal failures are recorded in the app log.
+## Free space
 
-## The Versioning window
+Open **Advanced → Maintenance**. **Keep latest** deletes every checkpoint except the newest and the one marked **Current**. **Reset** permanently deletes all checkpoints and leaves your working files unchanged.
 
-The Versioning window contains saved checkpoints. Git history lives in Source
-Control, beside the repository's branches and working-tree changes.
+Moving a project to the [Recycle Bin](ProjectLibrary.md#remove-or-recover-a-project) keeps its checkpoints. Permanently deleting it removes them. A fork starts with an empty checkpoint history.
 
-The window opens on the checkpoint timeline, newest on top, with the version
-number, time, engine, main document, file count, and stored size. Expand an
-entry to see the files it holds and their sizes. The checkpoint your files are
-on has a Current tag. That's the newest one, unless you restored an older one.
-
-Restore writes the checkpoint's files back over your current copies. A file the
-checkpoint holds that you deleted afterwards comes back. A file you added after
-the checkpoint was taken stays where it is, since the checkpoint says nothing
-about it. `.git` and `.simpleafy` are left alone. The write runs as one
-transaction, so an interrupted restore rolls back instead of leaving you with
-half a project. The restored checkpoint becomes current, and the timeline keeps
-its order and numbers. Compiling without changes afterwards adds nothing. Your
-next edit and compile make a new checkpoint at the top.
-
-Delete removes one checkpoint, and it is always safe to do. Every checkpoint
-stands on its own, and Simpleafy reclaims only the stored data that no remaining
-checkpoint refers to. Version numbers don't shift when you delete one. Delete
-V2 and you still have V1 and V3, and the next checkpoint is V4. A number is
-never given out twice.
-
-A checkpoint can also carry a label. The pencil on an entry opens a text field
-that takes up to 80 characters on one line. Saving puts the label in the entry
-title and keeps the version number next to it as a small tag. Clearing the text
-removes the label. Labels are part of the checkpoint record, so they survive
-export and import of an encrypted archive.
-
-An Advanced section sits below the timeline and starts collapsed. It reports
-how many checkpoints exist and how much room they take. It shows where the
-store lives, opens that folder, and inspects the store's SQLite catalog:
-format version, lineage, table counts, and packs. Export and Import move a
-complete history as an encrypted archive. Keep latest deletes every checkpoint
-except the newest one and the one tagged Current, and Reset deletes them all.
-
-The toolbar's Versioning button opens the checkpoint window. The command
-palette has separate entries: "Git history" opens the Graph section in Source
-Control, while "Checkpoints" opens Versioning.
-
-## Settings
-
-Settings has two checkpoint switches, under Data Storage in the Local store
-tab. One turns automatic checkpoints off. The other hides notices about
-checkpoint storage or files that could not be captured. The storage location and the
-catalog inspector are no longer in Settings. They are in the Advanced section
-of the Versioning window.
-
-## Storage
-
-History is stored outside the project in a per-project content-addressed store
-under the Simpleafy data directory. Duplicate content is stored once for the same
-project. Capture is streamed with bounded memory and explicit file, checkpoint,
-and chunk-reference limits, and a capture that exceeds them is not published.
-Deleting a project permanently removes its checkpoint data. Moving a project to
-the Recycle Bin keeps the history recoverable. A duplicated project receives a
-new identity and starts with empty history.
-
-## Portable encrypted archives
-
-Export and import use a password-encrypted history archive. Simpleafy streams
-the records through authenticated encryption, so plaintext history is never
-written to a temporary file, and import verifies the complete archive before
-any new record becomes visible.
-
-An archive keeps each checkpoint's version number. Import gives a checkpoint
-its number back and puts it back in its place in the timeline. If another
-checkpoint already has that number, the imported one takes the next free
-number and goes behind the checkpoints you already had.
-
-Passwords are never stored, and a forgotten password cannot be recovered.
-Archives written by this version use envelope version 2 with an Argon2id
-derived key. Envelope version 1, which used PBKDF2, stays importable. An
-archive from a newer, unsupported version is rejected before the current
-history changes. A checked-in archive of each supported version is exercised by
-the test suite to protect this promise.
-
-## Compatibility
-
-A `checkpoints` object in `project.json` no longer decides what is captured.
-Simpleafy keeps the field so a project written by another version survives a
-round trip unchanged. Newer Simpleafy versions preserve unknown fields when they
-rewrite project metadata. Releases that predate the field cannot preserve what
-they do not understand, so an older release that rewrites `project.json` may
-drop it.
+[User guide](README.md) · [Git](SourceControl.md) · [Cloud sync](Integrations.md)
