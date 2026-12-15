@@ -15,7 +15,9 @@ Open the [agent panel](AICopilot.md#connect-a-cli-agent) in a project. Choose a 
 
 Click the file and line label to see the captured range. Moving the cursor keeps that range. Click the same scope again to capture a new one. **Project** clears the restriction.
 
-Queued messages keep the original range. If the text changes before sending, Simpleafy holds the message. Select the range again and resend.
+If the text changes before you send, capture the scope again.
+
+Queued messages keep their original scope. A change to the captured text pauses the queue. Click **Edit** on the failed message, choose the scope again and send. **Send again** retries the original range.
 
 ## Review changes
 
@@ -31,6 +33,6 @@ When a turn ends, including after cancellation or an error, Simpleafy compares t
 
 The agent's mode controls which operations require confirmation. The edit scope controls which source changes Simpleafy keeps. With **Full access**, the agent can run commands, use the network and change files outside the project without asking again. Restoring project files cannot undo those actions.
 
-For a trusted project, choose **Allow for this session** or **Remember for this project** in the confirmation dialog. The remembered grant applies to that agent, project and Mac. Switching back to a normal mode clears the grant. Revoking folder trust clears access and disconnects the session.
+When you select **Full access** in a trusted project, choose **Allow for this session** or **Remember for this project** in the confirmation dialog. The remembered grant applies to that agent, project and Mac. Switching back to a normal mode clears the grant. Revoking folder trust clears access and disconnects the session.
 
 [User guide](README.md) · [Writing with AI](AICopilot.md) · [Freeze bibliography files](Citations.md#clean-or-freeze-the-bibliography)
