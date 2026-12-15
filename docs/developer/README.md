@@ -2,16 +2,16 @@
 
 [Back to Simpleafy](../../README.md)
 
-User guides live in the [Simpleafy product docs](https://github.com/AllenYolk/simpleafy/tree/main/docs).
-The references below are for contributors, integrators, and release maintainers.
+For installation and writing help, start with the [user guide](../README.md).
 
 | Reference | Covers |
 | --- | --- |
-| [Engineering index](../README.md) | Feature inventories and engineering contracts |
-| [Feature reference](../features.md) | The product surface and supported workflows |
+| [Troubleshooting](../features.md) | Compilation, missing references, file recovery and sync |
 | [Compilation engines](../CompilationEngines.md) | The two LaTeX engines and the toolchains behind them |
 | [Export](../Export.md) | What a project can write out, and where |
 | [Product architecture](../architecture.md) | System boundaries, package ownership, and extension points |
+| [Design system](../design-system.md) · [App zoom experiment](../app-zoom-experiment.md) | UI conventions and zoom behavior |
+| [Glossary](../../GLOSSARY.md) · [Decisions](../adr/) | Product terms and architectural decisions |
 | [Development](../development.md) | Local setup, tests, and contribution workflow |
 | [Language-server toolchain](../language-server-toolchain.md) | Fetching, integrity, and distribution policy |
 | [MCP integration](../mcp.md) | External clients, access tokens, and approval policies |
@@ -20,8 +20,8 @@ The references below are for contributors, integrators, and release maintainers.
 
 ```bash
 git clone https://github.com/AllenYolk/simpleafy.git
-cd Simpleafy
-pnpm install
+cd simpleafy
+pnpm install --frozen-lockfile
 host_target="$(rustc -vV | sed -n 's/^host: //p')"
 ./scripts/fetch-tectonic.sh "$host_target"
 ./scripts/fetch-biber.sh "$host_target"
@@ -55,7 +55,17 @@ cargo run -p simpleafy-cli --bin simpleafy -- mcp
 
 Commands run against the current directory. Pass `-C <path>` to point at
 another project. Run `simpleafy --help` for the full command list. The
-[CLI reference](../cli.md) covers each command in full.
+[CLI reference](../cli.md) has examples and exit codes.
+
+## Model data and agent checks
+
+Run `pnpm sync:model-metadata` to regenerate the bundled model metadata from models.dev. For a local snapshot, pass the path to `api.json` as the first argument. See [Writing models](../ai-model-catalog.md) for remote overrides.
+
+To test [edit scope](../agent-edit-scope.md) with Pi, set `SIMPLEAFY_LIVE_SCOPE_AGENT` to an authenticated Pi ACP launcher with isolated home and session directories. Set `SIMPLEAFY_LIVE_SCOPE_REPORT` for a redacted report. Run the test from the repository root.
+
+```bash
+cargo test -p simpleafy-desktop --lib live_pi_frozen_region_reconciliation -- --ignored --test-threads=1
+```
 
 ## Contribute
 

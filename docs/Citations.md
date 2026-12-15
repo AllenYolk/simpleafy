@@ -1,183 +1,78 @@
-# Citations and literature
+# Citations and bibliographies
 
-Citations are a project-index feature with optional metadata lookup. The
-BibTeX source remains the authority; external services only supply metadata.
+## Cite a source
 
-## Implemented surface
+In a LaTeX file, type `@` followed by an author, title, year or key. Choose a result, or open **Insert → Cite from project** above the editor. Inside `\cite{…}`, completion inserts the key. In prose, Simpleafy inserts a citation command.
 
-- DOI, arXiv ID, URL, and title-based citation lookup.
-- Crossref, arXiv, and Semantic Scholar metadata adapters where configured.
-- Multi-source Citation Search (manual query across arXiv, Semantic Scholar,
-  Crossref, PubMed, OpenAlex; optional Google Scholar via Serper).
-- Deduplicated BibTeX insertion keyed by DOI when available.
-- Citation-key completion from the project index and the Zotero library.
-- Undefined citation and duplicate key diagnostics. Preflight and the BibTeX
-  Validator also report duplicate DOIs.
-- F12 jumps to a unique definition. When several definitions match, the editor lists their locations. Hover details and rename remain available.
-- Offline operation for existing local `.bib` files.
-- Import a whole Zotero library from a project's Citations panel with
-  **Import Zotero library**. Connect Zotero first in Settings > Integrations
-  with your user ID and an API key, which Simpleafy checks before saving. Up to
-  5,000 items come in as BibTeX, and references already in the bibliography
-  are skipped.
+The picker searches your project, [shared bibliography](#share-references-between-projects) and connected Zotero libraries. Choosing an outside entry copies it into a project `.bib` file so the paper can compile elsewhere.
 
-## Shared bibliography
+### Try a complete BibTeX example
 
-The local shared library lives at `~/.simpleafy/library.bib`. Its entries appear
-alongside project references in the citation picker and `@` completion, using
-the same key, author, title and year ranking as Zotero.
+In a new project, create `references.bib` beside `main.tex`. Put this entry in it.
 
-Selecting an entry copies it into a project bibliography before inserting its
-citation. The shared key is retained. An existing project key or DOI reuses
-the project entry. The project keeps its own copy for submission and compiling.
+```bibtex
+@misc{simpleafy,
+  author = {Huang, Yifan and {The Simpleafy contributors}},
+  title  = {Simpleafy},
+  year   = {2026},
+  note   = {Version 0.7.2}
+}
+```
 
-Use **Add a shared reference to this project** in the command palette to add
-an entry without inserting a citation. The same dialog offers **Edit shared
-bibliography** to create or edit the shared file. Saving checks that the file
-still matches the version opened in the editor.
+Use this as `main.tex` and press ⌘Enter. Look for `Simpleafy [1]` and a **References** section in the PDF.
 
-Shared bibliography changes also follow the active S3-compatible or Dropbox
-cloud connection. Conflicting versions are preserved as named `library (...).bib`
-copies on both computers. Shared-library transfers wait for agent turns to end.
-With cloud sync disconnected, the local library remains available.
+```tex
+\documentclass{article}
+\begin{document}
+We used Simpleafy~\cite{simpleafy} to edit the paper.
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}
+```
 
-## Freezing the bibliography
+For a paper that already uses `biblatex`, put `\addbibresource{references.bib}` in the preamble and `\printbibliography` where the list belongs. Keep one bibliography system per paper.
 
-Choose **Freeze bibliography files** in Citations or the command palette.
-The current project remembers the freeze across restarts. Existing bibliography
-files become read-only, agent write requests are refused, and automatic cleanup
-waits until you unfreeze. Citation verification continues to read the entries.
+## Import a library
 
-Choose **Unfreeze bibliography files** to restore their original file permissions.
-Finish the active agent turn before changing the freeze setting.
+In the **Citations** sidebar, click **Import references**. Choose an EndNote XML, RIS, BibTeX or Zotero RDF file. With a connected Zotero account, **Import Zotero library** brings in the library in one operation. Entries with a DOI already in the project are skipped.
 
-## Citing from your Zotero library
+In a `.bib` file, type `@` at the start of a line to pick an entry type. Tab steps through the fields. The editor marks repeated fields, missing required values and invalid years.
 
-Simpleafy reads your Zotero library and never changes it.
+## Share references between projects
 
-- **Connecting.** With Zotero 7 or newer open on the same computer, turn on
-  "Allow other applications on this computer to communicate with Zotero" once,
-  in Zotero's Settings > Advanced. Simpleafy finds Zotero by itself. When Zotero
-  isn't running, a zotero.org account with an API key works instead. If Zotero
-  on this computer syncs with a different account, or doesn't sync at all, `@`
-  search keeps using the copy Simpleafy last read from Zotero, and the list says
-  Zotero is closed. Group libraries come along, and each library can be turned
-  off in Settings > Integrations > Zotero. **Test connection** there reports
-  the Zotero and Better BibTeX versions and how many items each library has.
-- **Citing.** Type `@` and part of an author, a title word, a year or a key.
-  The list ranks the project's `.bib` entries and the whole Zotero library
-  together. Picking a Zotero item inserts the citation and appends only that
-  entry to the project's bibliography. LaTeX gets the cite command the
-  document already uses most (`\citep`, `\parencite` and so on). Typing `@`
-  inside existing `\cite{...}`
-  braces adds another key. **Add citation** (Cmd+K) and the toolbar citation
-  button list Zotero matches too.
-- **Keys.** A key comes from Better BibTeX when it is running, then from
-  Zotero's citation key field, then from a `Citation Key:` line in Extra. Only
-  an item with none of these gets a key made by Simpleafy, and that key never
-  matches one already in the `.bib`. A paper that is in the `.bib` under its
-  key or its DOI is never added twice, and when Better BibTeX renames an item,
-  the key the document already cites keeps working.
-- **Writing the `.bib`.** New entries go at the end and the rest of the file
-  is left as it was. Entries come from Better BibTeX's own export when it is
-  available, otherwise from Zotero's BibLaTeX or BibTeX export, picked by
-  whether the project loads biblatex. A project with no bibliography line gets
-  one: `\bibliography` or `\addbibresource`. With several declared files,
-  Simpleafy asks once which one receives new entries.
-- **Keeping the `.bib` in step.** A cited key that is missing from the `.bib`
-  but is in Zotero offers **Add from Zotero**. **Add missing citations from
-  Zotero** in the command palette adds all of them in one step and lists the
-  keys Zotero doesn't have. When an item changes in Zotero, its `.bib` entry
-  offers **Update from Zotero**, and an entry you edited by hand is only
-  replaced after you confirm. **Update .bib entries from Zotero** reviews every
-  changed entry. Nothing is ever removed from the `.bib` automatically.
-- **Offline.** The library index lives in Simpleafy's data folder, not in the
-  project, so `@` search keeps working from the last sync while Zotero is
-  closed and says so. It refreshes when the window gets focus again, never on
-  a timer.
+Press ⌘K and choose **Add a shared reference to this project**. Use **Edit shared bibliography** to create or edit `~/.simpleafy/library.bib`. Search for a reference and add it to the project without inserting a citation. To cite it immediately, select it from the editor's `@` results.
 
-## Document citation scan
+The project keeps its own copy. A matching key or DOI reuses the existing project entry. [Cloud sync](Integrations.md) can carry the shared library to your other Mac.
 
-Citation Search includes a **From document** mode that splits the active
-document (or editor selection) into prose paragraphs, searches configured
-literature sources for each paragraph, filters results against the project
-bibliography, and ranks candidates with a score badge.
+## Use Zotero
 
-- Entry points: mode toggle on Citation Search, command palette **Find
-  citations in document**, and optional selection override.
-- **Score badges** show a 0–100 relevance score. With a configured AI
-  provider, ranking can include short FOR/AGAINST reasoning; without AI, the
-  scan falls back to heuristic ranking (citation counts and search order) and
-  reasoning is omitted.
-- Scan settings (score threshold, max results per paragraph, max paragraphs)
-  persist locally. Already-cited records are filtered out when bibliography
-  identities are available.
-- Successful scans are **cached locally** (same source text, bibliography
-  snapshot, and scan settings) for about a day; Clear discards the cache.
+1. Open Zotero 7 or later. In Zotero's **Settings → Advanced**, enable **Allow other applications on this computer to communicate with Zotero**.
+2. In Simpleafy, open **Settings → Integrations → Zotero**. Use **Test connection** and select the libraries to search. For access through zotero.org, enter your user ID and API key.
+3. Type `@` in the paper. If several bibliographies are declared, choose which file receives the new entry.
 
-## Paper review
+Simpleafy reads Zotero without editing it. Citation keys come from Better BibTeX, Zotero's citation key field, the `Citation Key:` line in Extra, or a generated key, in that order.
 
-Citation Search **Review** mode streams Friendly (constructive mentor) or Fire
-(Reviewer #2) feedback for the active document or captured selection, using the
-configured AI provider.
+Use ⌘K → **Sync Zotero library** to refresh the search results. **Add missing citations from Zotero** looks up keys used in the paper but absent from its bibliography. **Update .bib entries from Zotero** lets you review changed records before replacing local entries.
 
-## BibTeX editing
+## Verify an entry
 
-A `.bib` file has its own completion and its own checks. Neither waits for the
-project index.
+In the **Citations** sidebar, click **Verify bibliography**. Expand **Preflight → References & assets** to see the returned fields and any differences.
 
-- Typing `@` at the start of a line offers the entry types, standard BibTeX
-  and the common biblatex ones. Accepting one writes the entry out: braces, a
-  placeholder key, and a line for every required field. Tab steps through the
-  placeholders. `@string`, `@preamble` and `@comment` are in the same list.
-- Inside an entry, a field name completes from the fields that entry type
-  takes, with the required ones first.
-- In a LaTeX file, `\bibliographystyle{` offers the classic BibTeX styles,
-  the natbib variants, the common journal styles and the REVTeX families.
-- Entries are checked while you type. A missing required field is marked on
-  the key, an unknown entry type on the type, a repeated field on the repeat,
-  and a year that is not four digits on the value. Where BibTeX and biblatex
-  disagree on a name, either spelling counts, so `journaltitle` satisfies
-  `journal` and `date` satisfies `year`.
-- `%%novalidate` on a line of its own turns the checks off for the file, and
-  `%%begin novalidate` with `%%end novalidate` turns them off for a region.
+| Result | What to check |
+| --- | --- |
+| Consistent | The returned fields agree. Confirm that the record is the work you cited. |
+| Field mismatch | Compare the title, authors, year, venue and DOI. Use **Update from verified record** to apply the returned values, then review the change. |
+| Record not found | Check the identifier and title against the published paper. |
+| Unverified | Read the reason. A service failure, incomplete record or ambiguous version can leave a citation unresolved. |
 
-## OpenAlex contact email and Serper
+Verification reads the bibliography. It sends identifiers and titles to DOI.org, arXiv and Crossref. Turn off **Settings → Integrations → Bibliography → Verify bibliography entries online** to skip those requests in the app and [CLI](cli.md). New and changed entries are also checked after agent turns when online verification is on.
 
-Optional OpenAlex polite-pool contact email is stored under Integrations as
-connector value `openalex-email`. When set, OpenAlex requests send a
-`mailto:` suffix in the User-Agent so rate limits improve. The email stays on
-the machine; it is not written into project files.
+## Clean or freeze the bibliography
 
-Optional Serper API key (`serper`) enables the Google Scholar source. Without
-it, Citation Search leaves Google Scholar out of the search instead of listing
-it as a failed source.
+In the **Citations** sidebar, click **Clean reference library** and choose a `.bib` file. **Preview changes** saves open files and shows proposed key changes, duplicates and citation rewrites. Review the affected files, then choose **Apply and rewrite citations**. Simpleafy checks that the files still match the preview and backs up the originals.
 
-## Network and provenance
+Automatic cleanup after an agent turn preserves existing keys. It can merge duplicates and update citations within the allowed scope. A merge that needs to rewrite a frozen citation is reported and left for review.
 
-Lookup requests send the requested identifier, title, or short paragraph-derived
-query, not the whole project as a bulk upload. Returned records remain ordinary
-project source that can be reviewed before committing. Provider availability
-and incomplete metadata are reported as states rather than silently guessed.
+For a submission freeze, finish the current agent turn and choose **Freeze bibliography files**. This keeps project bibliographies read-only across restarts. Verification still works. Choose **Unfreeze bibliography files** before applying corrections.
 
-## Engineering anchors
-
-- `src-tauri/src/citation.rs`: DOI, arXiv, and Crossref transport.
-- `src-tauri/src/literature.rs`: literature search adapters (including OpenAlex
-  User-Agent polite pool).
-- `src/store/project-index.ts`: bibliography and reference indexing.
-- `packages/preflight/src/refs-rules.ts`: reference diagnostics.
-- `packages/latex/src/bibtex-entry-types.ts`: the one table of entry types
-  and required fields shared by completion, the inline linter and preflight.
-- `packages/editor/src/bibtex-completions.ts` and `bibtex-linter.ts`: the
-  `.bib` completion source and the always-on entry checks.
-- `src/contributions/tabs.tsx`: citations rail tab.
-- `src-tauri/src/zotero/`: Zotero sync (local API and Web API), the library
-  index and search, key resolution, entry export and the per-project links
-  that remember which `.bib` entry came from which item.
-- `src/features/zotero-cite.ts`, `src/features/zotero-actions.ts` and
-  `src/components/editor/cm/zotero-completion.ts`: `.bib` writes, missing-key
-  and update flows, and the `@` completion source.
-- `e2e/mock-zotero-server.ts`: a local mock of Zotero, Better BibTeX and
-  zotero.org for development. Debug builds read
-  `SIMPLEAFY_ZOTERO_LOCAL_BASE_URL` and `SIMPLEAFY_ZOTERO_BASE_URL` to point at it.
+[User guide](README.md) · [Resolve a missing citation](features.md#a-citation-shows-a-question-mark) · [Preflight](Preflight.md)

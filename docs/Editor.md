@@ -1,410 +1,62 @@
-# Editor
+# Write and edit LaTeX
 
-The editor is a CodeMirror 6 surface backed by a project-wide index. It is not
-just a text box: the editor receives syntax, diagnostics, symbol, reference,
-and completion data from the active document engine and the shared project
-analysis services.
+## Insert a figure, table or reference
 
-![A project with the editor and the PDF preview](screenshots/workspace.png)
+Open **Insert** above the editor. Choose **Insert figure** to place an image or **Table** to pick the number of rows and columns. Choose **Symbols** to search by name or LaTeX command.
 
-## Core capabilities
+For a cross-reference, place a label after the heading or caption, then refer to its key.
 
-These nine capabilities are the editor support contract. The stable IDs and
-acceptance criteria live in `test/fixtures/editor-support/contract.json` and
-are exercised by `src/lib/editor-support-contract.test.ts`.
+```tex
+\section{Methods}\label{sec:methods}
+See Section~\ref{sec:methods}.
+```
 
-1. **Advanced syntax highlighting**: engine-aware highlighting for LaTeX
-   and BibTeX, including math, commands, environments, and comments.
-2. **Live reference checking**: resolves labels, references, citations,
-   macros, environments, and included files across the project index.
-3. **Integrated PDF viewer**: keeps the compiled artifact beside the source
-   and exposes source-to-PDF navigation through SyncTeX.
-4. **Live inline preview**: renders supported inline math and visual content
-   without replacing the editable source representation.
-5. **LaTeX command completion and syntax checking**: completes commands,
-   labels, citation keys, environments, bibliography styles, and project file
-   paths, while compile and parser diagnostics remain attached to source
-   locations.
-6. **Live grammar checking**: runs the configured offline proofing pipeline on
-   prose while excluding commands, comments, and mathematical syntax.
-7. **Local and global structure view**: exposes headings, symbols, labels,
-   citations, macros, and file relationships for the current file and project.
-8. **Citation checking and completion**: indexes BibTeX entries and reports
-   undefined or duplicate references before compilation.
-9. **Spellchecking**: uses the shipped dictionary contract, user additions,
-   and truthful active-dialect state.
+Type `\ref{` and choose a project label from the completion list. For a bibliography entry, use `\cite{` or [type `@` in prose](Citations.md). Press ⌃Space or ⌥Esc to reopen completions.
 
-## Editing surfaces
+To add a package, use **Insert → LaTeX packages**. Check the `\usepackage` line in the main file's preamble. For a missing package on your Mac, see [Install TeX packages](CompilationEngines.md#fix-a-failed-build).
 
-- Code view is the canonical source surface.
-- LaTeX formatting actions operate through engine-aware ports; they do not
-  infer behavior from a file extension alone.
-- Vim mode, find and replace, code folding, multi-file tabs, and slash-command
-  insertion are application contributions rather than editor parser logic.
-- File and diff tabs share one strip in open order. Each tab has a context
-  menu (Close, Close others, Close all to the left or right, Close all) and
-  closes on a middle click. Tabs opened by the assistant, through its writes,
-  reveals or approval cards, are tracked in the files store and marked, so
-  they can be closed together. Opening such a file yourself clears the mark.
-- LaTeX structural helpers: Enter continues `\item` lists. A description item
-  comes out as `\item[] ` with the caret in the label. An empty item deletes
-  its marker. When the inner list closes right below it, the item moves out to
-  the enclosing list instead. Shift-Enter stays a plain newline, and Backspace
-  behind a marker blanks it before deleting it.
-  Enter at the end of a `\begin{...}` line writes the matching `\end`.
-  `Mod-Alt-.` closes the innermost open environment and `Mod-Alt-e` surrounds
-  the selection with an environment (both also in the command palette).
-  `@`-prefixed math shortcuts complete Greek letters and symbols inside math
-  contexts. They are a built-in snippet collection (see Snippets).
-- LaTeX input pairing: typing `$` writes the closing `$` too, and a second `$`
-  inside empty math opens a display block. `\(` and `\[` expand with their
-  closing delimiter, and Backspace between a fresh pair removes both halves.
-  Comments, verbatim blocks and an escaped `\$` are left as typed. Environment
-  completions insert the matching `\end`, with a first `\item`, caption or
-  column specification where the environment needs one. Environments that take
-  arguments, such as `alignat`, `array`, `tabularx` and `minipage`, arrive with
-  them filled in. Two toggles in Settings > Appearance > Editor control this:
-  Auto-close math and Auto-close environments. Both sit under Auto-close
-  brackets: switch that one off and the LaTeX pairing and the Enter `\end` go
-  with it.
-- Sized delimiters: a `(`, `[`, `<`, `|`, `\{` or `\|` typed after `\left`,
-  `\bigl`, `\Bigl`, `\biggl` or `\Biggl` brings its closer, and `\big`,
-  `\Big`, `\bigg` and `\Bigg` do the same for the glyphs that have a distinct
-  closer. The caret lands between the two halves. Nothing pairs after
-  `\middle`, `\bigm` or a closing command, and a `\big|` stays a single bar.
-  The closer is skipped when the caret sits right in front of a word or a
-  command such as `\frac`, so a `\left(` typed in front of `x^2` stays open
-  for you to close by hand. Typing the closing glyph steps over the closer the
-  editor wrote, an inner `(a+b)` keeps its own parenthesis, and spelling the
-  whole closer out, `\right)` or `\right\}`, replaces the pending one instead
-  of leaving two. Backspace between an empty pair removes both halves.
-  Autocomplete offers the named delimiters as pairs too: `\left\langle`
-  writes `\right\rangle` with it, `\langle` on its own writes `\rangle`, and
-  once `\left\`, `\middle\` or `\right\` is typed the list narrows to the
-  delimiters that can follow. Accepting `\right\rangle` while that closer is
-  already pending replaces it rather than adding a second one.
-- Subscripts and superscripts: in LaTeX math, a script that gets longer than
-  one character gets braces as you type. `x^10` becomes `x^{10}`, `x_ij`
-  becomes `x_{ij}` and `x^-1` becomes `x^{-1}`. Brackets, commands with
-  arguments, and a sign in front of a command or another script are grouped
-  too: `a^(0)` becomes `a^{(0)}`, `x_\mathrm{max}` becomes `x_{\mathrm{max}}`,
-  `x^\frac{1}{2}` becomes `x^{\frac{1}{2}}` and `e^-x^2` becomes `e^{-x^2}`.
-  Letters and digits go inside the braces, and a number stops at the first
-  letter, so `x^2y` stays as you typed it. Anything else, such as a space, an
-  operator, `$`, `\` or Enter, lands after the closing brace, so `x^ab + c`
-  comes out as `x^{ab} + c` and `x^n+1` stays as typed. Under `\sum`, `\prod`,
-  `\lim`, `\max` and the other operators that take limits, `=`, `,` and
-  relations stay in the subscript: `\sum_i=1^n` becomes `\sum_{i=1}^n` and
-  `\lim_n\to\infty` becomes `\lim_{n\to\infty}`. Typing `}` steps over the
-  brace, and also closes the argument around the script when that is still
-  open, so `\frac{x^10}{2}` comes out as `\frac{x^{10}}{2}`. A Backspace that
-  leaves one character removes the braces, and undo right after they appear
-  puts back what you typed. When the next script cannot belong to the same
-  base, the last letter becomes a new base instead, so `x_iy_i`, `a^nb^n` and
-  `\sum_{i=1}^nx_i` stay as typed. A superscript `T` or `H` reads as a
-  transpose, so `X^TX` is left alone. Text arguments such as `\text{...}`,
-  `\label{...}` and `\ref{...}` are never changed. If you'd rather keep
-  `+`, `-` and `/` in the script, so that `e^x+y` becomes `e^{x+y}`, turn on
-  Settings >
-  Appearance > Editor > Keep operators in subscripts and superscripts. A space
-  before the operator still ends the script, as in `e^x +y`, and a script on
-  the operand after the operator gives it its own base, so `x_1+x_2` and
-  `a^2+b^2` stay as typed. To turn grouping
-  off, use Brace subscripts and superscripts in the same place, or switch off
-  Auto-close brackets.
-- Turning the syntax check off: a comment line that reads `%novalidate` and
-  nothing else silences the LaTeX syntax check for the whole file, wherever
-  it sits. `%begin novalidate` and `%end novalidate` silence a region, and
-  the text between them is not read at all, so an environment that generated
-  code opens in there is never reported as unclosed. A `.bib` file uses two
-  percent signs for the same three markers. The marker has to be the whole
-  comment, so `% novalidate later, not yet` stays an ordinary comment. The
-  project index reads the same markers, so the LaTeX syntax findings it
-  contributes go quiet along with the editor's. Compile errors, spelling,
-  grammar and the reference and citation checks carry on as before.
-- Rich hovers: references whose label sits in a math environment render the
-  equation (KaTeX), `\includegraphics` targets show a thumbnail, and labels
-  display their number and page from the last successful compile. Label
-  completions carry the same compile-derived number.
-- Word count (toolbar popover and command palette) uses the spellchecker's
-  prose mask, so math bodies, verbatim blocks, and machine arguments are not
-  counted; a non-empty selection adds a selection count.
+## Navigate and rename
 
-## LaTeX controls at a glance
+- Press F12 or ⌘-click a reference to go to its definition. Press F2 on a symbol to rename it across the project.
+- Open **Outline** in the Explorer to jump to a heading in the current file. Click a section name above the source to jump to a parent heading. Press ⇧⌘J to [find the passage in the PDF](PDFPreview.md#jump-between-the-source-and-pdf).
+- Press F8 or ⇧F8 to move between problems. For a compiler error, open **Logs** in the preview.
+- In **Settings → Appearance → Editor**, set **When a file moves** to **Ask**, **Always update** or **Never update** to control how Simpleafy updates paths after a move or rename.
 
-The LaTeX toolbar keeps common source operations close to the editor. It does
-not replace the source: each action inserts ordinary LaTeX that remains
-readable in Git and other editors.
+For additional LaTeX diagnostics, open a `.tex` file and choose **Insert → Project info**. If Simpleafy offers TexLab, click **Set up**, review the download and click **Install TexLab**. BibTeX checks run locally without TexLab.
 
-| Group | Available controls |
+## Write lists and equations
+
+Press Enter after `\begin{itemize}` to insert the matching `\end{itemize}`. Press Enter on an `\item` line to start the next item, or ⇧Enter to continue the same item on a new line. To wrap existing text in an environment, select it and press ⌥⌘E.
+
+With automatic pairing enabled, type `$` for inline math or a second `$` inside the empty pair for display math. The editor also pairs `\(`, `\[` and sized delimiters such as `\left(`. Backspace between an empty pair removes both sides.
+
+| Type in math | With automatic braces |
 | --- | --- |
-| Modes and history | Undo, redo |
-| Structure | Seven heading levels, from `\part` through `\subparagraph` |
-| Inline text | Bold, italic, underline, and monospace text |
-| References | Links, citations, cross-references, and footnotes |
-| Blocks | Quotes, figures with captions and labels, tables, itemized and numbered lists, `equation`, `align`, and fractions |
-| Intelligence | Go to definition and project-wide rename |
-| Symbols | A searchable palette with 236 unique commands across 13 categories |
-| Project tools | Draw a diagram, LaTeX packages, Document insights, and Document settings |
+| `x^10` | `x^{10}` |
+| `x_ij` | `x_{ij}` |
+| `\sum_i=1^n` | `\sum_{i=1}^n` |
 
-The symbol palette groups Greek letters, operators, relations, arrows, set
-theory, logic, calculus, functions, brackets, accents, dots and spacing, and
-miscellaneous symbols. Search by symbol or command, then insert it at the
-current cursor. The full [symbol catalog in the README](../README.md#a-searchable-latex-symbol-palette)
-lists every category and command.
+Adjust **Auto-close math**, **Auto-close environments** and **Brace subscripts and superscripts** under **Settings → Appearance → Editor**. These options depend on **Auto-close brackets**. Turn on **Keep operators in subscripts and superscripts** to group `e^x+y` as `e^{x+y}`. Type a space before `+` to end the exponent.
 
-## Proofreading
-
-- Two checkers share one worker pass. Hunspell owns spelling against the
-  selected dictionary pack. Harper owns grammar and style.
-- Five dictionary packs ship with the app: English (United States, United
-  Kingdom, Australia), German and French. The rest of the list, more than
-  sixty languages, downloads on demand and then stays on disk, so it works
-  offline afterwards. Every download is checked against its published
-  SHA-256 before it is used, and a language that is not installed says so
-  instead of falling back to another one.
-- A project can pin its own spell-check language in the Project info panel.
-  The choice lives in `project.json`, travels with the project, and overrides
-  the app setting for that project only. The grammar checker's English
-  dialect still follows the app setting.
-- LaTeX reaches Harper through a prose mask the same length as the source, so
-  a lint span is already a document offset. Markup that reads as a noun in the
-  sentence, such as a citation, a reference, a `\gls` term or inline math,
-  becomes a placeholder noun padded with spaces. Markup that prints nothing,
-  such as an opaque environment, display math, a comment or a preamble
-  command, becomes spaces. Prose arguments stay: `\section{}`, `\emph{}`,
-  `\textbf{}`, `\caption{}`, `\footnote{}` and `\item[]` keep their text
-  while the command name and braces go.
-  Deleting markup instead of replacing it used to join the words on either
-  side and manufacture findings that were not in the document.
-- A finding is shown only when it sits entirely in prose the mask kept. One
-  that reaches across a masked construct or a placeholder is dropped, because
-  its suggestion would rewrite the markup underneath.
-- Harper is tuned for chat and email. The academic profile in
-  `src/lib/proofreading/lint-profile.ts` turns off the rules that fight
-  scholarly prose: sentence length, hedging, contractions, shorthand
-  expansion, comma style, dash style, and the whitespace rules that a masked
-  document always trips. Each profile rule carries a one-line reason and an
-  example of what it would flag, and Settings shows both next to a switch.
-  Settings keeps two lists on top of it, one of rules the writer turned off
-  and one of profile rules they turned back on.
-- When a Harper call fails, the worker throws that engine instance away and
-  builds a new one for the next pass, because a panic inside the WebAssembly
-  module leaves the old instance unusable. The failure reason goes to the
-  console once. `HARPER_PANICKING_RULES` in `lint-profile.ts` lists rules that
-  are forced off for the pinned Harper release (BoringWords in harper.js
-  2.10.0). A test against the installed Harper fails when the rule stops
-  panicking, which is the cue to unblock it.
-- A partial pass, where one engine finished and the other did not, is not
-  announced with a toast. The Project info panel keeps the counts, and the
-  worker logs the reason. Errors that need a retry keep their sticky toast.
-- Deferred, not planned for 0.4.1: a general way to mute an informational
-  notice from the toast itself, with a Settings list of muted notices and a
-  reset button (toasts that need action would stay unmutable), and an upstream
-  report of the BoringWords panic to the Harper project.
-- A finding is only ever as wide as the thing it is about. A spelling finding
-  wider than 40 characters, or one that crosses a line, is dropped. A grammar
-  finding stops at the end of its sentence and at 300 characters. The same
-  word cannot be reported more than 20 times in one document.
-- The card names what was found. Spelling says "Not in dictionary" or offers a
-  replacement; everything else shows the checker's own message with the rule
-  name under it.
-- Dismissing. The card lists its actions as rows with an icon each. A
-  misspelling can be ignored in this project (the project dictionary),
-  ignored everywhere (the personal dictionary), or ignored for now, which
-  covers this document until the app restarts. A grammar finding can be
-  ignored in this project, which the project remembers by rule plus a digest
-  of the sentence, or its rule can be turned off everywhere.
-  Dismissing clears every finding over the same text, since removing one can
-  reveal another underneath. Those cleared findings stay hidden for the rest
-  of the session, so the next pass does not bring them back.
-  A selection too long or too strange to store as a word is hidden for the
-  session instead, with a toast saying so. Nothing is ever a silent no-op.
-- Settings > Dictionary lists the rules the writer turned off and the number
-  of findings dismissed in the open project, and takes either back. Under
-  them it lists every rule the academic profile turns off, each with a switch
-  that turns it back on.
+Turn on **Math preview** to see the equation at the cursor. Use ⌘K → **Toggle Fast math** for shortcuts such as `//` to insert a fraction in math.
 
 ## Snippets
 
-One snippet library serves LaTeX and BibTeX, including the slash menus and
-the `@` math shortcuts. Edit custom snippets in the JSON files described
-below. The Snippets settings page has been removed; existing files and
-preferences are preserved.
+1. Select a block you reuse, such as a table with a caption. Run **Save selection as snippet** from the command palette (⌘K).
+2. Give it a name and a trigger such as `rtab`. Choose how it expands. Under **Make these into fields**, select the parts to fill in each time.
+3. Check the preview and click **Save snippet**.
+4. Run **Insert snippet** or type the trigger and press Tab for a Tab expansion. Use Tab and ⇧Tab to move between fields. Esc keeps the text and ends field editing.
 
-- A snippet fires in one of three ways. From the list: symbol triggers
-  (`/table`, `@a`) appear in the completion list as you type, and word
-  triggers (`fig`) appear with Ctrl+Space. With Tab: type a trigger set to
-  With Tab and press Tab. As you type: a trigger set to As you type expands
-  the moment its last character is typed.
-- Snippet hints. While you type the start of a Tab trigger, the rest of it
-  appears in dim text with a chip naming the snippet. Tab inserts exactly
-  that snippet. A hint shows only for a complete trigger, or for two or more
-  letters that lead to one snippet (or to a shortest trigger that every other
-  candidate starts with). No hint shows while the completion list is open,
-  and none inside a snippet's fields. Escape hides the hint for that word
-  until the next space.
-- Snippet hints beat AI suggestions. The AI is not asked while a hint shows
-  or while a complete Tab trigger sits at the caret. A hint replaces an AI
-  suggestion already on screen, and an AI reply that arrives late never
-  replaces a hint.
-- Tab order, highest first: move to the next field of an active snippet (the
-  list wins inside a choice or project field while it is open), accept the
-  highlighted completion, insert the hinted snippet, expand a Tab trigger,
-  accept an AI or word suggestion, indent. Shift-Tab moves to the previous
-  field. In Vim normal mode none of this applies.
-- Fields. Tab and Shift-Tab move through a snippet's fields. Fields can hold
-  a default, offer a list of choices, follow another field (a label that
-  follows the caption, through `${4/slug}`), or list the project's images,
-  labels, citation keys, references or files. Snippets nest: a snippet
-  inserted in a field is filled first, then Tab returns to the outer one.
-  Escape leaves the fields and keeps the text. A co-author typing elsewhere
-  never ends your fields. An edit that swallows a whole field and more, such
-  as replacing all the text, ends the snippet. With several cursors, every
-  cursor gets its own copy and its own fields, and Tab moves through them
-  together.
-- Selections. Select text, type a trigger over it and press Tab, pick the
-  snippet from the list, or let an As you type trigger finish. The snippet
-  gets the text you typed over as `${TM_SELECTED_TEXT}` (also `${SELECTION}`
-  or `${VISUAL}`), the way VS Code does it, so
-  `\hl{${1:${TM_SELECTED_TEXT}}}` turns a selected word into `\hl{word}`.
-  Later lines of a selected paragraph get the indentation of the snippet line
-  they land on.
-- Visual snippets. A snippet with `"visual": true` and a one-character
-  trigger wraps the selection the moment you type that character over it,
-  like the visual snippets of Obsidian's LaTeX Suite. With
-  `{"prefix": "U", "body": "\\underbrace{${VISUAL}}_{$1}", "visual": true, "where": "math"}`,
-  selecting `a+b` in math and typing `U` gives `\underbrace{a+b}_{}`. A visual
-  snippet never fires without a selection and needs As you type to be on.
-- Where As you type snippets fire. Each one fires only where it is allowed,
-  and most only in math. Math is found from the start of the paragraph.
-  Nothing fires in comments, verbatim, command names, `\label`, `\ref`,
-  `\cite`, `\url` or `\texttt` arguments, or while an input method is
-  composing.
-  Characters typed with AltGr count as ordinary typing. Undo right after an
-  expansion, or Backspace, gives back exactly what you typed.
-- Fast math. The Fast math pack for LaTeX holds Castel-style
-  triggers such as `//` for a fraction, `x1` for `x_1`, `sr` for a square,
-  and `xhat` for `\hat{x}`. They ship turned off. Turn them on from the editor
-  toolbar or the command palette (Toggle Fast math).
-  After a letter, `x/` already starts a fraction, so `//` works after a space
-  or an operator.
-- Insert snippet in the command palette (`/snippets`) lists every snippet,
-  the open file's language first, with a preview. Save as snippet in the
-  editor's context menu turns a selection into a snippet and suggests which
-  parts should become fields.
-- VS Code snippets. Simpleafy reads every VS Code snippet variable:
-  `TM_SELECTED_TEXT`, `TM_CURRENT_LINE`, `TM_CURRENT_WORD`, `TM_LINE_INDEX`,
-  `TM_LINE_NUMBER`, `TM_FILENAME`, `TM_FILENAME_BASE`, `TM_DIRECTORY`,
-  `TM_DIRECTORY_BASE`, `TM_FILEPATH`, `RELATIVE_FILEPATH`, `CLIPBOARD`,
-  `WORKSPACE_NAME`, `WORKSPACE_FOLDER`, `CURSOR_INDEX`, `CURSOR_NUMBER`, the
-  `CURRENT_*` date and time variables with `CURRENT_SECONDS_UNIX` and
-  `CURRENT_TIMEZONE_OFFSET`, `RANDOM`, `RANDOM_HEX`, `UUID`, `LINE_COMMENT`,
-  `BLOCK_COMMENT_START` and `BLOCK_COMMENT_END`. The file paths are paths
-  inside the project, and the workspace variables give the project's name.
-  Transforms take `upcase`, `downcase`, `capitalize`, `camelcase`,
-  `pascalcase`, `kebabcase` and `snakecase`, and run their else branch when
-  the expression doesn't match. An unknown `${name}` becomes a field holding
-  its name, as in VS Code. A bare `$name` that is not a variable stays as
-  text, so `$x$` math needs no escaping. A file named after a language, such
-  as `latex.json`, applies to that language only, as in VS Code. In a
-  `scope`, `doctex`, `latex-expl3`, `rsweave`, `jlweave` and `pweave`
-  mean LaTeX.
-- Text expanders. Raycast, Alfred, TextExpander, aText, Typinator and
-  Espanso work in the code editor. Most of them delete the
-  abbreviation with Backspace and then paste the expansion. On macOS the
-  app's Edit menu runs that paste at once, while the Backspaces still wait
-  their turn in the web view, so the paste could land first and the
-  Backspaces then ate its end ("msas" became "msasM"). Every key event
-  carries the time it was pressed, so when keys pressed before a paste
-  arrive after it, the editor takes the paste back, applies those keys, and
-  pastes again once the paste shortcut is released.
-- Files. Your snippets are JSON files in the `snippets` folder of the
-  Simpleafy data folder, in VS Code's snippet format with optional extra keys.
-  `_state.json` there holds which collections are off and your changes to
-  built-in snippets. Use counts stay on the device.
+## Proofreading
 
-## Editor settings
+In **Settings → General**, turn on **Spellcheck** and select a **Spelling dictionary**. Choosing a language downloads its dictionary if needed. To remove a downloaded pack, open **Settings → Downloads → Dictionaries**. To use a different dictionary for one paper, choose **Insert → Project info → Spell-check language**.
 
-Settings > Appearance > Editor holds the editor's own preferences. All of
-them are stored locally, survive a reload, and go back to their defaults with
-Reset to defaults at the foot of Appearance.
+**Grammar & style (Harper)** checks English prose. Select an **English dialect** in General. Choosing a non-English spelling dictionary pauses English grammar checking. Both checks run locally and skip math, comments, URLs and citation keys.
 
-- Keybindings: Default, Vim or Emacs. See
-  [KeyboardShortcuts.md](KeyboardShortcuts.md) for what each mode binds.
-- Use the app font: off by default. When it's on, the editor uses the App
-  font and App font size, and the Editor font and Editor font size settings
-  are locked until it's turned off again.
-- Theme in light mode and Theme in dark mode: the editor uses one theme while
-  the app is light and another while it's dark, the way VS Code and Zed pair
-  them. Match app follows the app's own colors. Paper, a warm off-white, and
-  One Light are light themes. Linear, GitHub Dark, Dracula, Nord, Tokyo Night,
-  Rosé Pine, Catppuccin and One Dark are dark. A theme saved by an older
-  version is used for both modes.
-- Editor colors: change any color of the theme picked for light or dark mode,
-  with a live preview in LaTeX. Editor covers the
-  background, text, line numbers and selection. Syntax covers commands,
-  preamble and imports, headings, formatting, environments, citations and
-  references, math, values and strings, names and keys, links, brackets and
-  symbols, and comments. A role means the same thing in every language, so
-  the heading color applies to `\section` alike. Colors are kept per theme, and Match app keeps one set
-  for light mode and one for dark. Each swatch shows the theme's own color
-  until you pick yours, and Use theme colors puts them all back. Exporting a
-  theme from Appearance > App also saves the editor themes and colors, and
-  importing one applies them.
+Open an underlined word to apply a suggestion or ignore it for now, in this project or everywhere. **Settings → Dictionary** lists ignored words, dismissed findings and disabled rules. For manuscript-specific conventions, use [Writing style in Preflight](Preflight.md#act-on-findings).
 
-  The roles live in `packages/editor/src/color-roles.ts`, and
-  `syntax-colors.ts` maps each language's highlight tags onto them. Every
-  color resolves as `var(--cm-user-*, var(--cm-theme-*, palette))`: your
-  color, then the theme's own value for that role, then the theme's palette.
-  Changing a color only sets a variable on the root element, so open editors
-  never reconfigure. Source-mode LaTeX uses the legacy `stex` tokenizer,
-  which tags every command the same way; `latex-stream.ts` wraps it and
-  splits commands and their arguments into roles, which adds about 1 ms to a
-  full parse of a 9,000-line document.
-- Editor font size and editor font. The size list runs from 11
-  to 24 pixels, and Custom takes any size from 6 to 100, the same range as VS
-  Code. The font list holds every font installed on the computer, monospaced
-  ones first, each drawn in its own font. A typed name works even when the list doesn't show it, and a
-  saved name that isn't installed gets a note under the setting. Rust lists
-  the fonts with `fontdb`. It leaves
-  out symbol and icon fonts such as Webdings and Wingdings, and it counts a
-  font as monospaced when its letters all have the same width, even if the
-  font file doesn't say so (Monaco and Courier don't).
-- Tab size: 2, 4 or 8 spaces. It sets the indent unit and the width a
-  literal tab renders at.
-- Letter spacing: normal, +0.5, +1 or +1.5 pixels, or custom from 0 to 4
-  pixels. It adds the same space between every pair of characters, so the
-  cursor also gets more room. How close the cursor sits to a letter otherwise
-  depends on the font.
-- Line height: compact (1.4), normal (1.7), wide (2.0) or custom, which takes
-  any value from 1 to 3 with up to two decimals. The arrow keys move it by
-  0.05. The first time you pick custom it starts from the preset you had.
-- Cursor width: 1, 2 or 3 pixels.
-- Cursor color: one color for light editor themes and one for dark ones, so
-  a cursor picked for a white page doesn't vanish on a dark one. Each swatch
-  shows the theme's color until you pick your own, and Use theme colors goes
-  back to both. The color also applies to the Vim block cursor.
-- Wrap long lines: on by default. Turn it off and the editor scrolls
-  sideways instead.
-- Auto-complete, auto-close brackets, auto-close math, brace subscripts and
-  superscripts, keep operators in subscripts and superscripts (off by
-  default), auto-close environments, inline suggestion, non-blinking cursor
-  and sticky scroll.
+## Exclude generated LaTeX from syntax checks
 
-## Engineering boundaries
+Place `%begin novalidate` and `%end novalidate` on separate lines around the generated block. Use `%novalidate` on its own line for a whole file. Compiler errors and citation checks still appear.
 
-- `packages/editor/` contains parser, proofing, highlighting, and editor-port
-  logic that can run without Tauri or application stores.
-- `src/store/project-index.ts` owns project-wide indexing and invalidation.
-- `src/lib/analysis/` coordinates language-service requests and stale-result
-  rejection.
-- `src-tauri/src/document_engine.rs` publishes the active engine descriptor.
-- `src/contributions/` registers commands and editor-facing tools.
-
-## Correctness and performance contract
-
-The contract requires all acceptance criteria for all nine features. Results
-are rejected when they belong to an older project revision. Performance gates
-are measured separately from cross-platform functional gates and use the fixed
-reference methodology recorded in the test fixture.
+[User guide](README.md) · [Keyboard shortcuts](KeyboardShortcuts.md) · [Writing with AI](AICopilot.md) · [Workspace](General.md)

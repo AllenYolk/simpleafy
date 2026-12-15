@@ -1,57 +1,27 @@
-# Opening folders and files from the operating system
+# Open papers from Finder
 
-Simpleafy can open a folder, or a LaTeX file, that the operating system hands it: from Finder, File Explorer, a Linux file manager, the Dock, or a second launch of the app. All of these end up in the same queue of open requests (`src-tauri/src/open_request.rs`), so the folder gets the same checks as **Open folder…** in the library.
+## Open a folder
 
-## macOS
+Drag the paper folder onto Simpleafy in the Dock, or press ⇧⌘O in the app. The files stay in place. Pick the main document when prompted.
 
-- The bundle declares `public.folder` as a document type with the Editor role and the `Alternate` rank (`src-tauri/tauri.macos.conf.json`). Dropping a folder on the Dock icon or running `open -a Simpleafy <folder>` opens it. Simpleafy never becomes the default app for folders.
-- The bundle also declares `.tex` (Editor role, `Default` rank) by extension. Finder lists Simpleafy under **Open With** for it.
-- Simpleafy never changes a default app at launch. A few seconds after the first launch of a release build it asks once, in a card, whether it should open LaTeX files. Only a type Simpleafy isn't already the default for is listed. `default_apps_offered` in `~/.simpleafy/system-integration.json` is written before the card shows, so it never comes back. **Settings › General › System integration** has a row for the type with **Make default**, which calls `LSSetDefaultRoleHandlerForContentType` on that click only. On macOS 26.4 and later, macOS confirms the change itself when another app was chosen for that type; the call returns 0 straight away and the row checks again when the window gets focus. A type no installed app declares has only a dynamic `dyn.*` type, which LaunchServices rejects with -50, so its row explains how to pick Simpleafy in Finder instead. 0.4.13 claimed the types at every launch until all the calls succeeded, which repeated the macOS prompt on every start. Debug builds, e2e builds and runs with `SIMPLEAFY_DATA_DIR` set never ask.
-- LaunchServices hands the folder over as `RunEvent::Opened`. The `system-integration` plugin passes `file://` URLs to the queue and drops anything else. On a cold start the event arrives before any window exists. The queue is already there by then, so the request waits until the window picks it up.
-- The Finder right-click entry is a Quick Action. **Settings › General › System integration** writes `~/Library/Services/Open in Simpleafy.workflow`, which runs `/usr/bin/open -b <bundle id> "$@"`. Simpleafy writes the workflow files itself rather than copying them out of the app bundle, and then clears `com.apple.quarantine` from each one, so Gatekeeper doesn't block it. After the first folder someone opens with **Open folder…**, the app offers to add it. It asks once.
-- A new Quick Action appears under Services right away, but Finder leaves it out of the Quick Actions menu until the user turns it on in Quick Actions › Customize. Settings reads that switch with `defaults export pbs -` and never writes the `pbs` domain. The `NSServicesStatus` key it looks up is built from the installed workflow's `CFBundleIdentifier` and menu title, so a change of app language doesn't send it to the wrong entry. While the switch is off, the row says how to turn it on and checks again when the window gets focus. If the switch is already on from an earlier install, the offer card's confirmation skips that step. A `CFBundleIdentifier` from another build marks the row as needing attention, and Repair rewrites both files to match. A menu title in another language doesn't.
-- Folders opened in place show up in the Dock's Recents menu through `noteNewRecentDocumentURL`.
-- A second launch from Terminal reaches the running app through the single-instance socket. The socket lives in the per-user temporary folder, not `/tmp`, and a launch only connects to a socket owned by the same user.
+To add a Finder shortcut, open **Settings → General → System integration** and click **Install** next to **Finder Quick Actions**. Right-click a folder in Finder and choose **Services → Open in Simpleafy**. To show it under **Quick Actions**, select **Quick Actions → Customize** and turn on **Open in Simpleafy**.
 
-## Windows
+If you move the app and the shortcut stops working, choose **Repair** in System integration.
 
-- On launch, release builds write `HKCU\Software\Classes\Directory\shell\Simpleafy` and `HKCU\Software\Classes\Directory\Background\shell\Simpleafy`. Each key gets the label, the app's icon and the command `"<Simpleafy.exe>" --open-folder "%V"`. There is no verb for drives.
-- Every launch compares the keys with the running copy and rewrites them if they differ, for example after an update or a switch between the NSIS and MSI installers. Debug builds, e2e builds and runs with `SIMPLEAFY_DATA_DIR` set never touch the registry.
-- The switch in **Settings › General › System integration** removes the keys and remembers that in `~/.simpleafy/system-integration.json`, so the next launch doesn't put them back.
-- The NSIS uninstaller (`src-tauri/windows/hooks.nsh`) removes both keys when they point at the copy being uninstalled. During an update it leaves them alone.
-- The MSI installer (`src-tauri/windows/explorer-menu.wxs`) does the same. An uninstall removes both keys when they point at the copy being uninstalled, and an upgrade leaves them alone.
-- On Windows 11 the entry is under **Show more options**. A top-level entry needs a signed MSIX package.
-- The NSIS installer (`src-tauri/windows/hooks.nsh`) and the MSI (`src-tauri/windows/explorer-menu.wxs`) register `.tex` under the extension's `OpenWithProgids`, with the ProgID `Simpleafy.tex` whose open command is `"<Simpleafy.exe>" "%1"`. They never set an extension's default, so Windows asks once, the next time the user opens such a file, whether to use the new app. They also register Simpleafy under `RegisteredApplications` with its file types, so **Make default** in Settings opens Windows Settings on Simpleafy's Default apps page, the way browsers do. Windows keeps the user's choice in the hash-protected `UserChoice` key, which Settings reads to show whether Simpleafy is the default. Uninstalling removes this install's ProgID and registration.
+## Open a LaTeX file
 
-## Linux
+In **System integration**, find **LaTeX files (.tex)**, click **Make default** and confirm in macOS. You can also use **Open With → Simpleafy** in Finder for a single file.
 
-- The .deb and .rpm launchers come from `src-tauri/linux/main.desktop`, with `Exec=/usr/bin/simpleafy-desktop %F`. They never list `inode/directory`, so Simpleafy can't become the default folder handler.
-- The AppImage has its own launcher (`src-tauri/linux/appimage.desktop`) with `Exec=simpleafy-desktop %F`. AppRun runs the first word of `Exec`, and an absolute path there would start whatever copy sits at that path instead of the one inside the AppImage.
-- The .deb and .rpm launcher lists `text/x-tex` in `MimeType=`. File managers then offer Simpleafy for `.tex` files, plus the other extensions that type covers, such as `.sty`.
-- The AppImage's menu entry carries the same `MimeType=` line. While Simpleafy keeps that entry, it also keeps `~/.local/share/mime/packages/simpleafy.xml` up to date and runs `update-mime-database` when that file changes, and `update-desktop-database` when the entry does.
-- Simpleafy asks once, as on macOS, and **Make default** in Settings puts Simpleafy's desktop entry first on that type's line in `[Default Applications]` of `~/.config/mimeapps.list` (or under `$XDG_CONFIG_HOME`), keeping the apps listed after it. **Stop using Simpleafy** takes only Simpleafy's entry off the line. A package names `Simpleafy.desktop`; an AppImage names its own menu entry. The app records `default_apps_policy` before it touches anything. Desktop-specific files such as `gnome-mimeapps.list` win over `mimeapps.list` anyway.
-- The .deb and .rpm also install a Dolphin service menu (`/usr/share/kio/servicemenus/simpleafy-open-folder.desktop`) and a Nemo action (`/usr/share/nemo/actions/simpleafy-open-folder.nemo_action`). They do nothing on systems without those file managers.
-- **Settings › General › System integration** can write user-level files:
-  - Dolphin and Nemo actions for an AppImage or any copy that didn't come from a package. These point at `$APPIMAGE`.
-  - A GNOME Files script in `~/.local/share/nautilus/scripts`. Scripts behave the same in Nautilus 42 and 43 or later. The GTK 4 port in 43 changed the Python extension API, which Simpleafy doesn't use.
-  - A hidden `<identifier>.open-folder.desktop` entry with `MimeType=inode/directory`, which lists Simpleafy under **Open With** for folders. It is only offered when `xdg-mime query default inode/directory` already names a file manager, and Simpleafy never runs `xdg-mime default`.
-- `src-tauri/src/system_integration/tests.rs` checks that the shipped files match the Rust code that writes the user-level copies, translated names included.
+Opening a file opens its enclosing project and selects the file in a tab. To open a multi-file paper from scratch, select the folder containing the root document so the bibliography and figures are in the project.
 
-## Opening a file
+## Work in two windows
 
-A file from the system opens the folder that holds it, with the same checks as a folder, then opens in a tab. If that folder is inside a project already in the library, that project opens. If the folder has no clear main document, the file becomes it. A file sitting directly in Desktop, Documents, Downloads or another standard user folder still opens, with that folder as the project, even though **Open folder…** turns those folders down as too broad. The home folder, temporary folders and app data are still refused.
+Use ⌘K → **Open folder in new window…** or right-click a library project and choose **Open in new window**. If the project is already open, Simpleafy brings its window forward.
 
-## Arguments and second launches
+From Terminal, pass a path to the desktop app. For example, run this from the project folder.
 
-The app accepts `--open-folder <path>`, `--open-folder=<path>` and bare paths. Relative paths resolve against the working directory of the process that received them. When the app is already running, the single-instance plugin forwards a new launch's arguments and working directory, and the running app queues them the same way.
+```bash
+open -a Simpleafy .
+```
 
-## Which window opens it
-
-Every window runs in the one Simpleafy process, and Rust decides which window gets each folder from the system (`src-tauri/src/project_windows.rs`):
-
-- If the folder's project is already open in a window, that window comes to the front, and a file from the system opens in it. A project never opens in two windows.
-- Otherwise the folder goes to a window that shows only the Library, the one used last if there are several.
-- Otherwise Simpleafy opens a new window for it. Several folders that arrive together each get their own window, and files from one folder go to the same window.
-- A second launch without a path brings the last used window to the front.
-
-**Open folder…**, Open Recent and the Library open a project in the current window, as before. **Open Folder in New Window…** (File menu and the command palette) and **Open in new window** on a Library card open it in a new window instead, unless it is already open somewhere.
+[User guide](README.md) · [Project library](ProjectLibrary.md) · [Terminal command](cli.md)

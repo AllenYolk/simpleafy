@@ -1,89 +1,56 @@
 # Project library
 
-The library is the project lifecycle surface. It stores ordinary project
-folders and metadata while providing discovery, templates, previews, and
-recent-work navigation.
+## Open a folder or make a copy
 
-![The project library](screenshots/library.png)
+| What you want | Action |
+| --- | --- |
+| Edit the files you already have | Press ⇧⌘O and select the folder that contains the paper. Saves go back to that folder. |
+| Start a paper in the library | Click **+** in the dock, choose **New project**, enter a name and click **Create project**. Simpleafy creates `main.tex`. |
+| Bring an external folder into the library | Right-click its row and choose **Copy into library**. The new project includes Git history and leaves out Git hooks and build files. The original folder stays where it is. |
+| Make a separate draft of a library project | Right-click the project and choose **Fork project**. The fork keeps the Git history and starts with an empty checkpoint history. |
 
-## Implemented surface
+Simpleafy stores library projects in `~/.simpleafy/projects` by default. [Cloud sync](Integrations.md) covers library projects. To sync a folder you opened in place, copy it into the library and continue working on the copy.
 
-- Project cards with engine, document kind, modification, bookmark, and preview
-  state.
-- Search with GitHub's issue search syntax: qualifiers, exclusions, AND, OR
-  and parentheses (see below).
-- An Advanced filters panel that reads and writes the same search text.
-- Create, duplicate, rename, and delete project operations through the
-  filesystem sandbox.
-- Main-document and engine metadata persisted with each project.
-- Compile and export history associated with the project.
-- Project, arXiv, Git and Overleaf import entry points.
+### Choose the main document
 
-The library also keeps import paths close to project creation. Existing
-project archives, arXiv sources, Overleaf projects, and Git repositories can
-start a new project without changing the original.
+If the folder contains several papers, select the file that starts the document you want to compile and click **Open**. To inspect the folder first, choose **Just browse files**. Later, right-click a file in the Explorer and choose **Set as main document**.
 
-## Searching the library
+For a folder with local project settings, ⌘K → **Save project settings to this folder** writes `project.json` into the folder. Use this when you want the settings to travel with the source.
 
-The search box on the home screen uses the same syntax as GitHub's issue and
-pull request search. Words match the project name, ID, main file, folder
-path, exports, engine, kind and cover colour. Qualifiers narrow the list:
+**Trust this folder** enables features that can run project code, including CLI agents and latexmk. For a read-only folder, choose **Copy into library** to edit a writable copy.
 
-| Qualifier | Example | Matches |
-| --- | --- | --- |
-| `is:` | `is:bookmarked`, `is:folder`, `is:library`, `is:forked` | Project state |
-| `has:` and `no:` | `has:preview`, `no:exports` | Whether something exists |
-| `engine:` | `engine:latex` | LaTeX |
-| `kind:` | `kind:image` | Document, image or diagram |
-| `color:` | `color:mint` | Cover colour |
-| `created:`, `updated:`, `opened:` | `created:>2026-01-01`, `updated:>@today-1w` | Dates |
-| `in:` | `draft in:name` | Limits words to name, ID, file, path or export |
-| `sort:` | `sort:name-asc`, `sort:created` | Order (`-desc` when left out) |
+## Import a project
 
-The rules match GitHub's:
+Click **Import** in the library header. In an empty library, choose **New project** → **Import a project**.
 
-- A space means AND. `AND` and `OR` (upper case) and parentheses group terms,
-  up to five levels deep, and AND binds tighter than OR.
-- Commas list alternatives: `kind:document,image` matches either kind.
-  Repeating a qualifier means both, so `kind:document kind:image` matches
-  nothing.
-- A leading `-` excludes: `-engine:latex`, `-is:bookmarked`. `NOT` works
-  too, before a word or a qualifier, and `-word` excludes a word.
-- Dates take `>`, `>=`, `<`, `<=`, ranges such as `2026-01-01..2026-03-31`
-  with `*` for an open end, and `@today`, `@today-7d`, `@today-2w`,
-  `@today-1m` or `@today-1y`.
-- Quotes keep spaces together: `"lab notes"`, `in:path "My Papers"`.
+| Source | What to enter |
+| --- | --- |
+| Existing project | Pick a ZIP containing the LaTeX source, bibliography and figures. |
+| arXiv paper | Paste an arXiv ID or a paper link and click **Import**. The paper needs a downloadable source archive. |
+| Git repository | Enter an HTTPS or SSH address and click **Clone**. Private repositories use your Git credentials or SSH key. Keep passwords and tokens out of the address. |
+| Overleaf | Sign in, select the projects and click **Import**. Each becomes a local copy. Editing the copy leaves the Overleaf project unchanged. |
 
-An unknown qualifier is searched as plain text, as on GitHub, and gets a
-warning. A value a qualifier doesn't accept is tinted amber and ignored. The
-dropdown under the box offers qualifiers, values, AND, OR and Exclude as you
-type, and the Advanced filters panel is a shortcut that edits the same text.
-A query the panel can't show as a single choice appears there as Custom.
+## Find a manuscript
 
-### Adding a qualifier
+Click the filter button beside **Search projects** or type a query. Changing a filter updates the query.
 
-The parser, evaluator and suggestion logic live in `@simpleafy/search-query`,
-which knows nothing about projects. `src/components/library/project-search.tsx`
-describes the project qualifiers as tables. A later feature, such as sharing
-or sync, adds to those tables through a `ProjectSearchExtension`: an `is:` or
-`has:` flag (`is:shared`, `has:conflicts`), a field (`owner:`), a text scope
-or a sort order. Flags get `no:` for free. Each entry carries its label and
-icon for the dropdown, so the new qualifier shows up there without UI work.
+| Query | Results |
+| --- | --- |
+| `"field notes" in:name` | Titles containing that phrase |
+| `is:folder` | Folders opened in place |
+| `is:library -is:forked` | Library projects excluding forks |
+| `is:bookmarked updated:>@today-1w` | Bookmarked projects updated in the past week |
+| `has:preview no:exports` | Projects with a preview and no export history |
+| `(survey OR review) sort:name-asc` | Matches for either word, sorted by name |
 
-## Engineering boundaries
+Use `in:file` for the main filename, `in:path` for a folder path and `in:export` for an exported filename. Dates accept ranges such as `created:2026-01-01..2026-03-31`.
 
-- Project source remains a normal directory and can be opened outside Simpleafy.
-- The library does not use a proprietary document database.
-- Metadata is separate from source files and is not required for command-line
-  compilation.
-- Project IDs and filesystem paths are validated in Rust before mutation.
+Click the **Status** cell to mark a manuscript as drafting, revising, ready, submitted or archived. A **stale** word count predates the latest change. Open the project to refresh it.
 
-## Engineering anchors
+## Remove or recover a project
 
-- `src/components/library/`: library and project creation UI.
-- `packages/search-query/`: query parser, evaluator, suggestions and edits.
-- `src/components/library/project-search.tsx`: the project qualifiers.
-- `src/components/ui/query-search.tsx`: the search box and its dropdown.
-- `src/store/files.ts` and `src/lib/queries/projects.ts`: client state.
-- `src-tauri/src/project.rs`: lifecycle, metadata, and import/export commands.
-- `src-tauri/src/paths.rs` and `src-tauri/src/sandbox.rs`: path policy.
+- For a library project, **Delete project** moves it to the Recycle Bin. In **Settings → Data Storage → Recycle Bin**, choose **Restore** to get it back. Permanent deletion removes the files, Git history and checkpoints.
+- For a folder opened in place, **Remove from Simpleafy** keeps the source on disk. It clears the local build files, trust and approvals. If the folder moved, choose **Locate** to reconnect it.
+- If a row says **Recovery needed**, open that project to finish recovery before using the other actions.
+
+[User guide](README.md) · [Finder and windows](os-integration.md) · [Checkpoints](Checkpoints.md)

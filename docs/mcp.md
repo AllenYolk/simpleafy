@@ -1,225 +1,74 @@
-# MCP server
+# Connect an external AI client
 
-Simpleafy can act as an MCP (Model Context Protocol) server. Any MCP client (Claude Desktop, Claude Code, Cursor, Codex CLI, Grok CLI, and others) can read, edit, search, and compile the project you have open, using the same tools and the same approval prompts as Simpleafy's built-in assistant. You do not need an API key in Simpleafy for this. The external app brings its own model.
+Use the [terminal command](cli.md) for a client that starts an MCP server. For a client that takes a URL and headers, connect directly to the running app. To chat with a CLI agent inside Simpleafy, see [Writing with AI](AICopilot.md).
 
-This is useful when you already have a Claude (or similar) subscription and want that chat app to drive Simpleafy, without pasting an API key into Settings.
+## Set up a client from Terminal
 
-Simpleafy can also be the client. Settings → AI Assistant → MCP lists the MCP servers the assistant can use. Add one by hand, bring in the ones you already use with **Import from other tools**, or search the official MCP registry with **Browse registry**. alphaXiv connects from Settings → Integrations with an API key, and the assistant asks you before each alphaXiv call.
+1. Open Terminal in the manuscript folder. Preview the configuration and check the destination path.
 
-## Enable it
+   ```bash
+   simpleafy mcp config --client codex
+   ```
 
-1. Open **Settings → Integrations → Simpleafy MCP**.
-2. Toggle **Enable MCP server** on.
+2. Write the entry and confirm the change.
 
-The server runs only while the Simpleafy application process is open. It listens
-on `127.0.0.1` only (this computer), never on the network. When you turn it off
-or quit Simpleafy, the endpoint disappears. Native project tools remain available
-if the renderer window closes while the application process stays active.
+   ```bash
+   simpleafy mcp config --client codex --write
+   ```
 
-Simpleafy prefers port `5323` (`http://127.0.0.1:5323/mcp`). If it is unavailable, the server automatically binds another free local port and saves it for the next launch. Settings shows the active URL. Its restart button reuses the current port when possible or selects another free one.
+3. Reload the client. Ask it to call `get_status` and check the project and main document before requesting edits.
 
-## Connect your client
+Use the name in the first column in place of `codex`.
 
-Settings shows copy-paste snippets for common clients. Copy the live URL because the selected port may differ from `5323`, then replace `<token>` with the bearer token from Settings (Reveal / Copy).
+| Client | Default destination in a project |
+| --- | --- |
+| `codex` | `.codex/config.toml` |
+| `claude-code` | `.mcp.json` |
+| `cursor` | `.cursor/mcp.json` |
+| `gemini` | `.gemini/settings.json` |
+| `claude-desktop` | Claude Desktop user settings. This entry requires the running app and its MCP server. |
 
-### Claude Code
+Use `--scope project` to target the project explicitly. Outside a project, the default is `--scope user`. Claude Desktop accepts only user settings. For Claude Code user settings, run the `claude mcp add` command that Simpleafy prints.
 
-```bash
-claude mcp add --transport http simpleafy http://127.0.0.1:5323/mcp --header "Authorization: Bearer <token>"
-```
+If the client cannot find `simpleafy`, add `--command "$(command -v simpleafy)"` to the configuration command. The CLI keeps the original settings in a `.simpleafy-backup` file when it changes an existing file.
 
-### Claude Desktop
+## Choose the project the client sees
 
-Add to `claude_desktop_config.json` (stdio bridge via `mcp-remote`, because Desktop prefers stdio):
+`simpleafy mcp` communicates over standard input and output. Its `--bridge` setting determines which project and tools the client gets.
 
-```json
-{
-  "mcpServers": {
-    "simpleafy": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "mcp-remote@latest",
-        "http://127.0.0.1:5323/mcp",
-        "--header",
-        "Authorization: Bearer <token>",
-        "--transport",
-        "http-only"
-      ]
-    }
-  }
-}
-```
+| Mode | Project |
+| --- | --- |
+| `auto` (default) | Connect to the app when its MCP server has the same project open. Otherwise serve the folder where the command runs. |
+| `always` | Use the project open in the app. The connection fails if the app's MCP server is unavailable. |
+| `never` | Serve the command's folder independently. Use `-C` to choose another folder. |
 
-### Cursor / VS Code
+The standalone server can read the project, compile and run checks. Try asking the client to call `project_map`, then `compile` and `get_log`. It also offers `get_status`, `context`, `list_files`, `read_file`, `search_project`, `cite_lookup`, `doctor`, `preflight_check` and `lint_sources`. It has no source editing tools. A client with its own file access can still edit files directly.
 
-In `.cursor/mcp.json` (or your client's MCP config):
+## Connect to the desktop app
 
-```json
-{
-  "mcpServers": {
-    "simpleafy": {
-      "url": "http://127.0.0.1:5323/mcp",
-      "headers": {
-        "Authorization": "Bearer <token>"
-      }
-    }
-  }
-}
-```
+1. Open the project. In **Settings → Integrations → Simpleafy MCP**, turn on **Enable MCP server**.
+2. Choose **Read-only** for reading and compiling, or select an approval policy for edits.
+3. Under **Connect your apps**, copy the connection settings into the client's HTTP server configuration. The snippet includes the local URL and the full bearer token, even when the screen masks it. Keep it out of shared project files.
+4. Ask for `get_status`. Check the project again after switching windows or projects.
 
-### Codex CLI
+The server listens on this Mac at `127.0.0.1`. It rejects requests with an `Origin` header, including browser requests. All clients using the token share the same policy. Click **Regenerate** to revoke the old token, then update each client.
 
-In `~/.codex/config.toml`:
+### Approve edits
 
-```toml
-[mcp_servers.simpleafy]
-command = "npx"
-args = ["-y", "mcp-remote@latest", "http://127.0.0.1:5323/mcp", "--header", "Authorization: Bearer <token>", "--transport", "http-only"]
-```
+The app shares trusted folders opened in place as read-only. Untrusted folders stay closed to MCP. For a writable library copy, use [Copy into library](ProjectLibrary.md#open-a-folder-or-make-a-copy).
 
-### Grok CLI
+| Approval policy | What happens in Simpleafy |
+| --- | --- |
+| Confirm every change | Review each file change before applying it. |
+| Auto-approve edits, confirm deletes | Writes, replacements, new files and renames go through immediately. Deletions need approval. |
+| Trust this connection | File changes, including deletions, go through immediately. Shell commands still require approval. |
 
-In `~/.grok/config.toml`:
+**Always allow** on an edit request applies to writes, replacements, new files and renames for the session. Project rules in `approvals.toml` can deny a tool. Keep a project window open for edits and approvals.
 
-```toml
-[mcp_servers.simpleafy]
-url = "http://127.0.0.1:5323/mcp"
-headers = { Authorization = "Bearer <token>" }
-```
+### Fix a connection
 
-The `mcp.json` file next to your Simpleafy data (shown in Settings) contains the same URL and token if you prefer to script your setup. It is written only while the server is running (mode `0600` on Unix) and deleted when the server stops. Treat it like any other local secret.
+- **Connection refused**. Check **Enable MCP server** and copy the current URL. Restarting the server can change the port.
+- **Unauthorized**. Copy the current token with the `Bearer` prefix in the `Authorization` header.
+- **Only read tools appear**. Check `get_status`, the bridge mode, folder trust and **Read-only**. A standalone server offers a different set of tools from the app.
 
-## What the tools can do
-
-The MCP tool list is registered from the same tool objects as the in-app
-assistant, so names, descriptions, and schemas stay in lockstep. File reads,
-listing, and search execute in Rust. File writes, replacement, creation,
-renaming, and deletion use the renderer coordinator while a window is active so
-dirty editor buffers cannot overwrite an external change. After the renderer
-disconnects, writes, replacements, creates, and renames can execute natively
-when the approval policy allows them. Deletion always requires a connected
-window.
-
-### Orientation
-
-| Tool | What it does |
-|---|---|
-| `get_status` | Simpleafy version, open project, its document engine (LaTeX), main document, last compile status, and `failure_reason` when that compile failed or couldn't run |
-| `list_projects` | Projects in your library (id and name) |
-| `open_project` | Open a project by id so other tools target it |
-| `list_files` | Project file tree |
-| `project_map` | Outline, labels, citations, macros, input graph, unresolved refs |
-| `search_project` | Search text in the current project |
-
-### Reading
-
-| Tool | What it does |
-|---|---|
-| `read_file` | Read a project file |
-| `get_log` | Last compile log |
-| `get_pdf_text` | Text extracted from the compiled PDF |
-| `verify_pdf_pages` | Check rendered PDF pages for layout problems, using page images or page text |
-
-`get_pdf_text` and `verify_pdf_pages` read the last PDF Simpleafy has. If the last compile failed or couldn't run, the result adds `stale: true` and a `stale_reason`, because that PDF is from an earlier compile or is a partial PDF from the failed one. `get_log` adds the same two fields when the last compile couldn't run, because its log is then from an earlier compile.
-
-### Editing
-
-| Tool | What it does |
-|---|---|
-| `write_file` | Write or overwrite a file |
-| `replace_in_file` | Find and replace within a file |
-| `create_file` | Create a file or folder |
-| `rename_file` | Rename or move a path |
-| `delete_file` | Delete a file or folder |
-| `set_main_doc` | Set the compile entry document |
-
-### Compile and figures
-
-| Tool | What it does |
-|---|---|
-| `compile` | Compile the project to PDF |
-| `preview_figure` | Render a figure on its own and return a PNG image |
-| `insert_figure` | Insert the last previewed figure into the document |
-| `load_image` | Load an image from the project for figure work |
-
-`compile` returns `success`, `errors`, `has_pdf` and `log_tail`. It adds these fields when they apply:
-
-| Field | What it means |
-|---|---|
-| `diagnostics` | The build's warnings and other diagnostics, without info messages |
-| `reason` | The build couldn't run, didn't finish, or needs something outside the source. Tell the user and leave the source alone. |
-| `offer` | The kind of fix Simpleafy is offering the user, such as `tex-missing` |
-| `stopped` | The compile was stopped on request |
-
-`preview_figure` and `insert_figure` work in LaTeX projects. A LaTeX figure is TikZ code that compiles in a small standalone document, and `insert_figure` wraps it in a `figure` environment. `load_image` works in every project.
-
-### App
-
-| Tool | What it does |
-|---|---|
-| `toggle_theme` | Toggle light / dark mode |
-
-### Skills
-
-| Tool | What it does |
-|---|---|
-| `list_skills` | List installed skills with id, name, description, phase, tier, and whether they are enabled |
-| `load_skill` | Load one skill's full instructions, its folder path, and its file list |
-| `read_skill_file` | Read a reference or script from a skill folder |
-
-## Skills over MCP
-
-An external agent connected over MCP gets the same three skill tools the
-built-in assistant uses: `list_skills`, `load_skill`, and `read_skill_file`.
-They work without opening a project first, so a client can call `list_skills`
-right after connecting. Unlike the file-editing tools above, they also stay
-available with no Simpleafy renderer window connected. A client sees every valid
-skill whatever its switch says in Settings: the `enabled` and `projectEnabled`
-state governs which skills Simpleafy's own assistant loads by itself, not what an
-external client is allowed to read. See [Skills](Skills.md) for the skill
-format and the bundled research pack.
-
-Some agents read their skills straight from a local folder instead of calling
-tools. For those, the other route is the "Share skills with other agents on
-this computer" setting in Settings → AI Assistant → Skills. It symlinks every
-valid Simpleafy skill into that agent's own `skills/` subfolder (`~/.claude/skills`,
-`~/.codex/skills`, `~/.agents/skills`, `~/.cursor/skills`, or
-`~/.gemini/skills`, whichever of those already exist on this machine), so a
-skill written once in Simpleafy is available from disk with no MCP connection
-involved. Turning the setting off removes the symlinks again.
-
-## Approvals and safety
-
-Your MCP client (Claude Desktop, Claude Code, and others) already asks you to approve tool use on its side before it ever calls Simpleafy. Simpleafy's own approval is a second, deeper gate that shows the actual change, and it is the one that still protects you after you click "Always allow" in the client. Choose how much of it you want with the **approval policy** in Settings:
-
-- **Confirm every change** (default): every write, rename, and delete shows an approval card in Simpleafy (with a red/green diff when content rewrites, a rendered image for figures). The card floats as "External agent request (MCP)".
-- **Auto-approve edits, confirm deletes**: writes and renames apply immediately while a Simpleafy window owns the renderer session. Deletes still show a card. **Always allow** on a card turns this on for the rest of the session.
-- **Trust this connection**: mutating tools do not prompt, but still require an active Simpleafy renderer to enforce the policy. Use this only when you trust the client and its own approval controls.
-- **Read-only mode** (separate toggle) removes mutating tools from `tools/list` entirely, so an external app can read and compile but never modify files, whatever the policy.
-- **Bearer token**: 256-bit random value stored in authenticated encrypted
-  local storage under `~/.simpleafy/`. `get_config` never sends the token to the
-  webview. Only Settings connection info exposes it while the server is
-  running.
-- **Localhost only**: bind address is `127.0.0.1`. Requests with a browser `Origin` header are rejected, and `Host` must be loopback.
-- **No arbitrary paths**: native tools accept only project-relative paths inside the project last reported by the app. Calls cannot supply another project ID, and the backend never guesses from other library projects.
-
-### Why claude.ai in the browser cannot connect
-
-A cloud chat service cannot reach `127.0.0.1` on your machine. Use **Claude Desktop** (or Claude Code, Cursor, etc.) instead. Do not tunnel the MCP port to the public internet: that would let anyone with the URL edit and delete your local project files.
-
-## Troubleshooting
-
-| Symptom | What to try |
-|---|---|
-| Empty tool list right after launch | The app registers tools a moment after startup. Retry `tools/list`. |
-| Port changed from `5323` | The preferred port was unavailable, so Simpleafy selected a free one. Copy the live URL from Settings. |
-| HTTP 401 | Token mismatch (e.g. after Regenerate). Copy the new token into the client. |
-| HTTP 403 | Client sent an `Origin` header or a non-loopback `Host`. Use a native MCP client, not a browser tab. |
-| Call timed out | Each tool call waits up to **5 minutes** (300 s) for compiles or for you to click Approve. Approve or reject pending cards, or retry. A compile can take longer, up to 30 minutes while Tectonic downloads packages. It keeps running in Simpleafy after the call times out, and tools that need the Simpleafy window wait behind it, so let it finish before you retry. |
-| Tool requires an active window | The tool mutates state or needs UI context. Open an Simpleafy window and retry. Only bounded read-only file tools remain available without the renderer. |
-| Cannot connect | The Simpleafy application process must be running with MCP enabled. The server does not run after the application quits. |
-
-## Non-goals (for now)
-
-MCP resources, prompts, SSE push notifications, per-tool enable toggles, multi-window routing, tunnel support, and a bundled stdio binary are not in this release.
+[User guide](README.md) · [CLI](cli.md) · [Skills](Skills.md)

@@ -1,228 +1,51 @@
-# AI Copilot
+# Writing with AI
 
-The AI Copilot is a project-aware assistant. It is an optional layer over the
-same file, compile, index, and preview operations available to the application;
-it is not a second document model.
+For a sentence or paragraph, use Writing AI to compare suggestions in the editor. For work across files, open the agent panel. A CLI agent can change files on disk as it works.
 
-## Implemented capabilities
+## Rewrite a selection
 
-- Read project files and search across the active project.
-- Create, edit, rename, and delete files through an approval-gated diff.
-- Compile the project, inspect logs, and extract PDF text.
-- Query project structure, labels, citations, macros, and file relationships.
-- Explain or repair compiler errors.
-- Add citations, and generate or refine editable figures as TikZ in LaTeX.
-- Generate a figure when a configured provider supports it.
-- Use a hosted provider, an OpenAI-compatible endpoint, or Ollama locally.
-- Use a CLI agent instead of a model. 14 are built in, **Find more agents** in
-  Settings searches the ACP registry, and you can register your own.
-- Work without an API key. Pick a CLI agent as the model for Tools, and inline
-  edits use it when no provider is set up. Ask AI, Generators and the selection
-  menu hand their prompt to the
-  assistant you're using, so the CLI assistant gets it while it's the one
-  open, and so does Simpleafy's assistant when it has no provider and a CLI
-  agent is connected. A hand-off with images still goes to Simpleafy's
-  assistant.
-- Save edit instructions you use often, such as "Keep the original
-  formatting", in Settings > AI > Instructions or with **Save instruction** in
-  the inline AI box. Pick one or more under **Ask AI** and they go with what
-  you type or the preset you pick, or run on their own. The ones you use most
-  come first. Inline edits also follow your Custom instructions.
-- Chat prompt shortcuts for **Friendly** and **Fire** paper review (mentor-style
-  feedback and strict Reviewer #2 critique of the current document).
-- Point at the PDF. With PDF review turned on in Settings > Experimentation,
-  annotations made on the PDF preview go to the assistant you're using as
-  chips, each written out when you send with what you asked for, the source
-  file and lines checked again, the section, the quote and your comment.
-  See [PDF preview](PDFPreview.md#annotations-experimental).
-- Suggest the rest of a line. With AI completions turned on in Settings >
-  Experimentation, a pause while typing in a LaTeX file shows a continuation in
-  dim text after the cursor. Tab accepts it, and
-  typing on dismisses it. Words appear as they stream in. Typing the same
-  letters keeps the rest without a new request, a backspace brings back an
-  earlier suggestion, and the next one is fetched ahead so Tab shows it at
-  once. Pick the model in Settings > AI Assistant > Instructions. Until
-  you do, completions use the default chat model. Each request sends about
-  5,000 characters before the cursor and 1,000 after it, so a fast or local
-  model works best. Completions need a configured AI provider. CLI agents
-  aren't used for them.
+1. Open **Settings → Writing AI → Providers and keys**. Save a provider key or connect Ollama, then choose a [default writing model](ai-model-catalog.md).
+2. Select text in the editor and press ⌘L. Enter an instruction such as “Shorten this paragraph. Keep the numbers, citations and LaTeX commands.”
+3. Click **Submit**. Review the diff and choose **Accept**, **Reject** or **Retry**.
 
-## Local Ollama context
+The model receives the selection and your instructions. **Settings → Writing AI → Instructions** lets you set **Custom instructions** for rewrites and sentence suggestions. Add reusable requests under **Saved instructions** and select them in the rewrite box.
 
-Simpleafy connects through Ollama's OpenAI-compatible API. The model needs room
-for the project instructions, enabled tools, conversation, and reply. A 4,096
-token context can truncate even a short request with the agent tools enabled,
-making a successful response appear unrelated to the question.
+**Continue in the AI assistant with full project tools** passes your instructions, selection and proposed rewrite to the agent panel. A ready agent can start immediately. To limit the work, set the [agent's edit scope](agent-edit-scope.md) before clicking.
 
-Start with a 16,384-token context for the agent tools. In Windows PowerShell,
-quit an existing Ollama server before starting a test server with:
+## Revise one sentence
 
-```powershell
-$env:OLLAMA_CONTEXT_LENGTH = "16384"
-ollama serve
-```
+Put the cursor in a sentence or select a passage, then press ⌥⌘L. The model receives the text and nearby context.
 
-Set this on the **Ollama server process**, not the Simpleafy process. Longer
-conversations and larger projects need more context, which uses more memory.
-The OpenAI-compatible API cannot set the model's context size per request;
-see Ollama's [context configuration](https://docs.ollama.com/context-length)
-and [model-specific context settings](https://docs.ollama.com/api/openai-compatibility#setting-the-context-size).
+1. Read **Restatement**. If it changes your meaning, click **Keep original**. Otherwise click **Restatement is right**.
+2. Compare the proposed revisions, including changes in tone, length and information. Use **Preview diff** to see one in place.
+3. Click **Apply selected** to replace the text.
 
-## Change and approval model
+To get comments without a rewrite, choose **Annotate only**. You can also search the command palette for `Annotate Sentence Only`.
 
-- The approval mode in the chat composer decides what asks first. Ask for
-  approval asks before file edits, internet access, and commands. Approve for
-  me, the default, asks only before risky actions such as edits and commands.
-  Full access never asks. Custom (approvals.toml) follows the project's rules.
-  A deny rule in approvals.toml still refuses its tool in every mode, Full
-  access included. An allow rule only takes effect in Custom.
-- Except in Full access, a file change shows its diff on an approval card
-  before it is applied. In Custom mode the card also has Always in this
-  project, which saves an allow rule for that tool.
-- When a turn changes files, a line under the reply says how many. Review
-  lists each change with its own Undo and Redo, and Undo all or Redo all
-  covers the whole turn. Simpleafy keeps the pre-turn copy in its own data
-  folder, never in your project.
-- With PDF review turned on in Settings > Experimentation, a file you open in
-  Review shows each change in its diff with its own Undo or Redo. In LaTeX a
-  change is a word or phrase of prose, a command with its arguments, a
-  formula, or a whole environment when its `\begin` or `\end` changed. In a
-  `.bib` file it's a whole entry, and in code it's a group of lines. A change
-  that was edited after the turn is marked Edited and left alone, and the
-  others still undo. A file with some changes undone shows Partly undone, and
-  its Undo, or Undo all, puts back the rest.
-- Deletes remain separately visible and can require an explicit confirmation.
-- Tool results are scoped to the project and are not an authorization to read
-  unrelated local files.
+## Get suggestions as you type
 
-Plan mode (the Plan button, or the Enable Plan Mode slash command) makes the
-assistant plan first. While it is on, the assistant can read and search the
-project, but no tool that writes a file, compiles, or runs a command is
-offered to it. If the model calls one anyway, the call is refused with a note
-telling it to put that step in the plan instead, so a request that needs an
-edit or a compile still ends up in the checklist rather than in an apology
-about missing tools. The small info icon next to the Plan button says as much,
-and reminds you that turning Plan off gives the assistant every tool directly.
+Turn on **Settings → Appearance → Editor → Inline suggestion**. Tab accepts the dim text after the cursor and Esc dismisses it. Set **AI completion model** under **Writing AI → Instructions**.
 
-While a plan is waiting, or a run is working through one, a pill sits centred
-above the composer. It reads PLAN, then STEP x/N once there is a checklist,
-then REVIEW with the added and removed line counts once files have changed.
-Hover over the pill, or click it (Tab reaches it too), and a panel opens above
-it with the checklist, an Awaiting approval or Approved badge, and the changed
-files. Approve plan and Revise live in that panel while approval is pending,
-and the panel opens on its own the moment a plan or a revision lands so those
-buttons are in view without hovering. Escape, a click on the pill, or a click
-anywhere else closes it, and it stays closed until the next plan arrives.
-Approve plan runs the checklist under whatever approval mode
-the project already uses, so Ask for approval, Approve for me, and Full access
-behave exactly as they do outside plan mode. Revise, or anything you type while
-the plan is waiting, goes back as feedback and produces a fresh plan. Turn Plan
-off and the pending approval is dropped, so the next turn is a normal one.
-If a reply in Plan mode leaves no new plan, a note under it says so. Replies
-that end with a question for you do not get the note.
+Inline suggestions send text before and after the cursor to the selected model. For a review of the manuscript as a whole, run [Consistency check](Preflight.md#run-a-consistency-check).
 
-Once every item is done and the run has finished, the pill goes away. A short
-summary such as "Plan · 2/2 done" appears under the last assistant message
-instead. The files the run changed get their own line under the reply, the
-same line a run without a plan gets.
+## Connect a CLI agent
 
-## Figures
+1. Open **Settings → CLI Agents** and click **Check installed agents**. The built-in choices are Codex CLI, Pi and Antigravity CLI. Use **Choose…** to locate a command manually.
+2. Click **Install bridge** if the agent needs an adapter. Use **Test** to check the command.
+3. Open a trusted project. Press ⌘K, search for `Toggle Agent Panel` and choose the agent above the message box.
+4. Sign in when prompted. **Open sign-in terminal** starts the agent's login command. After login, click **Reconnect after sign-in**.
+5. Select an [edit scope](agent-edit-scope.md), type a request and press Enter. ⇧Enter adds a line. For example, choose **Section** and ask “Check that each figure in this section has a label and a reference. List what you changed.”
 
-Ask for a figure in the ordinary chat. In a LaTeX project the assistant writes
-it as TikZ or PGFPlots. It renders the picture on its own with `preview_figure`
-and looks at what came out. It keeps fixing and previewing again until the
-labels stop overlapping and the spacing looks right. `insert_figure` puts the
-finished picture at your cursor with a caption and a label, and `load_image`
-opens a sketch you already have in the project so it can redraw it.
+Agents use their own models and sign-in. On supported agent cards, **Use my Simpleafy API key** lets you choose a saved provider key. **Find more agents** searches the registry. **Register a custom agent** adds a command you specify.
 
-`preview_figure` and `insert_figure` show up in LaTeX projects whose engine
-can compile a figure by itself. `load_image` is there in every project. All
-three sit in the Tools popover under Figure, so you can turn them off.
+## Review and continue
 
-## Skills
+Expand a turn in the timeline and click **Review**. Inspect the diff and choose **Accept** or **Reject** for each change. Check any reported [out-of-scope edits](agent-edit-scope.md#review-changes) before compiling.
 
-Skills teach the assistant a repeatable workflow instead of leaving it to
-improvise one. Simpleafy ships with a research pack, and you can install more
-from a domain shelf or write your own. Type `/skill-id` at the start of a
-message to use one directly. [Skills](Skills.md) covers the format, the tiers,
-and how the assistant picks one without being told.
+For a rewrite or sentence suggestion, click the file and line number to return to the passage. If the text has changed, choose **Open file only**.
 
-## Steering a running turn
+A message sent while the agent works joins the queue. **Send now** adds a plain message to the running request when the agent supports it. Scoped requests wait for their own turn.
 
-A message sent while the assistant is mid turn does not have to wait for the
-run to end. **Steer now** on a queued follow-up hands it to the running turn
-at the next safe point. Once it lands it appears in the conversation as a
-"Steered" message, and the assistant starts a fresh reply to it. If the run
-finishes first, nothing is dropped: the message goes out as the next turn and
-the chip says "Sent as the next turn".
+Use **Past sessions…** to find a conversation, **Fork conversation** to try another direction with a supported agent, or **Reset agent context** to start fresh.
 
-## Models: trust, capability data, and refresh
-
-Every model row in Settings, and every entry in the chat picker, has a trust
-badge. Verified means we have run the assistant on that model and a tool call
-came back. Untested means the provider lists it but nobody has tried it with
-the assistant yet. Blocked means someone did, it failed in a way we can put
-into a sentence, and that sentence is the badge's tooltip. Blocked models stay
-in the picker so you can read why, but you cannot pick them for the assistant.
-The labels come from a catalog the app also fetches from the CDN, which is how
-a model that breaks can be blocked for everyone the same day, with no release
-in between. No badge at all means the provider has not listed that model since
-this version of the app was installed. Refresh on the provider card fetches
-the list.
-
-Beside the badge are a few chips from the model data snapshot: the context
-window in short form (128k, 1M), Vision if the model takes images, Tools if it
-can call them, Reasoning for reasoning models, and Deprecated once the provider
-has retired it. The snapshot is a trimmed copy of models.dev, bundled with the
-app and mirrored on the CDN. The bottom of the providers tab says when it was
-generated and has its own Refresh. Chips attach to a model when its list is
-fetched, so after refreshing the snapshot, refresh the provider too.
-
-A model whose data says it cannot call tools is still fine for plain chat. The
-composer says "Chat only, this model cannot use tools" while it is selected,
-and the request goes out with no tools declared.
-
-Refresh on a provider card is limited to one request every thirty seconds per
-provider, and closing the card does not reset that clock. Afterwards the card
-says how many models were added and removed, or "No changes", and an "Updated"
-stamp shows when the list was last fetched. The list also refreshes by itself
-once a day when you open the card, and every time you save a key. A failed
-daily attempt still counts, so a provider that is down is left alone until
-tomorrow or the next launch. The Refresh button is not held back by any of that
-beyond the thirty seconds. If a provider answers with something the app cannot
-read, the old list stays and the card says so rather than going blank. An empty
-answer leaves the list alone as well. Models you typed in by hand survive every
-refresh.
-
-The first time you send a message to an untested model with tools on, the
-composer shows "Checking this model" and runs one short tool call round trip
-before the real request. If a tool call comes back, the model is marked
-verified on this machine and the run goes ahead. If not, the composer shows the
-reason and your message stays in the box. The verdict is saved in the app
-config, so the check runs once per model per machine. A model blocked this way
-gets a Check again link next to the notice, which is the way out if the failure
-was a bad moment for the provider rather than the model. Chat-only models and
-runs with every tool switched off skip the check.
-
-Custom providers have an Edit action next to Remove. It opens the same dialog
-used to add one, with the name and base URL filled in and the ID fixed.
-Changing the base URL no longer requires re-entering the saved key: the dialog
-shows a note that the key will be sent to the new address, and saving
-refreshes the model list from there when it can.
-
-## Provider and data boundary
-
-Provider credentials are stored in encrypted app state and are never written
-to project files. Hosted calls are opt-in. Local Ollama operation keeps model
-traffic on the machine. The provider interface and model discovery code are
-shared by the built-in assistant and figure-generation flows.
-
-## Engineering anchors
-
-- `packages/ai-core/`: provider interfaces and model discovery.
-- `packages/ai-tools/`: tool contracts and host boundary.
-- `src/lib/ai-*.ts` and `src/lib/agent-backend.ts`: assistant orchestration.
-- `src/store/chats.ts`: the chat message, tool-call and attachment types the ACP UI renders.
-- `docs/mcp.md`: external-client integration using the same tool boundary.
-- `src-tauri/src/skills.rs` and `src/lib/skills.ts`: skill storage, validation, and prompt wiring.
-- `docs/Skills.md`: the skills format, tiers, and research-loop phase table.
+[User guide](README.md) · [Skills](Skills.md) · [Models](ai-model-catalog.md) · [External clients](mcp.md)
