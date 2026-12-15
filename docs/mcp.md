@@ -30,7 +30,7 @@ Use the name in the first column in place of `codex`.
 
 Use `--scope project` to target the project explicitly. Outside a project, the default is `--scope user`. Claude Desktop accepts only user settings. For Claude Code user settings, run the `claude mcp add` command that Simpleafy prints.
 
-If the client cannot find `simpleafy`, add `--command "$(command -v simpleafy)"` to the configuration command. The CLI keeps the original settings in a `.simpleafy-backup` file when it changes an existing file.
+If a project entry fails because the client cannot find `simpleafy`, rerun `simpleafy mcp config` with `--command "$(command -v simpleafy)"` and the same client and scope. Use `--write` to save the change. User entries already include the full executable path. The CLI backs up an existing file with the suffix `.simpleafy-backup`.
 
 ## Choose the project the client sees
 
@@ -61,7 +61,7 @@ The app shares trusted folders opened in place as read-only. Untrusted folders s
 | --- | --- |
 | Confirm every change | Review each file change before applying it. |
 | Auto-approve edits, confirm deletes | Writes, replacements, new files and renames go through immediately. Deletions need approval. |
-| Trust this connection | File changes, including deletions, go through immediately. Shell commands still require approval. |
+| Trust this connection | Simpleafy skips confirmation for permitted tools except shell commands. This includes deleting files, switching projects and changing the main document. |
 
 **Always allow** on an edit request applies to writes, replacements, new files and renames for the session. Project rules in `approvals.toml` can deny a tool. Keep a project window open for edits and approvals.
 

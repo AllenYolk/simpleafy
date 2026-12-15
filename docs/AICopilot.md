@@ -10,7 +10,7 @@ For a sentence or paragraph, use Writing AI to compare suggestions in the editor
 
 The model receives the selection and your instructions. **Settings → Writing AI → Instructions** lets you set **Custom instructions** for rewrites and sentence suggestions. Add reusable requests under **Saved instructions** and select them in the rewrite box.
 
-**Continue in the AI assistant with full project tools** passes your instructions, selection and proposed rewrite to the agent panel. A ready agent can start immediately. To limit the work, set the [agent's edit scope](agent-edit-scope.md) before clicking.
+Set the [agent's edit scope](agent-edit-scope.md) before clicking **Continue in the AI assistant with full project tools**. A ready agent receives the request immediately, without another confirmation. The message includes your instructions, the original selection and the proposed rewrite. If the agent is busy, the request joins its queue.
 
 ## Revise one sentence
 
@@ -24,19 +24,23 @@ To get comments without a rewrite, choose **Annotate only**. You can also search
 
 ## Get suggestions as you type
 
-Turn on **Settings → Appearance → Editor → Inline suggestion**. Tab accepts the dim text after the cursor and Esc dismisses it. Set **AI completion model** under **Writing AI → Instructions**.
+Once you configure a writing provider, Simpleafy requests completions automatically as you type in LaTeX files. Each request sends text before and after the cursor to the model. Tab accepts a suggestion and Esc dismisses it.
 
-Inline suggestions send text before and after the cursor to the selected model. For a review of the manuscript as a whole, run [Consistency check](Preflight.md#run-a-consistency-check).
+Choose **Settings → Writing AI → Instructions → AI completion model** to select a model for these requests. Otherwise Simpleafy uses the default writing model. For local completion, choose a model running on your Mac in Ollama.
+
+**Inline suggestion** under **Settings → Appearance → Editor** controls local word suggestions. Turning it off leaves AI completion requests active.
+
+To check the manuscript as a whole, run [Consistency check](Preflight.md#run-a-consistency-check).
 
 ## Connect a CLI agent
 
 1. Open **Settings → CLI Agents** and click **Check installed agents**. The built-in choices are Codex CLI, Pi and Antigravity CLI. Use **Choose…** to locate a command manually.
 2. Click **Install bridge** if the agent needs an adapter. Use **Test** to check the command.
 3. Open a trusted project. Press ⌘K, search for `Toggle Agent Panel` and choose the agent above the message box.
-4. Sign in when prompted. **Open sign-in terminal** starts the agent's login command. After login, click **Reconnect after sign-in**.
+4. Choose a sign-in method in the panel. For terminal login, finish signing in on the terminal tab, then click **Reconnect after sign-in**. If the agent offers API key sign-in, enter the key in the panel.
 5. Select an [edit scope](agent-edit-scope.md), type a request and press Enter. ⇧Enter adds a line. For example, choose **Section** and ask “Check that each figure in this section has a label and a reference. List what you changed.”
 
-Agents use their own models and sign-in. On supported agent cards, **Use my Simpleafy API key** lets you choose a saved provider key. **Find more agents** searches the registry. **Register a custom agent** adds a command you specify.
+Agents use their own models and sign-in. In **Settings → CLI Agents**, use **Find more agents** to search the registry or **Register a custom agent** to enter a command.
 
 ## Review and continue
 

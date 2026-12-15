@@ -2,7 +2,7 @@
 
 ## Connect a provider
 
-Open **Settings → Writing AI → Providers and keys**.
+Open **Settings → Writing AI → Providers and keys**. Connecting a provider enables [automatic AI completion](AICopilot.md#get-suggestions-as-you-type) in LaTeX files. Each request includes text around the cursor.
 
 - **API provider**. Expand the provider, paste your key and click **Save**. Use **Replace key** to change a saved key.
 - **Ollama**. Start Ollama with a model installed, click **Check for Ollama** and select the model. If the list is empty, install a model in Ollama and click **Re-check**.
@@ -18,12 +18,12 @@ Open the provider's **Models** list. Turn on the models you want in the picker. 
 | --- | --- |
 | Verified | Simpleafy has tested the model with the assistant. |
 | Untested | Simpleafy has no test result for this model. |
-| Blocked | The picker disables the model. Hover over the badge to read the reason. |
+| Blocked | Hover over the badge to see the compatibility problem. Choose another model for that task. |
 
 ## Refresh model details
 
 At the bottom of **Providers and keys**, **Refresh** updates model details such as context length and image support. To fetch the models your account can use, click **Refresh** inside the provider's **Models** list.
 
-The app includes compatibility and model data. For a managed installation, `SIMPLEAFY_AI_MODELS_URL` selects an HTTPS compatibility catalog and `SIMPLEAFY_MODEL_METADATA_URL` selects an HTTPS model data file. Set these variables in the environment that launches Simpleafy.
+The app includes compatibility and model data. To supply your own, set `SIMPLEAFY_AI_MODELS_URL` for the compatibility catalog and `SIMPLEAFY_MODEL_METADATA_URL` for model details. Use HTTPS addresses in the environment that launches Simpleafy.
 
 [User guide](README.md) · [Rewrite a selection](AICopilot.md#rewrite-a-selection) · [Inline suggestions](AICopilot.md#get-suggestions-as-you-type)

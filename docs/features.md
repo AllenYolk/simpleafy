@@ -37,7 +37,7 @@ Click **Compare** in the banner. Save any passages you need from both versions b
 - **⌘L asks for a selection**. Highlight the passage first. For the sentence at the cursor, use ⌥⌘L.
 - **No writing model**. Open [Providers and keys](ai-model-catalog.md#connect-a-provider). Check your key or start Ollama and select an installed model.
 - **The agent asks for sign-in**. Finish signing in with the [CLI agent](AICopilot.md#connect-a-cli-agent), then click **Reconnect after sign-in**.
-- **The scoped text changed**. Click [Selection, Section or File](agent-edit-scope.md#choose-the-text) again to capture the current text and resend.
+- **The scoped text changed**. For a queued message, click **Edit** first. Choose the [scope](agent-edit-scope.md#choose-the-text) again to capture the current text and resend.
 
 ## The app crashed
 
