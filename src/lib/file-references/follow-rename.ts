@@ -148,6 +148,10 @@ function notifyAlwaysUpdate(
 async function scanRename(event: EntryRenamedEvent, sequence: number): Promise<void> {
   const scan = await scanReferences(event);
   if (!scan || useFilesStore.getState().projectId !== event.projectId) return;
+  // The toast names only the first few, so the log keeps the complete list.
+  if (scan.unreadable.length > 0) {
+    void logError("update file references", `not read: ${scan.unreadable.join(", ")}`);
+  }
   const mode = useSettingsStore.getState().fileMoveReferences;
   if (mode === "never") return;
   const current = scan.plan ? followLaterRenames(scan.plan, event.projectId, sequence) : null;

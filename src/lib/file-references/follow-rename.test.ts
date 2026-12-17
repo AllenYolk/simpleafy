@@ -197,6 +197,43 @@ describe("always update notifications", () => {
     expect(notice.message).toBe(
       "Updated 1 reference after moving chapters/a.tex to chapters/b.tex. Not updated, may still use the old path: notes.tex.",
     );
+    expect(mocks.logError).toHaveBeenCalledWith("update file references", "not read: notes.tex");
+  });
+
+  it("logs every reference source it could not read, while the toast names the first few", async () => {
+    useSettingsStore.getState().setFileMoveReferences("always");
+    disk({
+      "main.tex": "\\input{chapters/a}",
+      "chapters/a.tex": "",
+      "n1.tex": "",
+      "n2.tex": "",
+      "n3.tex": "",
+      "n4.tex": "",
+    });
+    mocks.readProjectSources.mockImplementation(async (_projectId: string, paths: readonly string[]) => ({
+      texts: Object.fromEntries(
+        paths.flatMap((path) =>
+          path.startsWith("n") ? [] : [[path, path === "main.tex" ? "\\input{chapters/a}" : ""]],
+        ),
+      ),
+      unreadable: new Set(paths.filter((path) => path.startsWith("n"))),
+    }));
+    await followRename(
+      renameEvent("chapters/a.tex", "chapters/b.tex", [
+        "main.tex",
+        "chapters/a.tex",
+        "n1.tex",
+        "n2.tex",
+        "n3.tex",
+        "n4.tex",
+      ]),
+    );
+
+    expect(mocks.logError).toHaveBeenCalledWith("update file references", "not read: n1.tex, n2.tex, n3.tex, n4.tex");
+    const [notice] = useToastStore.getState().toasts;
+    expect(notice.message).toBe(
+      "Updated 1 reference after moving chapters/a.tex to chapters/b.tex. Not updated, may still use the old path: n1.tex, n2.tex, n3.tex +1 more.",
+    );
   });
 
   it("reports a scan that failed", async () => {
