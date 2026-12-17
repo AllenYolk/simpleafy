@@ -26,6 +26,7 @@ import {
   RefreshCw,
   ShieldAlert,
   Trash2,
+  Wrench,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -65,7 +66,7 @@ import {
   type ManuscriptMeta,
   type ManuscriptStatus,
 } from "@/lib/manuscript-meta";
-import type { ProjectInfo } from "@/lib/tauri";
+import type { ProjectInfo, UnreadableProject } from "@/lib/tauri";
 import { cn } from "@/lib/utils";
 import { useCloudProviderName, useCloudStore } from "@/store/cloud";
 import { isSelectionModifier, useLibrarySelectionStore } from "@/store/library-selection";
@@ -105,9 +106,28 @@ export function manuscriptStatusLabel(
 }
 
 function projectOpenLabel(t: LibraryTranslate, project: ProjectInfo) {
+  if (project.unreadable) {
+    return t(($) => $.library.projects.unreadable.rowLabel, { name: project.name });
+  }
   return project.recovery_pending
     ? t(($) => $.library.projects.openToRecoverNamed, { name: project.name })
     : t(($) => $.library.projects.open, { name: project.name });
+}
+
+export function unreadableProjectReason(
+  t: LibraryTranslate,
+  kind: UnreadableProject["kind"],
+): string {
+  switch (kind) {
+    case "metadata_missing":
+      return t(($) => $.library.projects.unreadable.kind.metadataMissing);
+    case "metadata_unreadable":
+      return t(($) => $.library.projects.unreadable.kind.metadataUnreadable);
+    case "invalid_folder_name":
+      return t(($) => $.library.projects.unreadable.kind.invalidFolderName);
+    case "busy":
+      return t(($) => $.library.projects.unreadable.kind.busy);
+  }
 }
 
 function projectPreviewLabel(t: LibraryTranslate, project: ProjectInfo) {
@@ -130,6 +150,8 @@ export type ProjectCardActions = Readonly<{
   toggleFavorite: (id: string) => void;
   showPreview: (project: ProjectInfo) => void;
   reveal: (id: string) => void;
+  revealFolder: (id: string) => void;
+  repair: (project: ProjectInfo) => void;
   copyIntoLibrary: (project: ProjectInfo) => void;
   remove: (project: ProjectInfo) => void;
   details: (project: ProjectInfo) => void;
@@ -173,6 +195,21 @@ function ProjectMenuItems({
       <AppWindow className="mr-2 size-4" strokeWidth={1.75} /> {t(($) => $.library.projects.openInNewWindow)}
     </Item>
   ) : null;
+  if (p.unreadable) {
+    const linked = isFolderProject(p);
+    return (
+      <>
+        <Item onClick={() => (linked ? actions.reveal(p.id) : actions.revealFolder(p.id))}>
+          <FolderOpen className="mr-2 size-4" strokeWidth={1.75} /> {showInFileManagerLabel()}
+        </Item>
+        {linked ? null : (
+          <Item onClick={() => actions.repair(p)}>
+            <Wrench className="mr-2 size-4" strokeWidth={1.75} /> {t(($) => $.library.projects.unreadable.repair)}
+          </Item>
+        )}
+      </>
+    );
+  }
   if (p.recovery_pending) {
     return (
       <Item onClick={() => actions.openById(p.id)}>
@@ -237,6 +274,7 @@ function openOrSelect(
   project: ProjectInfo,
   actions: ProjectCardActions,
 ): void {
+  if (project.unreadable) return;
   if (!isSelectionModifier(event)) {
     actions.open(project);
     return;
@@ -249,7 +287,7 @@ function openInNewWindowOnMiddleClick(
   project: ProjectInfo,
   actions: ProjectCardActions,
 ): void {
-  if (event.button !== 1 || !actions.openInNewWindow || project.recovery_pending) return;
+  if (event.button !== 1 || !actions.openInNewWindow || project.recovery_pending || project.unreadable) return;
   event.preventDefault();
   actions.openInNewWindow(project);
 }
@@ -257,7 +295,7 @@ function openInNewWindowOnMiddleClick(
 function selectionItem(project: ProjectInfo, selected: boolean) {
   return {
     [LIBRARY_ITEM]: project.id,
-    [LIBRARY_ITEM_LOCKED]: project.recovery_pending ? "" : undefined,
+    [LIBRARY_ITEM_LOCKED]: project.recovery_pending || project.unreadable ? "" : undefined,
     "data-selected": selected ? "true" : undefined,
   };
 }
@@ -419,6 +457,8 @@ const ManuscriptRow = memo(function ManuscriptRow({
   const anySelected = useLibrarySelectionStore((state) => state.ids.size > 0);
   const setStatus = useManuscriptMetaStore((state) => state.setStatus);
   const recoveryPending = p.recovery_pending;
+  const unreadable = p.unreadable ?? null;
+  const locked = recoveryPending || unreadable !== null;
   const favoriteLabels = projectFavoriteLabels(t);
   const favoriteLabel = starred ? favoriteLabels.remove : favoriteLabels.add;
   const linked = isFolderProject(p);
@@ -433,7 +473,7 @@ const ManuscriptRow = memo(function ManuscriptRow({
         ? `${formatNumber(wordCount.words)} · ${t(($) => $.library.home.manuscript.stale)}`
         : formatNumber(wordCount.words);
 
-  const cloudSyncStatus = useRowCloudStatus(p.id, linked, showCloudSync && !recoveryPending);
+  const cloudSyncStatus = useRowCloudStatus(p.id, linked, showCloudSync && !locked);
   const cloudSyncLabel = cloudSyncStatus
     ? compactStatusLabel(tCloud, cloudSyncStatus, syncNowMs)
     : "";
@@ -442,7 +482,7 @@ const ManuscriptRow = memo(function ManuscriptRow({
     : null;
 
   const narrowMetaParts: Array<{ key: string; text: string; tone?: "signal" | "danger" }> = [];
-  if (!recoveryPending && !folderState) {
+  if (!locked && !folderState) {
     if (meta?.status) narrowMetaParts.push({ key: "status", text: statusText });
     if (wordCount.kind !== "none") narrowMetaParts.push({ key: "words", text: wordCountText });
     if (cloudSyncStatus && cloudSyncLabel) {
@@ -465,8 +505,8 @@ const ManuscriptRow = memo(function ManuscriptRow({
             if (event.target !== event.currentTarget) return;
             if (event.key === "Enter") {
               event.preventDefault();
-              actions.open(p);
-            } else if (event.key === " " && !recoveryPending) {
+              if (!unreadable) actions.open(p);
+            } else if (event.key === " " && !locked) {
               event.preventDefault();
               useLibrarySelectionStore.getState().toggle(p.id);
             }
@@ -477,7 +517,7 @@ const ManuscriptRow = memo(function ManuscriptRow({
           )}
         >
           <td className="w-9 py-1.5 pl-3 pr-1.5 align-middle">
-            {!recoveryPending ? (
+            {!locked ? (
               <span
                 data-slot="row-checkbox"
                 className={cn(
@@ -501,6 +541,7 @@ const ManuscriptRow = memo(function ManuscriptRow({
             <button
               type="button"
               aria-label={projectOpenLabel(t, p)}
+              aria-disabled={unreadable ? true : undefined}
               onClick={(event) => openOrSelect(event, p, actions)}
               onAuxClick={(event) => openInNewWindowOnMiddleClick(event, p, actions)}
               className="flex w-full min-w-0 items-center gap-2.5 rounded-[4px] py-0.5 text-left"
@@ -527,7 +568,13 @@ const ManuscriptRow = memo(function ManuscriptRow({
                 >
                   {p.name}
                 </span>
-                {recoveryPending ? (
+                {unreadable ? (
+                  <Tooltip label={unreadable.detail} side="top" className="block min-w-0">
+                    <span className="block truncate text-[0.6875rem] font-medium text-[var(--destructive-text)]">
+                      {unreadableProjectReason(t, unreadable.kind)}
+                    </span>
+                  </Tooltip>
+                ) : recoveryPending ? (
                   <span className="block truncate text-[0.6875rem] font-medium text-[var(--destructive-text)]">
                     {t(($) => $.library.projects.openToRecover)}
                   </span>
@@ -561,7 +608,11 @@ const ManuscriptRow = memo(function ManuscriptRow({
           </td>
 
           <td className="hidden w-[8.25rem] py-1.5 pr-3 align-middle sm:table-cell">
-            {recoveryPending ? (
+            {unreadable ? (
+              <span className="block truncate text-xs font-medium text-[var(--destructive-text)]">
+                {t(($) => $.library.projects.unreadable.status)}
+              </span>
+            ) : recoveryPending ? (
               <span className="block truncate text-xs font-medium text-[var(--destructive-text)]">
                 {statusText}
               </span>
@@ -627,7 +678,7 @@ const ManuscriptRow = memo(function ManuscriptRow({
               data-sync-kind={cloudSyncStatus?.kind ?? "off"}
               className="hidden w-[9.5rem] py-1.5 pr-3 text-right align-middle md:table-cell"
             >
-              {recoveryPending || !cloudSyncStatus || !cloudSyncLabel ? (
+              {locked || !cloudSyncStatus || !cloudSyncLabel ? (
                 <span className="text-xs tabular-nums text-muted-foreground">
                   {MANUSCRIPT_UNSET_DASH}
                 </span>
@@ -659,7 +710,7 @@ const ManuscriptRow = memo(function ManuscriptRow({
 
           <td className="w-[4.75rem] py-1.5 pr-3 text-right align-middle sm:w-[6.5rem]">
             <div className="flex shrink-0 items-center justify-end gap-0.5">
-              {!recoveryPending ? (
+              {!locked ? (
                 <Tooltip label={projectPreviewLabel(t, p)}>
                   <button
                     type="button"
@@ -675,7 +726,7 @@ const ManuscriptRow = memo(function ManuscriptRow({
                   </button>
                 </Tooltip>
               ) : null}
-              {!recoveryPending ? (
+              {!locked ? (
                 <Tooltip label={favoriteLabel}>
                   <button
                     type="button"

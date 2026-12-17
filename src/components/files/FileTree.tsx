@@ -15,6 +15,7 @@ import {
 import {
   ChevronRight,
   ClipboardCopy,
+  Cloud,
   CopyMinus,
   CopyPlus,
   FileLock,
@@ -120,6 +121,7 @@ interface TreeNode {
   unreadable: boolean;
   readOnly: boolean;
   partial: boolean;
+  placeholder: boolean;
   /** The text a symbolic link was created with. Set on every link row. */
   link?: string;
   children: TreeNode[];
@@ -228,6 +230,7 @@ function buildTree(
     unreadable?: boolean;
     read_only?: boolean;
     partial?: boolean;
+    placeholder?: boolean;
     link?: string;
   }[],
 ): TreeNode[] {
@@ -238,9 +241,10 @@ function buildTree(
     unreadable: false,
     readOnly: false,
     partial: false,
+    placeholder: false,
     children: [],
   };
-  for (const { path, is_dir, unreadable, read_only, partial, link } of paths) {
+  for (const { path, is_dir, unreadable, read_only, partial, placeholder, link } of paths) {
     const parts = path.split("/").filter(Boolean);
     let node = root;
     parts.forEach((part, i) => {
@@ -255,6 +259,7 @@ function buildTree(
           unreadable: isLast && unreadable === true,
           readOnly: isLast && read_only === true,
           partial: isLast && partial === true,
+          placeholder: isLast && placeholder === true,
           link: isLast ? link : undefined,
           children: [],
         };
@@ -1304,17 +1309,29 @@ export function RenameEntryInput({
   );
 }
 
-function treeRowHintKey(
+type TreeRowHintKey =
+  | "unreadableHint"
+  | "symbolicLink"
+  | "symbolicLinkUnnamed"
+  | "linkedReadOnly"
+  | "partialFolder"
+  | "cloudOnlyHint";
+
+function treeRowHintKeys(
   unreadable: boolean,
   readOnlyLink: boolean,
   partial: boolean,
+  placeholder: boolean,
   link: string | undefined,
-): "unreadableHint" | "symbolicLink" | "symbolicLinkUnnamed" | "linkedReadOnly" | "partialFolder" | null {
-  if (unreadable) return "unreadableHint";
-  if (link !== undefined) return link ? "symbolicLink" : "symbolicLinkUnnamed";
-  if (readOnlyLink) return "linkedReadOnly";
-  if (partial) return "partialFolder";
-  return null;
+): TreeRowHintKey[] {
+  const keys: TreeRowHintKey[] = [];
+  if (unreadable) keys.push("unreadableHint");
+  // The link hint already says the row is read-only.
+  if (link !== undefined) keys.push(link ? "symbolicLink" : "symbolicLinkUnnamed");
+  else if (readOnlyLink) keys.push("linkedReadOnly");
+  if (partial) keys.push("partialFolder");
+  if (placeholder) keys.push("cloudOnlyHint");
+  return keys;
 }
 
 function TreeRowIcon({
@@ -1548,9 +1565,10 @@ function TreeRow({
   const isLink = node.link !== undefined;
   const expandable = node.isDir && !unreadable && !isLink;
   const partial = expandable && node.partial;
-  const hintKey = treeRowHintKey(unreadable, readOnlyLink, partial, node.link);
-  const hint = hintKey
-    ? t(($) => $.workspace.files[hintKey], { target: node.link ?? "" })
+  const cloudOnly = node.placeholder && !node.isDir && !unreadable && !isLink;
+  const hintKeys = treeRowHintKeys(unreadable, readOnlyLink, partial, cloudOnly, node.link);
+  const hint = hintKeys.length
+    ? hintKeys.map((key) => t(($) => $.workspace.files[key], { target: node.link ?? "" })).join(" ")
     : undefined;
   const rowRef = useRef<HTMLDivElement>(null);
 
@@ -1679,6 +1697,15 @@ function TreeRow({
         {unreadable && (
           <span className="text-[0.6875rem] text-muted-foreground">
             {t(($) => $.workspace.files.unreadable)}
+          </span>
+        )}
+        {cloudOnly && (
+          <span
+            data-testid="file-cloud-only"
+            className="inline-flex items-center gap-1 text-[0.6875rem] text-muted-foreground"
+          >
+            <Cloud aria-hidden className="size-3" />
+            {t(($) => $.workspace.files.cloudOnly)}
           </span>
         )}
         <button

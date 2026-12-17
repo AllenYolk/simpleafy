@@ -10,6 +10,7 @@ pub struct InitialState {
     pub projects: Vec<ProjectInfo>,
     pub(crate) pending_open: Vec<PendingOpen>,
     pub(crate) run: &'static str,
+    pub damaged_config: Option<config::DamagedConfigCopy>,
 }
 
 pub(crate) fn compute(pending_open: Vec<PendingOpen>) -> InitialState {
@@ -18,6 +19,7 @@ pub(crate) fn compute(pending_open: Vec<PendingOpen>) -> InitialState {
         projects: project::list_projects_blocking().unwrap_or_default(),
         pending_open,
         run: crate::project_windows::run_id(),
+        damaged_config: config::damaged_copy_from_this_run(),
     }
 }
 

@@ -367,7 +367,7 @@ function createMcpOnlyTools(
       inputSchema: { type: "object", properties: {}, required: [], additionalProperties: false },
       execute: async () => {
         try {
-          return { projects: libraryProjects(await listProjects()) };
+          return { projects: libraryProjects(await listProjects()).filter((project) => !project.unreadable) };
         } catch (e) {
           return { error: String(e) };
         }
@@ -385,7 +385,7 @@ function createMcpOnlyTools(
       execute: async (input) => {
         const id = input.project_id as string;
         try {
-          const known = await listProjects();
+          const known = (await listProjects()).filter((project) => !project.unreadable);
           if (!known.some((p) => p.id === id)) {
             return { error: `unknown project id: ${id}` };
           }

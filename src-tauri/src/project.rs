@@ -652,6 +652,21 @@ pub struct ProjectExportInfo {
     pub format: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UnreadableProjectKind {
+    MetadataMissing,
+    MetadataUnreadable,
+    InvalidFolderName,
+    Busy,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct UnreadableProject {
+    pub kind: UnreadableProjectKind,
+    pub detail: String,
+}
+
 #[derive(Serialize)]
 pub struct ProjectInfo {
     pub id: String,
@@ -671,6 +686,8 @@ pub struct ProjectInfo {
     pub shared: Option<serde_json::Value>,
     pub imported_from: Option<String>,
     pub loose_file: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unreadable: Option<UnreadableProject>,
 }
 
 fn imported_service(extra: &HashMap<String, serde_json::Value>) -> Option<String> {
@@ -1248,7 +1265,13 @@ fn walk(
             continue;
         }
         let path = entry.path();
-        out.push(FileEntry::new(rel_slash(root, &path), ft.is_dir()));
+        let mut file_entry = FileEntry::new(rel_slash(root, &path), ft.is_dir());
+        if !ft.is_dir() {
+            file_entry.placeholder = entry
+                .metadata()
+                .is_ok_and(|metadata| crate::cloud_files::is_placeholder(&path, &metadata));
+        }
+        out.push(file_entry);
         if ft.is_dir() {
             walk(root, &path, out, unreadable, depth + 1)?;
         }
@@ -4694,6 +4717,39 @@ fn recovery_pending_project_info(
         shared: None,
         imported_from: None,
         loose_file: false,
+        unreadable: None,
+        id: project_id,
+    }
+}
+
+/// A library folder Simpleafy cannot list as a project. It is kept in the
+/// listing so the author never sees a folder that exists on disk go missing.
+fn unreadable_project_info(
+    project_id: String,
+    kind: UnreadableProjectKind,
+    detail: String,
+    created_at: f64,
+    updated_at: f64,
+    last_opened_at: f64,
+) -> ProjectInfo {
+    ProjectInfo {
+        name: project_id.clone(),
+        main_doc: String::new(),
+        engine: String::new(),
+        kind: String::new(),
+        created_at,
+        updated_at,
+        color: String::new(),
+        has_preview: false,
+        exports: Vec::new(),
+        forked_from: None,
+        recovery_pending: false,
+        location: crate::project_availability::ProjectLocationInfo::Library,
+        last_opened_at,
+        shared: None,
+        imported_from: None,
+        loose_file: false,
+        unreadable: Some(UnreadableProject { kind, detail }),
         id: project_id,
     }
 }
@@ -4719,7 +4775,9 @@ fn project_export_infos(exports: &[ExportRecord]) -> Vec<ProjectExportInfo> {
 enum EnumerationAdmission {
     Readable(crate::worktree_lock::ProjectWorktreeLock),
     RecoveryPending,
-    Skip,
+    /// The folder exists but could not be admitted; the reason is shown to the
+    /// author instead of the project silently disappearing from the library.
+    Skip(String),
 }
 
 fn admit_enumeration(project_id: &str) -> EnumerationAdmission {
@@ -4738,19 +4796,15 @@ fn admit_enumeration(project_id: &str) -> EnumerationAdmission {
         ) {
             Ok(lock) => EnumerationAdmission::Readable(lock),
             Err(retry_error) => {
-                log_project_enumeration_skip(
-                    project_id,
-                    &format!("{error}; retry failed: {retry_error}"),
-                );
-                EnumerationAdmission::Skip
+                let reason = format!("{error}; retry failed: {retry_error}");
+                log_project_enumeration_skip(project_id, &reason);
+                EnumerationAdmission::Skip(reason)
             }
         },
         Err(marker_error) => {
-            log_project_enumeration_skip(
-                project_id,
-                &format!("{error}; could not inspect recovery marker: {marker_error}"),
-            );
-            EnumerationAdmission::Skip
+            let reason = format!("{error}; could not inspect recovery marker: {marker_error}");
+            log_project_enumeration_skip(project_id, &reason);
+            EnumerationAdmission::Skip(reason)
         }
     }
 }
@@ -4804,7 +4858,9 @@ fn linked_project_info(
         EnumerationAdmission::RecoveryPending => {
             return Some(recovery_pending_project_info(record.id.clone(), location))
         }
-        EnumerationAdmission::Skip => return None,
+        EnumerationAdmission::Skip(reason) => {
+            return Some(unreadable_linked_project_info(record, home, reason))
+        }
     };
     let meta = linked_listing_meta(&record.id);
     let engine = meta
@@ -4847,7 +4903,44 @@ fn linked_project_info(
         shared: None,
         imported_from: meta.as_ref().and_then(|meta| imported_service(&meta.extra)),
         loose_file: record.loose_file,
+        unreadable: None,
     })
+}
+
+fn unreadable_linked_project_info(
+    record: &crate::linked_registry::LinkRecord,
+    home: Option<&Path>,
+    reason: String,
+) -> ProjectInfo {
+    use crate::project_availability::{
+        abbreviated_display_path, ProjectAvailability, ProjectLocationInfo,
+    };
+    ProjectInfo {
+        id: record.id.clone(),
+        name: linked_display_name(record, None),
+        main_doc: String::new(),
+        engine: String::new(),
+        kind: String::new(),
+        created_at: record.created_at as f64 / 1000.0,
+        updated_at: record.changed_at.map_or(0.0, |at| at as f64 / 1000.0),
+        color: String::new(),
+        has_preview: false,
+        exports: Vec::new(),
+        forked_from: None,
+        recovery_pending: false,
+        location: ProjectLocationInfo::Linked {
+            display_path: abbreviated_display_path(Path::new(&record.canonical_path), home),
+            availability: ProjectAvailability::Unknown,
+        },
+        last_opened_at: record.last_opened_at as f64 / 1000.0,
+        shared: None,
+        imported_from: None,
+        loose_file: record.loose_file,
+        unreadable: Some(UnreadableProject {
+            kind: UnreadableProjectKind::Busy,
+            detail: reason,
+        }),
+    }
 }
 
 fn linked_listing_entries() -> Vec<crate::linked_registry::LinkEntry> {
@@ -4887,34 +4980,12 @@ pub(crate) fn list_projects_blocking() -> Result<Vec<ProjectInfo>, String> {
             continue;
         }
         let id = entry.file_name().to_string_lossy().into_owned();
-        if let Err(error) = paths::validate_project_id(&id) {
-            if !id.starts_with(".simpleafy-") {
-                log_project_enumeration_skip(&id, &error);
-            }
+        // Staging folders Simpleafy creates while importing or publishing a
+        // project are not projects yet and must stay out of the listing.
+        if id.starts_with(".simpleafy-") {
             continue;
         }
         if linked_ids.contains(&id) {
-            continue;
-        }
-        let _worktree = match admit_enumeration(&id) {
-            EnumerationAdmission::Readable(lock) => lock,
-            EnumerationAdmission::RecoveryPending => {
-                out.push(recovery_pending_project_info(
-                    id,
-                    crate::project_availability::ProjectLocationInfo::Library,
-                ));
-                continue;
-            }
-            EnumerationAdmission::Skip => continue,
-        };
-        let meta = match project_meta_for_enumeration_lock_held(&id, &entry.path()) {
-            Ok(meta) => meta,
-            Err(error) => {
-                log_project_enumeration_skip(&id, &error);
-                continue;
-            }
-        };
-        if meta.hidden {
             continue;
         }
         let fs_meta = entry.metadata().ok();
@@ -4930,6 +5001,63 @@ pub(crate) fn list_projects_blocking() -> Result<Vec<ProjectInfo>, String> {
             .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
             .map(|d| d.as_secs_f64())
             .unwrap_or(updated_at);
+        let last_opened_at = opened.get(&id).map_or(0.0, |at| *at as f64 / 1000.0);
+        if let Err(error) = paths::validate_project_id(&id) {
+            log_project_enumeration_skip(&id, &error);
+            out.push(unreadable_project_info(
+                id,
+                UnreadableProjectKind::InvalidFolderName,
+                error,
+                created_at,
+                updated_at,
+                last_opened_at,
+            ));
+            continue;
+        }
+        let _worktree = match admit_enumeration(&id) {
+            EnumerationAdmission::Readable(lock) => lock,
+            EnumerationAdmission::RecoveryPending => {
+                out.push(recovery_pending_project_info(
+                    id,
+                    crate::project_availability::ProjectLocationInfo::Library,
+                ));
+                continue;
+            }
+            EnumerationAdmission::Skip(reason) => {
+                out.push(unreadable_project_info(
+                    id,
+                    UnreadableProjectKind::Busy,
+                    reason,
+                    created_at,
+                    updated_at,
+                    last_opened_at,
+                ));
+                continue;
+            }
+        };
+        let meta = match project_meta_for_enumeration_lock_held(&id, &entry.path()) {
+            Ok(meta) => meta,
+            Err(error) => {
+                log_project_enumeration_skip(&id, &error);
+                let kind = if std::fs::symlink_metadata(entry.path().join("project.json")).is_ok() {
+                    UnreadableProjectKind::MetadataUnreadable
+                } else {
+                    UnreadableProjectKind::MetadataMissing
+                };
+                out.push(unreadable_project_info(
+                    id,
+                    kind,
+                    error,
+                    created_at,
+                    updated_at,
+                    last_opened_at,
+                ));
+                continue;
+            }
+        };
+        if meta.hidden {
+            continue;
+        }
         let has_preview =
             crate::document_engine::existing_compiled_pdf_path(&id, &meta.engine, &meta.main_doc)
                 .ok()
@@ -4958,10 +5086,11 @@ pub(crate) fn list_projects_blocking() -> Result<Vec<ProjectInfo>, String> {
             forked_from: meta.forked_from,
             recovery_pending: false,
             location: crate::project_availability::ProjectLocationInfo::Library,
-            last_opened_at: opened.get(&id).map_or(0.0, |at| *at as f64 / 1000.0),
+            last_opened_at,
             shared: None,
             imported_from,
             loose_file: false,
+            unreadable: None,
             id,
             updated_at,
         });
@@ -4986,6 +5115,169 @@ pub(crate) fn list_projects_blocking() -> Result<Vec<ProjectInfo>, String> {
             .unwrap_or(std::cmp::Ordering::Equal)
     });
     Ok(out)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectRepairResult {
+    pub id: String,
+    pub renamed: bool,
+    pub metadata_written: bool,
+    pub kept_metadata: Option<String>,
+}
+
+/// The folder of one library entry, named exactly as it appears in the library
+/// listing. Rejects anything that is not a real directory directly under the
+/// projects root, including Simpleafy's own staging folders.
+fn library_folder_dir(folder: &str) -> Result<PathBuf, String> {
+    if folder.is_empty() || folder.starts_with(".simpleafy-") {
+        return Err(format!("not a library project folder: {folder:?}"));
+    }
+    let mut components = Path::new(folder).components();
+    match (components.next(), components.next()) {
+        (Some(std::path::Component::Normal(_)), None) => {}
+        _ => return Err(format!("not a library project folder: {folder:?}")),
+    }
+    let dir = paths::projects_root()?.join(folder);
+    let metadata = std::fs::symlink_metadata(&dir)
+        .map_err(|error| format!("failed to inspect the library folder: {error}"))?;
+    if !metadata.is_dir() || metadata.file_type().is_symlink() || paths::is_reparse_point(&metadata)
+    {
+        return Err(format!("not a real folder in the library: {folder:?}"));
+    }
+    Ok(dir)
+}
+
+fn path_taken(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok()
+}
+
+/// A project id the library accepts, derived from a folder name that it does
+/// not, and never the name of a folder that already exists.
+fn repaired_project_id(root: &Path, folder: &str) -> String {
+    let mut collapsed = String::new();
+    let mut previous_dash = false;
+    for character in folder.chars() {
+        let mapped = if character.is_ascii_alphanumeric() || character == '_' {
+            character
+        } else {
+            '-'
+        };
+        if mapped == '-' {
+            if !previous_dash {
+                collapsed.push(mapped);
+            }
+            previous_dash = true;
+        } else {
+            collapsed.push(mapped);
+            previous_dash = false;
+        }
+    }
+    let base = collapsed.trim_matches('-');
+    let base = if base.is_empty() { "project" } else { base };
+    let mut candidate = base.to_string();
+    let mut suffix = 2;
+    while path_taken(&root.join(&candidate)) {
+        candidate = format!("{base}-{suffix}");
+        suffix += 1;
+    }
+    candidate
+}
+
+fn kept_metadata_path(dir: &Path) -> PathBuf {
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_millis())
+        .unwrap_or_default();
+    let base = dir.join(format!("project.json.corrupt-{stamp}"));
+    if !path_taken(&base) {
+        return base;
+    }
+    (1u32..)
+        .map(|attempt| dir.join(format!("project.json.corrupt-{stamp}-{attempt}")))
+        .find(|path| !path_taken(path))
+        .unwrap_or(base)
+}
+
+/// Makes one unreadable library folder listable again: the folder gets a name
+/// the library accepts, and a missing or damaged `project.json` is set aside
+/// before a fresh one is written. Nothing on disk is deleted.
+pub(crate) fn repair_library_project_blocking(
+    folder: String,
+) -> Result<ProjectRepairResult, String> {
+    let dir = library_folder_dir(&folder)?;
+    let root = paths::projects_root()?;
+    let mut id = folder.clone();
+    let mut renamed = false;
+    if paths::validate_project_id(&folder).is_err() {
+        id = repaired_project_id(&root, &folder);
+        std::fs::rename(&dir, root.join(&id))
+            .map_err(|error| format!("failed to rename the project folder: {error}"))?;
+        renamed = true;
+        let _ = append_app_log(format!(
+            "Renamed library folder {folder:?} to {id:?} so Simpleafy can list it"
+        ));
+    }
+    let dir = root.join(&id);
+    let _worktree = crate::worktree_lock::ProjectWorktreeLock::exclusive(&id)?;
+    let metadata_path = dir.join("project.json");
+    let damaged = match std::fs::symlink_metadata(&metadata_path) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => true,
+        Err(error) => return Err(format!("failed to inspect project.json: {error}")),
+        Ok(metadata) => {
+            !metadata.is_file()
+                || metadata.file_type().is_symlink()
+                || std::fs::read(&metadata_path)
+                    .map_err(|error| format!("failed to read project.json: {error}"))
+                    .and_then(|bytes| parse_project_meta(&bytes))
+                    .is_err()
+        }
+    };
+    let mut kept_metadata = None;
+    let mut metadata_written = false;
+    if damaged {
+        if path_taken(&metadata_path) {
+            let kept = kept_metadata_path(&dir);
+            std::fs::rename(&metadata_path, &kept).map_err(|error| {
+                format!("failed to set the damaged project.json aside: {error}")
+            })?;
+            kept_metadata = kept
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned());
+            let _ = append_app_log(format!(
+                "Set a damaged project.json aside in {id:?} as {kept_metadata:?}"
+            ));
+        }
+        let main_doc = infer_main_document(&dir).unwrap_or_else(|_| default_main_doc());
+        let engine = engine_for_new_project(&main_doc).unwrap_or_else(|_| default_engine());
+        write_meta_at(&metadata_path, &fresh_meta(id.clone(), main_doc, engine))?;
+        metadata_written = true;
+    }
+    Ok(ProjectRepairResult {
+        id,
+        renamed,
+        metadata_written,
+        kept_metadata,
+    })
+}
+
+#[tauri::command]
+pub async fn repair_library_project(folder: String) -> Result<ProjectRepairResult, String> {
+    tauri::async_runtime::spawn_blocking(move || repair_library_project_blocking(folder))
+        .await
+        .map_err(|error| format!("failed to repair the project: {error}"))?
+}
+
+#[tauri::command]
+pub async fn reveal_library_folder(folder: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let canonical = library_folder_dir(&folder)?
+            .canonicalize()
+            .map_err(|error| format!("cannot resolve path: {error}"))?;
+        crate::commands::reveal_canonical_path(&canonical)
+    })
+    .await
+    .map_err(|error| format!("failed to reveal the folder: {error}"))?
 }
 
 #[tauri::command(async)]
@@ -7317,16 +7609,16 @@ mod tests {
         allow_table_import_path, assert_table_import_allowed, canonical_table_import_path,
         copy_path_in_project, create_blank_project, create_image_project_in,
         create_path_in_project, create_project_from_pdf_conversion_blocking,
-        create_project_transaction, duplicate_project, export_would_write_inside_project,
-        flatten_single_root_folder, import_paths_transactional, import_paths_transactional_with,
-        import_project_zip_bytes, import_project_zip_bytes_with, import_skip, infer_main_document,
-        is_table_import_extension, normalize_loaded_tex_flavor, normalize_relative, read_meta,
-        read_picked_file_bytes, rel_slash, rename_exclusive, rename_path_in_project, search_docs,
-        set_main_doc_unlocked, try_reserve_project_directory,
-        try_reserve_project_directory_adopting, validate_tex_flavor, write_meta_at,
-        write_project_zip, CreateFileResult, FileConflictStrategy, MutationScope,
-        PdfConversionFigure, ProjectMeta, RenameFileResult, SearchHit, TexSpec,
-        TABLE_IMPORT_ALLOWLIST_LIMIT,
+        create_project_transaction, default_engine, default_main_doc, duplicate_project,
+        export_would_write_inside_project, flatten_single_root_folder, fresh_meta,
+        import_paths_transactional, import_paths_transactional_with, import_project_zip_bytes,
+        import_project_zip_bytes_with, import_skip, infer_main_document, is_table_import_extension,
+        normalize_loaded_tex_flavor, normalize_relative, read_meta, read_picked_file_bytes,
+        rel_slash, rename_exclusive, rename_path_in_project, search_docs, set_main_doc_unlocked,
+        try_reserve_project_directory, try_reserve_project_directory_adopting, validate_tex_flavor,
+        walk, write_meta_at, write_project_zip, CreateFileResult, FileConflictStrategy,
+        MutationScope, PdfConversionFigure, ProjectMeta, RenameFileResult, SearchHit, TexSpec,
+        UnreadableProjectKind, TABLE_IMPORT_ALLOWLIST_LIMIT,
     };
     use std::collections::HashMap;
     use std::io::Write;
@@ -13442,7 +13734,7 @@ mod tests {
 
     #[allow(clippy::await_holding_lock)]
     #[tokio::test]
-    async fn project_enumeration_excludes_internal_invalid_and_unreadable_directories() {
+    async fn project_enumeration_keeps_unreadable_folders_and_excludes_internal_staging() {
         let _env_guard = crate::paths::data_dir_env_lock();
         let data = test_dir("project-enumeration");
         std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
@@ -13527,13 +13819,44 @@ mod tests {
 
         ready.wait();
         let staged_listing = super::list_projects_blocking().unwrap();
+        let mut staged_ids: Vec<_> = staged_listing
+            .iter()
+            .map(|project| project.id.as_str())
+            .collect();
+        staged_ids.sort_unstable();
         assert_eq!(
-            staged_listing
-                .iter()
-                .map(|project| project.id.as_str())
-                .collect::<Vec<_>>(),
-            ["valid-project"]
+            staged_ids,
+            [
+                "corrupt-metadata",
+                "invalid.project",
+                "missing-metadata",
+                "valid-project"
+            ]
         );
+        // Every folder that exists on disk is listed, each with the reason it
+        // cannot be read as a project.
+        for (id, kind) in [
+            ("missing-metadata", UnreadableProjectKind::MetadataMissing),
+            (
+                "corrupt-metadata",
+                UnreadableProjectKind::MetadataUnreadable,
+            ),
+            ("invalid.project", UnreadableProjectKind::InvalidFolderName),
+        ] {
+            let row = staged_listing
+                .iter()
+                .find(|project| project.id == id)
+                .unwrap();
+            let unreadable = row.unreadable.as_ref().unwrap();
+            assert_eq!(unreadable.kind, kind);
+            assert!(!unreadable.detail.is_empty());
+        }
+        assert!(staged_listing
+            .iter()
+            .find(|project| project.id == "valid-project")
+            .unwrap()
+            .unreadable
+            .is_none());
         assert!(search_docs("staged".into()).await.unwrap().is_empty());
         assert_eq!(
             search_docs("valid".into()).await.unwrap()[0].project_id,
@@ -13548,13 +13871,190 @@ mod tests {
             .map(|project| project.id.as_str())
             .collect();
         ids.sort_unstable();
-        assert_eq!(ids, ["published-project", "valid-project"]);
+        assert_eq!(
+            ids,
+            [
+                "corrupt-metadata",
+                "invalid.project",
+                "missing-metadata",
+                "published-project",
+                "valid-project"
+            ]
+        );
 
         let log = std::fs::read_to_string(data.join("app.log")).unwrap();
         assert!(log.contains("missing-metadata"));
         assert!(log.contains("corrupt-metadata"));
         assert!(log.contains("invalid.project"));
         assert!(!log.contains(".simpleafy-pdf-import-test"));
+
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
+        std::fs::remove_dir_all(data).unwrap();
+    }
+
+    #[test]
+    fn repairing_an_unreadable_library_folder_makes_it_listable_and_keeps_the_damaged_metadata() {
+        let _env_guard = crate::paths::data_dir_env_lock();
+        let data = test_dir("project-repair");
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
+        let projects = crate::paths::projects_root().unwrap();
+
+        let corrupt = projects.join("corrupt-metadata");
+        std::fs::create_dir(&corrupt).unwrap();
+        std::fs::write(
+            corrupt.join("main.tex"),
+            "\\documentclass{article}\n\\begin{document}One\\end{document}\n",
+        )
+        .unwrap();
+        std::fs::write(corrupt.join("project.json"), "{not json").unwrap();
+
+        let invalid = projects.join("invalid.project");
+        std::fs::create_dir(&invalid).unwrap();
+        std::fs::write(
+            invalid.join("paper.tex"),
+            "\\documentclass{article}\n\\begin{document}Two\\end{document}\n",
+        )
+        .unwrap();
+
+        let before = super::list_projects_blocking().unwrap();
+        assert_eq!(before.len(), 2);
+        assert!(before.iter().all(|project| project.unreadable.is_some()));
+
+        let repaired = super::repair_library_project_blocking("corrupt-metadata".into()).unwrap();
+        assert_eq!(repaired.id, "corrupt-metadata");
+        assert!(!repaired.renamed);
+        assert!(repaired.metadata_written);
+        let kept = repaired.kept_metadata.clone().unwrap();
+        assert!(kept.starts_with("project.json.corrupt-"));
+        assert_eq!(
+            std::fs::read_to_string(corrupt.join(&kept)).unwrap(),
+            "{not json"
+        );
+
+        let renamed = super::repair_library_project_blocking("invalid.project".into()).unwrap();
+        assert!(renamed.renamed);
+        assert_eq!(renamed.id, "invalid-project");
+        assert!(renamed.metadata_written);
+        assert!(renamed.kept_metadata.is_none());
+        assert!(!invalid.exists());
+        assert!(projects
+            .join("invalid-project")
+            .join("project.json")
+            .is_file());
+
+        let after = super::list_projects_blocking().unwrap();
+        assert!(after.iter().all(|project| project.unreadable.is_none()));
+        let listed = after
+            .iter()
+            .find(|project| project.id == "corrupt-metadata")
+            .unwrap();
+        assert_eq!(listed.main_doc, "main.tex");
+        let listed = after
+            .iter()
+            .find(|project| project.id == "invalid-project")
+            .unwrap();
+        assert_eq!(listed.main_doc, "paper.tex");
+
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
+        std::fs::remove_dir_all(data).unwrap();
+    }
+
+    #[test]
+    fn repair_and_reveal_refuse_folders_that_are_not_library_entries() {
+        let _env_guard = crate::paths::data_dir_env_lock();
+        let data = test_dir("project-repair-refusals");
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
+        let projects = crate::paths::projects_root().unwrap();
+        std::fs::create_dir(projects.join(".simpleafy-pdf-import-test")).unwrap();
+        std::fs::write(projects.join("loose.tex"), "x").unwrap();
+
+        for folder in [
+            ".simpleafy-pdf-import-test",
+            "loose.tex",
+            "never-created",
+            "../escape",
+            "nested/folder",
+            "",
+        ] {
+            assert!(
+                super::repair_library_project_blocking(folder.into()).is_err(),
+                "repair accepted {folder:?}"
+            );
+            assert!(
+                super::library_folder_dir(folder).is_err(),
+                "reveal accepted {folder:?}"
+            );
+        }
+
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
+        std::fs::remove_dir_all(data).unwrap();
+    }
+
+    #[test]
+    fn a_project_whose_lock_stays_busy_is_listed_instead_of_disappearing() {
+        let _env_guard = crate::paths::data_dir_env_lock();
+        let data = test_dir("project-busy");
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
+        let projects = crate::paths::projects_root().unwrap();
+        let directory = projects.join("busy-project");
+        std::fs::create_dir(&directory).unwrap();
+        std::fs::write(directory.join("main.tex"), "busy").unwrap();
+        write_meta_at(
+            &directory.join("project.json"),
+            &fresh_meta("Busy".into(), default_main_doc(), default_engine()),
+        )
+        .unwrap();
+
+        let held = crate::worktree_lock::ProjectWorktreeLock::exclusive("busy-project").unwrap();
+        let listed = super::list_projects_blocking().unwrap();
+        let row = listed
+            .iter()
+            .find(|project| project.id == "busy-project")
+            .unwrap();
+        assert_eq!(
+            row.unreadable.as_ref().unwrap().kind,
+            UnreadableProjectKind::Busy
+        );
+        drop(held);
+
+        let listed = super::list_projects_blocking().unwrap();
+        assert!(listed
+            .iter()
+            .find(|project| project.id == "busy-project")
+            .unwrap()
+            .unreadable
+            .is_none());
+
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
+        std::fs::remove_dir_all(data).unwrap();
+    }
+
+    #[test]
+    fn a_library_project_tree_marks_cloud_only_files_as_placeholders() {
+        let _env_guard = crate::paths::data_dir_env_lock();
+        let data = test_dir("tree-placeholders");
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &data);
+        let project_id = super::create_blank_project("Placeholders".into()).unwrap();
+        let root = crate::paths::project_dir(&project_id).unwrap();
+        let evicted = root.join("evicted.tex");
+        let local = root.join("local.tex");
+        std::fs::write(&evicted, "x").unwrap();
+        std::fs::write(&local, "x").unwrap();
+        crate::cloud_files::test_support::mark(&evicted);
+
+        let mut out = Vec::new();
+        let mut unreadable = Vec::new();
+        walk(&root, &root, &mut out, &mut unreadable, 0).unwrap();
+        let placeholder = |path: &str| {
+            out.iter()
+                .find(|entry| entry.path == path)
+                .unwrap_or_else(|| panic!("{path} is missing from the tree"))
+                .placeholder
+        };
+
+        assert!(placeholder("evicted.tex"));
+        assert!(!placeholder("local.tex"));
+        assert!(!placeholder("main.tex"));
 
         std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
