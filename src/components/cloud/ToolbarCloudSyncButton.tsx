@@ -160,8 +160,9 @@ function ConnectedToolbarCloudSyncButton({ projectId }: Readonly<{ projectId: st
   const enabled = cloudStatus === "connected" && cloudState?.enabled === true;
 
   // The backend owns why sync is held: ask it when the popover opens, after
-  // every sync round and after a resume, so the bar never shows a stale reason.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the popover, the last round and a resume are refresh triggers, not values the effect reads.
+  // every sync round, after a resume and when a project stops or starts being
+  // held for a turn, so the bar never shows a stale reason.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the popover, the last round, a resume and the held projects are refresh triggers, not values the effect reads.
   useEffect(() => {
     if (!enabled) {
       setSuspension(null);
@@ -172,7 +173,7 @@ function ConnectedToolbarCloudSyncButton({ projectId }: Readonly<{ projectId: st
       .then((value) => { if (current) setSuspension(value); })
       .catch(() => { if (current) setSuspension(null); });
     return () => { current = false; };
-  }, [projectId, enabled, popoverOpen, lastReport, resumeToken]);
+  }, [projectId, enabled, popoverOpen, lastReport, resumeToken, suspendedProjects]);
 
   const resume = async () => {
     setResuming(true);

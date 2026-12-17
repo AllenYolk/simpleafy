@@ -392,6 +392,64 @@ async fn a_permission_card_nobody_answers_lapses_and_stops_the_turn() {
 }
 
 #[tokio::test]
+async fn a_lapsed_card_cannot_stop_the_turn_that_follows_it() {
+    let (_temp, runtime, snapshot) = runtime(vec![String::new(), "--echo-option".into()]).await;
+    let id = snapshot.session.id;
+    let turn = {
+        let runtime = runtime.clone();
+        let id = id.clone();
+        tokio::spawn(async move { runtime.prompt(&id, "permission".into(), Vec::new()).await })
+    };
+    let stale = first_permission(&runtime, &id).await;
+
+    // The card's timer claims the turn the card belongs to.
+    let session = runtime
+        .claim_lapsed_card(&id, &stale.id)
+        .await
+        .expect("the lapsed card claims its turn");
+    // The turn ends before the stop reaches the agent.
+    runtime
+        .resolve_permission(&id, &stale.id, None)
+        .await
+        .unwrap();
+    let ended = tokio::time::timeout(Duration::from_secs(10), turn)
+        .await
+        .expect("the claimed turn ends")
+        .unwrap();
+    assert!(ended.is_ok(), "{ended:?}");
+    // A queued message cannot start the next turn while the stop is in flight.
+    let refused = runtime
+        .prompt(&id, "Hello".into(), Vec::new())
+        .await
+        .unwrap_err();
+    assert!(
+        refused.contains("still stopping its previous turn"),
+        "{refused}"
+    );
+    // The stop finishes against a session that has no turn left to stop.
+    runtime
+        .stop_claimed_turn(&session, true, Ok(()))
+        .await
+        .unwrap();
+    runtime.release_lapsed_claim(&session);
+
+    // The next turn runs to its end, untouched by the stale timer.
+    runtime
+        .prompt(&id, "Hello".into(), Vec::new())
+        .await
+        .unwrap();
+    assert!(texts(&runtime, &id).contains("Fixture answer: Hello"));
+    let complete = runtime
+        .events_all(&id)
+        .unwrap()
+        .into_iter()
+        .rfind(|event| event.kind == "turn_complete")
+        .expect("the turn completed");
+    assert_eq!(complete.data["stopReason"], "end_turn");
+    runtime.close(&id).await.unwrap();
+}
+
+#[tokio::test]
 async fn a_request_outside_the_project_is_rejected_with_one_notice() {
     let (_temp, runtime, snapshot) = runtime(vec![String::new(), "--echo-option".into()]).await;
     let id = snapshot.session.id;

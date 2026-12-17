@@ -1,9 +1,11 @@
+import { isTauri } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useTauriEvent } from "@/hooks/use-tauri-event";
 import { acpError, acpPreferences, acpProviderChoices, type AcpPreferences, type AcpProviderChoice } from "@/lib/acp";
-import { ACP_PREFERENCES_CHANGED, type AgentPreferences } from "./agent-preferences";
+import { ACP_PREFERENCES_CHANGED, ACP_PREFERENCES_EVENT, type AgentPreferences } from "./agent-preferences";
 
 const OFF = "__off__";
 
@@ -16,6 +18,13 @@ export function AcpProvidersSection({
   const [choices, setChoices] = useState<AcpProviderChoice[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // The switch may be turned in another window.
+  useTauriEvent<AcpPreferences>(
+    ACP_PREFERENCES_EVENT,
+    (saved) => setEnabled(saved.experimentalProviders),
+    isTauri(),
+  );
 
   useEffect(() => {
     let current = true;

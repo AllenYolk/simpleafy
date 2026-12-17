@@ -372,7 +372,7 @@ export const acpSessionImport = (projectId: string, agentId: string, nativeSessi
 export const acpFork = (projectId: string, sessionId: string) => invoke<AcpSnapshot>("acp_fork", { projectId, sessionId });
 export const acpCommitTurn = (projectId: string, sessionId: string, turnId: string, message: string, paths: string[]) => invoke<AcpTurnCommit>("acp_commit_turn", { projectId, sessionId, turnId, message, paths });
 export const acpPreferences = () => invoke<AcpPreferences>("acp_preferences");
-export const acpSetPreferences = (prefs: AcpPreferences) => invoke<AcpPreferences>("acp_set_preferences", { prefs });
+export const acpSetPreferences = (prefs: Partial<AcpPreferences>) => invoke<AcpPreferences>("acp_set_preferences", { prefs });
 export const acpAgentPreferences = (agentId: string, projectId?: string) =>
   invoke<AcpAgentPreferences>("acp_agent_preferences", projectId ? { agentId, projectId } : { agentId });
 export const acpSetAgentPreferences = (agentId: string, prefs: AcpAgentPreferences) => invoke<AcpAgentPreferences>("acp_set_agent_preferences", { agentId, prefs });

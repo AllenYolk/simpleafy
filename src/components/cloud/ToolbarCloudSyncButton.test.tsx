@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CloudProject, CloudState, CloudSyncSuspension } from "@/lib/cloud";
@@ -281,6 +281,30 @@ describe("ToolbarCloudSyncButton", () => {
     await waitFor(() =>
       expect(screen.queryByTestId("toolbar-cloud-agent-suspended")).not.toBeInTheDocument(),
     );
+  });
+
+  it("asks again why sync is held when the turn that held it ends", async () => {
+    // Auto sync is off, so no sync round follows the turn to refresh the reason.
+    useCloudStore.setState({ autoSync: false, suspendedProjects: ["proj-1"] });
+    let ended = false;
+    suspensionMock.mockImplementation(async () =>
+      ended
+        ? { reason: "unsettledReconciliation", resumable: true }
+        : { reason: "turn", resumable: false },
+    );
+    const user = userEvent.setup();
+    render(<ToolbarCloudSyncButton />);
+
+    await user.click(screen.getByTestId("toolbar-cloud-sync-button"));
+    const block = await screen.findByTestId("toolbar-cloud-agent-suspended");
+    expect(block).toHaveTextContent("Paused during AI turn");
+
+    // The turn ends and the backend now reports an unsettled reconciliation.
+    ended = true;
+    act(() => useCloudStore.setState({ suspendedProjects: [] }));
+
+    await waitFor(() => expect(block).toHaveTextContent("Paused after an AI turn"));
+    expect(screen.getByTestId("toolbar-cloud-resume-sync")).toBeInTheDocument();
   });
 
   it("does not offer to resume while an interrupted turn is waiting", async () => {

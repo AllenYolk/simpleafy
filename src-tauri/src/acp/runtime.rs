@@ -9,7 +9,9 @@ use super::{
     failures::{self, coded, redacted, rpc_message},
     host::SessionHost,
     permission_view,
-    preferences::{AcpPreferences, AgentPreferences, AgentRuntimeInfo, PREFERENCES_KEY},
+    preferences::{
+        AcpPreferences, AcpPreferencesPatch, AgentPreferences, AgentRuntimeInfo, PREFERENCES_KEY,
+    },
     providers,
     review::{self, ReviewHooks},
     skill_block::PromptSkill,
@@ -117,6 +119,9 @@ pub(super) struct LiveState {
     pub(super) refused_scope_paths: HashSet<String>,
     pub(super) active_scope: Option<crate::agent_turns::ResolvedScope>,
     pub(super) pending_scope_notice: Option<PendingScopeNotice>,
+    /// The turn a lapsed permission card's stop has claimed. No new turn may
+    /// begin until that stop has finished.
+    pub(super) stopping_turn: Option<String>,
     pub(super) system_error: Option<String>,
 }
 
@@ -740,11 +745,16 @@ impl AcpRuntime {
 
     pub async fn set_preferences(
         self: &Arc<Self>,
-        prefs: AcpPreferences,
+        patch: impl Into<AcpPreferencesPatch>,
     ) -> Result<AcpPreferences, String> {
-        let prefs = prefs.normalized();
-        let before = self.preferences();
-        self.store.set_preference(PREFERENCES_KEY, &prefs)?;
+        let patch = patch.into();
+        // One locked read-modify-write: a save cannot overwrite a field another
+        // window changed since this one last read the preferences.
+        let (before, prefs) = self
+            .store
+            .update_preference(PREFERENCES_KEY, |current: AcpPreferences| {
+                patch.apply(current)
+            })?;
         if before.experimental_providers && !prefs.experimental_providers {
             self.disable_routes(None).await;
         }
@@ -1372,6 +1382,7 @@ impl AcpRuntime {
                 refused_scope_paths: HashSet::new(),
                 active_scope: None,
                 pending_scope_notice,
+                stopping_turn: None,
                 system_error: None,
             }),
             client,
@@ -1822,6 +1833,17 @@ impl AcpRuntime {
             .map_err(String::from)?;
         if record.status != SessionStatus::Ready {
             return Err("Connect and sign in to this agent before sending a message.".into());
+        }
+        if session
+            .state
+            .lock()
+            .map_err(|_| "The ACP session is unavailable.")?
+            .stopping_turn
+            .is_some()
+        {
+            return Err(
+                "This agent is still stopping its previous turn. Try again in a moment.".into(),
+            );
         }
         if crate::agent_turns::has_unsettled_turn(&record.project_id) {
             return Err(
@@ -2432,8 +2454,20 @@ impl AcpRuntime {
                 json!({"status":"cancelling"}),
             )
         })();
-        self.expire_permissions(&session).await;
-        if let Ok(record) = self.copy_record(&session) {
+        self.stop_claimed_turn(&session, running, cancelling).await
+    }
+
+    /// Stops the agent for a turn that has been claimed as cancelling: answers
+    /// its open cards, tells the agent to stop, and shuts the connection down
+    /// if the turn does not end within `CANCEL_GRACE`.
+    pub(super) async fn stop_claimed_turn(
+        self: &Arc<Self>,
+        session: &Arc<LiveSession>,
+        running: bool,
+        cancelling: Result<(), String>,
+    ) -> Result<(), String> {
+        self.expire_permissions(session).await;
+        if let Ok(record) = self.copy_record(session) {
             if let Some(native) = record.native_session_id {
                 let _ = session.client.cancel(&native);
             }
@@ -2455,17 +2489,13 @@ impl AcpRuntime {
                 .lock()
                 .map_err(|_| "The ACP session is unavailable.")?;
             state.record.status = SessionStatus::Cancelled;
-            self.emit_locked(
-                &session,
-                &mut state,
-                "status",
-                json!({"status":"cancelled"}),
-            )
+            self.emit_locked(session, &mut state, "status", json!({"status":"cancelled"}))
         })();
         if session.operation.try_lock().is_ok() {
-            self.release_live(&session).await;
+            self.release_live(session).await;
         } else {
             let runtime = self.clone();
+            let session = session.clone();
             tokio::spawn(async move { runtime.release_when_idle(&session).await });
         }
         cancelling.and(cancelled)
@@ -3391,29 +3421,56 @@ impl AcpRuntime {
     /// turn, so the card cannot hold the turn open forever. A card the author
     /// has answered, or one from a turn that has ended, is left alone.
     async fn expire_permission_card(self: &Arc<Self>, id: &str, permission_id: &str) {
-        let Ok(session) = self.get_live(id).await else {
+        let Some(session) = self.claim_lapsed_card(id, permission_id).await else {
             return;
         };
-        let lapsed = session.state.lock().is_ok_and(|state| {
-            state.record.status == SessionStatus::Running
-                && state.permissions.get(permission_id).is_some_and(|pending| {
-                    state.record.turn_id.as_deref() == Some(pending.request.turn_id.as_str())
-                })
-        });
+        let _ = self.stop_claimed_turn(&session, true, Ok(())).await;
+        self.release_lapsed_claim(&session);
+    }
+
+    /// Claims the turn a lapsed permission card belongs to: under one lock it
+    /// checks that the card is still open on the turn that is running and marks
+    /// that turn as stopping. The claim holds until the stop has finished, so a
+    /// timer that wakes late can never stop the turn that follows.
+    pub(super) async fn claim_lapsed_card(
+        self: &Arc<Self>,
+        id: &str,
+        permission_id: &str,
+    ) -> Option<Arc<LiveSession>> {
+        let session = self.get_live(id).await.ok()?;
+        let mut state = session.state.lock().ok()?;
+        let lapsed = state.record.status == SessionStatus::Running
+            && state.permissions.get(permission_id).is_some_and(|pending| {
+                state.record.turn_id.as_deref() == Some(pending.request.turn_id.as_str())
+            });
         if !lapsed {
-            return;
+            return None;
         }
+        state.stopping_turn = state.record.turn_id.clone();
+        state.cancelled = true;
+        state.record.status = SessionStatus::Cancelling;
+        let _ = self.emit_locked(
+            &session,
+            &mut state,
+            "status",
+            json!({"status":"cancelling"}),
+        );
+        let _ = self.emit_locked(
+            &session,
+            &mut state,
+            "notice",
+            json!({"severity": "warning",
+                "title": coded(failures::PERMISSION_EXPIRED),
+                "description": coded(failures::PERMISSION_EXPIRED_ADVICE)}),
+        );
+        drop(state);
+        Some(session)
+    }
+
+    pub(super) fn release_lapsed_claim(&self, session: &LiveSession) {
         if let Ok(mut state) = session.state.lock() {
-            let _ = self.emit_locked(
-                &session,
-                &mut state,
-                "notice",
-                json!({"severity": "warning",
-                    "title": coded(failures::PERMISSION_EXPIRED),
-                    "description": coded(failures::PERMISSION_EXPIRED_ADVICE)}),
-            );
+            state.stopping_turn = None;
         }
-        let _ = self.cancel(id).await;
     }
 
     fn expire_permissions_now(&self, session: &LiveSession) {
@@ -4008,6 +4065,7 @@ mod handoff_tests {
             refused_scope_paths: Default::default(),
             active_scope: None,
             pending_scope_notice: None,
+            stopping_turn: None,
             system_error: None,
         };
         state.record.usage.as_mut().unwrap().updated_at = 2;

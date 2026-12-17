@@ -1,4 +1,6 @@
-use super::super::preferences::{AcpPreferences, RememberedChoice, PREFERENCES_KEY};
+use super::super::preferences::{
+    AcpPreferences, AcpPreferencesPatch, RememberedChoice, PREFERENCES_KEY,
+};
 use super::super::store::Store;
 use super::super::types::*;
 use rusqlite::params;
@@ -394,11 +396,63 @@ fn preferences_round_trip_and_clamp_inactivity() {
             ..Default::default()
         }
         .normalized();
-        store.set_preference(PREFERENCES_KEY, &prefs).unwrap();
+        store
+            .update_preference(PREFERENCES_KEY, |_: AcpPreferences| prefs.clone())
+            .unwrap();
         let loaded: AcpPreferences = store.preference(PREFERENCES_KEY).unwrap();
         assert_eq!(loaded.inactivity_minutes, clamped);
         assert!(loaded.experimental_v2);
     }
+}
+
+#[test]
+fn saves_of_different_preferences_do_not_overwrite_each_other() {
+    let temp = tempfile::tempdir().unwrap();
+    let store = std::sync::Arc::new(Store::open(temp.path()).unwrap());
+    let v2 = {
+        let store = store.clone();
+        std::thread::spawn(move || {
+            for _ in 0..200 {
+                store
+                    .update_preference(PREFERENCES_KEY, |mut prefs: AcpPreferences| {
+                        prefs.experimental_v2 = true;
+                        prefs
+                    })
+                    .unwrap();
+            }
+        })
+    };
+    let minutes = {
+        let store = store.clone();
+        std::thread::spawn(move || {
+            for _ in 0..200 {
+                store
+                    .update_preference(PREFERENCES_KEY, |mut prefs: AcpPreferences| {
+                        prefs.inactivity_minutes = 45;
+                        prefs
+                    })
+                    .unwrap();
+            }
+        })
+    };
+    v2.join().unwrap();
+    minutes.join().unwrap();
+    let prefs: AcpPreferences = store.preference(PREFERENCES_KEY).unwrap();
+    assert!(prefs.experimental_v2);
+    assert_eq!(prefs.inactivity_minutes, 45);
+
+    let (before, after) = store
+        .update_preference(PREFERENCES_KEY, |prefs: AcpPreferences| {
+            AcpPreferencesPatch {
+                inactivity_minutes: Some(60),
+                ..Default::default()
+            }
+            .apply(prefs)
+        })
+        .unwrap();
+    assert_eq!(before.inactivity_minutes, 45);
+    assert_eq!(after.inactivity_minutes, 60);
+    assert!(after.experimental_v2);
 }
 
 #[test]

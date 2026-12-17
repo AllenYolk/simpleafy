@@ -1,11 +1,13 @@
+import { isTauri } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SettingsRow } from "@/components/settings/SettingsRow";
 import { SettingsToggleRow } from "@/components/settings/SettingsToggleRow";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useTauriEvent } from "@/hooks/use-tauri-event";
 import { acpError, acpPreferences, acpSetPreferences, type AcpPreferences } from "@/lib/acp";
-import { announceAcpPreferences } from "./agent-preferences";
+import { ACP_PREFERENCES_EVENT, announceAcpPreferences } from "./agent-preferences";
 
 /** The waits offered for the silent-agent limit. The backend clamps to 5–240 minutes. */
 const INACTIVITY_CHOICES = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240];
@@ -25,11 +27,24 @@ export function AcpPreferencesSection() {
     return () => { current = false; };
   }, []);
 
+  // A save made in another window lands here too, so these controls never
+  // keep a snapshot the backend has moved past.
+  useTauriEvent<AcpPreferences>(
+    ACP_PREFERENCES_EVENT,
+    (stored) => {
+      setPrefs(stored);
+      announceAcpPreferences(stored);
+    },
+    isTauri(),
+  );
+
   const save = (change: Partial<AcpPreferences>) => {
     if (!prefs) return;
     setSaving(true);
     setError(null);
-    void acpSetPreferences({ ...prefs, ...change })
+    // Only the changed field goes out: the backend merges it with what is
+    // stored, so a save here cannot overwrite a change made in another window.
+    void acpSetPreferences(change)
       .then((stored) => {
         setPrefs(stored);
         // An open agent card shows or hides its key picker from this.
