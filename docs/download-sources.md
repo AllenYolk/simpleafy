@@ -28,6 +28,8 @@ Simpleafy uses `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY` (either s
 
 A proxy set only in System Settings → Network is not used, and Simpleafy's own connections can't use a SOCKS proxy. Addresses on this computer (`127.0.0.1`, `localhost`, `::1`) always connect directly.
 
+The `web_fetch` and `web_search` tools do not use the proxy, and a proxy that only exists as a local listener will not serve them.
+
 ## Install TeX Live packages
 
 Under **TeX package repository**, choose **Nearest CTAN mirror** or **A specific repository**. For a specific repository, enter its HTTPS address ending in `/systems/texlive/tlnet` and click **Save**.
