@@ -44,7 +44,9 @@ export async function nativeDroppedImages(): Promise<File[]> {
 }
 
 export function figureDirectory(tree: readonly FileEntry[], mainDoc: string): string {
-  const hasFigures = tree.some((entry) => entry.is_dir && entry.path === FIGURE_DIRECTORY);
+  const hasFigures = tree.some(
+    (entry) => entry.is_dir && entry.link === undefined && entry.path === FIGURE_DIRECTORY,
+  );
   return hasFigures ? FIGURE_DIRECTORY : dirname(mainDoc);
 }
 

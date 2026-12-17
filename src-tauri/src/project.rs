@@ -452,6 +452,9 @@ pub struct FileEntry {
     pub read_only: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub partial: bool,
+    /// The text a symbolic link was created with. Present on every link row.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub link: Option<String>,
 }
 
 impl FileEntry {
@@ -463,7 +466,21 @@ impl FileEntry {
             placeholder: false,
             read_only: false,
             partial: false,
+            link: None,
         }
+    }
+
+    /// A symbolic link, listed as a row of its own. Simpleafy never lists
+    /// what a link points to, and never saves, moves, copies or deletes
+    /// through one.
+    pub(crate) fn link(root: &Path, path: &Path) -> Self {
+        let mut entry = Self::new(
+            rel_slash(root, path),
+            std::fs::metadata(path).is_ok_and(|metadata| metadata.is_dir()),
+        );
+        entry.link = Some(crate::sandbox::link_text(path));
+        entry.read_only = true;
+        entry
     }
 }
 
@@ -1227,6 +1244,7 @@ fn walk(
             Err(_) => continue,
         };
         if ft.is_symlink() {
+            out.push(FileEntry::link(root, &entry.path()));
             continue;
         }
         let path = entry.path();
@@ -2373,6 +2391,9 @@ pub(crate) fn write_project_bytes(
     if disk_bytes_match(target, bytes) {
         return Ok(false);
     }
+    if let Some(refusal) = symlink_save_refusal(target, path) {
+        return Err(refusal);
+    }
     let folder = crate::folder_write::Folder::of(&location);
     if let Some(parent) = target.parent() {
         std::fs::create_dir_all(parent)
@@ -2392,6 +2413,24 @@ pub(crate) fn write_project_bytes(
     crate::folder_watch::note_own_write(target);
     crate::agent_turns::note_app_write(project_id, path);
     Ok(true)
+}
+
+/// Saving through a symbolic link is refused before anything is written, so
+/// the link and the file it points to both stay as they are.
+fn symlink_save_refusal(target: &Path, path: &str) -> Option<String> {
+    let metadata = std::fs::symlink_metadata(target).ok()?;
+    if !metadata.file_type().is_symlink() {
+        return None;
+    }
+    let pointed_to = crate::sandbox::link_text(target);
+    let (missing, advice) = match std::fs::metadata(target) {
+        Ok(metadata) if metadata.is_file() => ("", format!(" Open {pointed_to} to edit it.")),
+        Ok(_) => ("", String::new()),
+        Err(_) => (", which doesn't exist", String::new()),
+    };
+    Some(format!(
+        "{path} is a symbolic link to {pointed_to}{missing}. Simpleafy doesn't save through a symbolic link, so nothing was changed.{advice}"
+    ))
 }
 
 /// Writes each file that is not in the project yet, under one mutation.
@@ -6112,6 +6151,9 @@ pub struct SearchHit {
     pub path: String,
     pub line: u32,
     pub preview: String,
+    /// The line was read through a symbolic link inside the project.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub link: bool,
 }
 
 const SEARCH_LIMIT: usize = 200;
@@ -6181,9 +6223,6 @@ fn search_walk(
             Ok(ft) => ft,
             Err(_) => continue,
         };
-        if ft.is_symlink() {
-            continue;
-        }
         let path = entry.path();
         if ft.is_dir() {
             search_walk(
@@ -6197,11 +6236,22 @@ fn search_walk(
             );
             continue;
         }
-        if !is_searchable(&name_str) || crate::cloud_files::path_is_placeholder(&path) {
+        if !is_searchable(&name_str) {
             continue;
         }
         let rel = rel_slash(root, &path);
-        let text = match std::fs::read_to_string(&path) {
+        let (read_path, link) = if ft.is_symlink() {
+            match crate::sandbox::linked_file_within(root, &rel) {
+                Some(target) => (target, true),
+                None => continue,
+            }
+        } else {
+            (path, false)
+        };
+        if crate::cloud_files::path_is_placeholder(&read_path) {
+            continue;
+        }
+        let text = match std::fs::read_to_string(&read_path) {
             Ok(t) => t,
             Err(_) => continue,
         };
@@ -6214,6 +6264,7 @@ fn search_walk(
                     path: rel.clone(),
                     line: (i as u32) + 1,
                     preview,
+                    link,
                 });
                 if hits.len() >= SEARCH_LIMIT {
                     return;
@@ -6277,8 +6328,8 @@ fn bounded_search_walk(
             continue;
         }
         let file_type = match entry.file_type() {
-            Ok(file_type) if !file_type.is_symlink() => file_type,
-            _ => continue,
+            Ok(file_type) => file_type,
+            Err(_) => continue,
         };
         let path = entry.path();
         if file_type.is_dir() {
@@ -6306,11 +6357,20 @@ fn bounded_search_walk(
             break;
         }
         out.scanned_files += 1;
-        let metadata = match std::fs::symlink_metadata(&path) {
+        let relative = rel_slash(root, &path);
+        let (read_path, link) = if file_type.is_symlink() {
+            match crate::sandbox::linked_file_within(root, &relative) {
+                Some(target) => (target, true),
+                None => continue,
+            }
+        } else {
+            (path, false)
+        };
+        let metadata = match std::fs::symlink_metadata(&read_path) {
             Ok(metadata)
                 if metadata.is_file()
                     && !metadata.file_type().is_symlink()
-                    && !crate::cloud_files::is_placeholder(&path, &metadata) =>
+                    && !crate::cloud_files::is_placeholder(&read_path, &metadata) =>
             {
                 metadata
             }
@@ -6327,7 +6387,7 @@ fn bounded_search_walk(
             break;
         }
         let mut bytes = Vec::with_capacity((metadata.len() as usize).min(read_limit));
-        let read = std::fs::File::open(&path).and_then(|file| {
+        let read = std::fs::File::open(&read_path).and_then(|file| {
             use std::io::Read as _;
             file.take(read_limit.saturating_add(1) as u64)
                 .read_to_end(&mut bytes)
@@ -6346,7 +6406,6 @@ fn bounded_search_walk(
             Ok(text) => text,
             Err(_) => continue,
         };
-        let relative = rel_slash(root, &path);
         for (index, line) in text.lines().enumerate() {
             if scan_should_stop(cancelled, limits.deadline) {
                 out.truncated = true;
@@ -6359,6 +6418,7 @@ fn bounded_search_walk(
                     path: relative.clone(),
                     line: u32::try_from(index.saturating_add(1)).unwrap_or(u32::MAX),
                     preview: line.trim().chars().take(160).collect(),
+                    link,
                 });
                 if out.hits.len() >= limits.max_results {
                     out.truncated = true;
@@ -6636,7 +6696,12 @@ pub(crate) async fn search_project_bounded(
 #[serde(rename_all = "camelCase")]
 pub struct ProjectZipReport {
     pub skipped_links: usize,
+    /// The first few links the archive left out, sorted by path.
+    pub skipped_link_paths: Vec<String>,
 }
+
+/// How many of the links an archive left out are named in its report.
+const ZIP_SKIPPED_LINK_NAMES: usize = 20;
 
 const LATEX_TEMP_ZIP_SUFFIXES: &[&str] = &[
     ".aux",
@@ -6721,6 +6786,13 @@ async fn write_project_zip(project_id: String, dest: String) -> Result<ProjectZi
                 };
                 if ft.is_symlink() {
                     walk.report.skipped_links += 1;
+                    if walk.report.skipped_link_paths.len() < ZIP_SKIPPED_LINK_NAMES {
+                        let path = entry.path();
+                        let relative = path.strip_prefix(walk.base).unwrap_or(&path);
+                        walk.report
+                            .skipped_link_paths
+                            .push(relative.to_string_lossy().replace('\\', "/"));
+                    }
                     continue;
                 }
                 let path = entry.path();
@@ -6752,6 +6824,7 @@ async fn write_project_zip(project_id: String, dest: String) -> Result<ProjectZi
         add_dir(&mut writer, opts, &mut walk, &root, 0)?;
         writer.finish().map_err(|e| e.to_string())?;
         transaction.commit()?;
+        walk.report.skipped_link_paths.sort();
         Ok(walk.report)
     })
     .await
@@ -8545,6 +8618,102 @@ mod tests {
             .map(|(path, _, _)| path)
             .collect::<Vec<_>>();
         assert_eq!(after, before);
+    }
+
+    #[cfg(unix)]
+    #[allow(clippy::await_holding_lock)]
+    #[tokio::test]
+    async fn saving_through_a_symbolic_link_is_refused_and_keeps_the_link() {
+        let _env_guard = crate::paths::data_dir_env_lock();
+        let data = tempfile::tempdir().unwrap();
+        let folders = tempfile::tempdir().unwrap();
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
+        let (id, folder) = linked_fixture(folders.path());
+        std::fs::create_dir(folder.join("shared")).unwrap();
+        std::fs::write(folder.join("shared/preamble.tex"), "shared").unwrap();
+        std::os::unix::fs::symlink("shared/preamble.tex", folder.join("preamble.tex")).unwrap();
+        std::os::unix::fs::symlink("shared/missing.tex", folder.join("dangling.tex")).unwrap();
+        let library_id = mutation_project_id("library-link-save");
+        let library_dir = crate::paths::create_project_dir(&library_id).unwrap();
+        std::fs::write(library_dir.join("shared.tex"), "shared").unwrap();
+        std::os::unix::fs::symlink("shared.tex", library_dir.join("preamble.tex")).unwrap();
+
+        let linked = super::write_project_file(
+            id.clone(),
+            "preamble.tex".into(),
+            "revised".into(),
+            None,
+            None,
+        )
+        .await;
+        let dangling =
+            super::write_project_file(id, "dangling.tex".into(), "revised".into(), None, None)
+                .await;
+        let in_library = super::write_project_file(
+            library_id,
+            "preamble.tex".into(),
+            "revised".into(),
+            None,
+            None,
+        )
+        .await;
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
+
+        let linked = linked.unwrap_err();
+        assert!(
+            linked.starts_with("preamble.tex is a symbolic link to shared/preamble.tex."),
+            "{linked}"
+        );
+        assert!(dangling
+            .unwrap_err()
+            .contains("dangling.tex is a symbolic link to shared/missing.tex"),);
+        assert!(in_library
+            .unwrap_err()
+            .starts_with("preamble.tex is a symbolic link to shared.tex."),);
+        for root in [&folder, &library_dir] {
+            assert!(root.join("preamble.tex").is_symlink());
+        }
+        assert!(folder.join("dangling.tex").is_symlink());
+        assert_eq!(
+            std::fs::read_to_string(folder.join("shared/preamble.tex")).unwrap(),
+            "shared"
+        );
+        assert_eq!(
+            std::fs::read_to_string(library_dir.join("shared.tex")).unwrap(),
+            "shared"
+        );
+    }
+
+    #[cfg(unix)]
+    #[allow(clippy::await_holding_lock)]
+    #[tokio::test]
+    async fn saving_inside_a_linked_folder_writes_to_the_folder_it_points_to() {
+        let _env_guard = crate::paths::data_dir_env_lock();
+        let data = tempfile::tempdir().unwrap();
+        let folders = tempfile::tempdir().unwrap();
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
+        let (id, folder) = linked_fixture(folders.path());
+        std::fs::create_dir(folder.join("shared")).unwrap();
+        std::fs::create_dir(folder.join("shared/figures")).unwrap();
+        std::fs::write(folder.join("shared/figures/plot.tex"), "plot").unwrap();
+        std::os::unix::fs::symlink("shared/figures", folder.join("figures-link")).unwrap();
+
+        let written = super::write_project_file(
+            id,
+            "figures-link/plot.tex".into(),
+            "revised".into(),
+            None,
+            None,
+        )
+        .await;
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
+
+        written.unwrap();
+        assert!(folder.join("figures-link").is_symlink());
+        assert_eq!(
+            std::fs::read_to_string(folder.join("shared/figures/plot.tex")).unwrap(),
+            "revised"
+        );
     }
 
     #[allow(clippy::await_holding_lock)]
@@ -10833,6 +11002,33 @@ mod tests {
         std::fs::remove_dir_all(root).unwrap();
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn search_walk_reads_a_link_inside_the_project_and_marks_its_hits() {
+        let root = test_dir("search-links");
+        let outside = test_dir("search-links-outside");
+        std::fs::create_dir(root.join("shared")).unwrap();
+        std::fs::write(root.join("shared/preamble.tex"), "needle in the preamble\n").unwrap();
+        std::fs::write(outside.join("notes.tex"), "needle outside\n").unwrap();
+        std::os::unix::fs::symlink("shared/preamble.tex", root.join("preamble.tex")).unwrap();
+        std::os::unix::fs::symlink(outside.join("notes.tex"), root.join("outside.tex")).unwrap();
+        std::os::unix::fs::symlink("shared/missing.tex", root.join("dangling.tex")).unwrap();
+        let mut hits: Vec<SearchHit> = Vec::new();
+        super::search_walk("project", "Project", &root, &root, "needle", &mut hits, 0);
+        let mut found: Vec<_> = hits
+            .iter()
+            .map(|hit| (hit.path.as_str(), hit.line, hit.link))
+            .collect();
+        found.sort();
+        std::fs::remove_dir_all(root).unwrap();
+        std::fs::remove_dir_all(outside).unwrap();
+
+        assert_eq!(
+            found,
+            [("preamble.tex", 1, true), ("shared/preamble.tex", 1, false)]
+        );
+    }
+
     #[test]
     fn paused_write_cannot_recreate_a_renamed_path_but_a_new_write_can() {
         let _env_guard = crate::paths::data_dir_env_lock();
@@ -11835,6 +12031,7 @@ mod tests {
         .unwrap();
 
         assert_eq!(report.skipped_links, 2);
+        assert_eq!(report.skipped_link_paths, ["figure.png", "figures"]);
         assert_eq!(
             zip_entries(&destination).keys().collect::<Vec<_>>(),
             vec!["main.tex"]
@@ -12932,6 +13129,60 @@ mod tests {
         drop(locked);
         std::env::remove_var("SIMPLEAFY_DATA_DIR");
         std::fs::remove_dir_all(data).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[allow(clippy::await_holding_lock)]
+    #[tokio::test]
+    async fn listing_files_shows_every_symbolic_link_as_a_read_only_row() {
+        let _env_guard = crate::paths::data_dir_env_lock();
+        let data = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
+        let project_id = mutation_project_id("list-files-links");
+        let project = crate::paths::create_project_dir(&project_id).unwrap();
+        std::fs::write(project.join("main.tex"), "main").unwrap();
+        std::fs::create_dir(project.join("shared")).unwrap();
+        std::fs::write(project.join("shared/preamble.tex"), "shared").unwrap();
+        std::fs::create_dir(outside.path().join("figures")).unwrap();
+        std::fs::write(outside.path().join("figures/plot.png"), "png").unwrap();
+        std::os::unix::fs::symlink("shared/preamble.tex", project.join("preamble.tex")).unwrap();
+        std::os::unix::fs::symlink(outside.path().join("figures"), project.join("figures"))
+            .unwrap();
+        std::os::unix::fs::symlink("shared/missing.tex", project.join("dangling.tex")).unwrap();
+        let figures_target = outside
+            .path()
+            .join("figures")
+            .to_string_lossy()
+            .into_owned();
+
+        let tree = super::list_file_tree(project_id).await;
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
+
+        let tree = tree.unwrap();
+        let listed: Vec<_> = tree
+            .entries
+            .iter()
+            .map(|entry| {
+                (
+                    entry.path.as_str(),
+                    entry.is_dir,
+                    entry.read_only,
+                    entry.link.as_deref(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            listed,
+            [
+                ("dangling.tex", false, true, Some("shared/missing.tex")),
+                ("figures", true, true, Some(figures_target.as_str())),
+                ("main.tex", false, false, None),
+                ("preamble.tex", false, true, Some("shared/preamble.tex")),
+                ("shared", true, false, None),
+                ("shared/preamble.tex", false, false, None),
+            ]
+        );
     }
 
     #[allow(clippy::await_holding_lock)]

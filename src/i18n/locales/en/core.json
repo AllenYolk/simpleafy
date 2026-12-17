@@ -47,7 +47,7 @@
     "readFailed": "Could not read {{path}}: {{detail}}",
     "unrecognizedFile": "Unrecognized file type: {{name}}",
     "writeFailed": "Could not write {{path}}: {{detail}}",
-    "linkedBibliography": "{{path}} links to a file outside this folder, so Simpleafy can't add to it. Add the reference in Zotero or wherever that file is kept."
+    "linkedBibliography": "{{path}} is a symbolic link, so Simpleafy can't add to it. Add the reference in the file it points to, for example a Zotero export."
   },
   "compile": {
     "failedWithReason": "Compile failed: {{message}}",
@@ -184,6 +184,9 @@
     "zipReadOnlyDiskWarning": "This folder is read-only, so the archive contains the version currently on disk.",
     "zipSkippedLinksWarning_one": "{{count}} symbolic link was left out of the archive.",
     "zipSkippedLinksWarning_other": "{{count}} symbolic links were left out of the archive.",
+    "zipSkippedLinksNamed_one": "{{count}} symbolic link was left out of the archive: {{names}}.",
+    "zipSkippedLinksNamed_other": "{{count}} symbolic links were left out of the archive: {{names}}.",
+    "zipSkippedLinksMore": "And {{count}} more.",
     "showInFolder": "Show in folder",
     "showWarnings": "Show warnings",
     "warningsTitle": "Export warnings"

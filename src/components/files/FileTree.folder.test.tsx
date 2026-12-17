@@ -407,4 +407,48 @@ describe("FileTree in an opened folder", () => {
     expect(within(menu).queryByRole("menuitem", { name: /delete/i })).not.toBeInTheDocument();
     expect(within(menu).queryByRole("menuitem", { name: files.makeCopy })).not.toBeInTheDocument();
   });
+
+  it("lists a symbolic link as a read-only row that names its target", () => {
+    useFilesStore.setState({
+      tree: [
+        { path: "main.tex", is_dir: false },
+        { path: "preamble.tex", is_dir: false, read_only: true, link: "shared/preamble.tex" },
+        { path: "figures", is_dir: true, read_only: true, link: "/outside/figures" },
+      ],
+    });
+    render(<FileTree />);
+
+    const folder = screen.getByRole("treeitem", { name: /figures/ });
+    expect(folder).not.toHaveAttribute("aria-expanded");
+    expect(folder).toHaveAttribute("draggable", "false");
+    expect(folder).toHaveAttribute(
+      "title",
+      files.symbolicLink.replace("{{target}}", "/outside/figures"),
+    );
+    expect(folder.querySelector("svg.lucide-chevron-right")).not.toBeInTheDocument();
+    fireEvent.click(folder);
+    fireEvent.keyDown(folder, { key: "Enter" });
+    expect(mocks.invoke.mock.calls.some(([command]) => command === "read_file")).toBe(false);
+    fireEvent.contextMenu(folder);
+    let menu = screen.getByRole("menu");
+    expect(within(menu).getByRole("menuitem", { name: files.copyLink })).toBeInTheDocument();
+    expect(within(menu).queryByRole("menuitem", { name: files.newFile })).not.toBeInTheDocument();
+    expect(within(menu).queryByRole("menuitem", { name: enCommon.actions.open })).not.toBeInTheDocument();
+
+    // The open menu hides the rest of the page from assistive technology.
+    const file = screen.getByRole("treeitem", { name: /preamble\.tex/, hidden: true });
+    expect(file).toHaveAttribute(
+      "title",
+      files.symbolicLink.replace("{{target}}", "shared/preamble.tex"),
+    );
+    expect(file).toHaveAttribute("draggable", "false");
+    expect(file.querySelector("svg.lucide-link-2")).toBeInTheDocument();
+    fireEvent.contextMenu(file);
+    menu = screen.getByRole("menu");
+    expect(within(menu).getByRole("menuitem", { name: enCommon.actions.open })).toBeInTheDocument();
+    expect(within(menu).queryByRole("menuitem", { name: files.setMain })).not.toBeInTheDocument();
+    expect(within(menu).queryByRole("menuitem", { name: /rename/i })).not.toBeInTheDocument();
+    expect(within(menu).queryByRole("menuitem", { name: /delete/i })).not.toBeInTheDocument();
+    expect(within(menu).queryByRole("menuitem", { name: files.makeCopy })).not.toBeInTheDocument();
+  });
 });

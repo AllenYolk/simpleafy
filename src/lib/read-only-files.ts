@@ -1,5 +1,10 @@
 import { i18n } from "@/i18n";
-import { isManagedProjectPath, isReadOnlyLink, isReadOnlyProjectPath } from "@/lib/project-paths";
+import {
+  isManagedProjectPath,
+  isReadOnlyLink,
+  isReadOnlyProjectPath,
+  symbolicLinkTarget,
+} from "@/lib/project-paths";
 import { useReferencesStore } from "@/store/references";
 import { useFilesStore } from "@/store/files";
 import {
@@ -25,6 +30,17 @@ export function useActiveFileReadOnly(): boolean {
   return readOnlyFolder || readOnlyPath;
 }
 
+/** Why a file the tree marks read-only can't be edited here. */
+export function linkedFileNotice(path: string): string {
+  const target = symbolicLinkTarget(path, useFilesStore.getState().tree);
+  if (target === undefined) {
+    return i18n.t(($) => $.editor.shell.linkedFileReadOnly, { file: path });
+  }
+  return target
+    ? i18n.t(($) => $.editor.shell.symbolicLinkReadOnly, { file: path, target })
+    : i18n.t(($) => $.editor.shell.symbolicLinkReadOnlyUnnamed, { file: path });
+}
+
 export function readOnlyEditMessage(path: string | null): string | null {
   const { projectId, manifestHome, tree } = useFilesStore.getState();
   if (projectFolderIsReadOnly(projectId)) return readOnlyFolderMessage();
@@ -37,7 +53,7 @@ export function readOnlyEditMessage(path: string | null): string | null {
     return i18n.t(($) => $.editor.shell.managedFileReadOnly, { file: path });
   }
   if (isReadOnlyLink(path, tree)) {
-    return i18n.t(($) => $.editor.shell.linkedFileReadOnly, { file: path });
+    return linkedFileNotice(path);
   }
   return null;
 }

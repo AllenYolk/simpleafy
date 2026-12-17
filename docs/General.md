@@ -8,6 +8,16 @@ Use ⌘F for the current file. Press ⇧⌘F to search across files. In the Sear
 
 Choose **Best match** to rank results or **Exact text** to match a literal phrase. A capital letter makes an exact search case-sensitive. Use **Regular expression** for a pattern and **Fuzzy** for file paths. For a title or folder name, use the [project library search](ProjectLibrary.md#find-a-manuscript).
 
+A file that is a symbolic link is listed in the Explorer with a link mark, and its tooltip names what it points to. Simpleafy searches a link whose target is inside the project and marks the hits as **Symbolic link**. It does not search a link that points outside the project or to a file that does not exist.
+
+## Symbolic links
+
+Simpleafy never replaces a symbolic link with a regular file, and never saves through a link to a file. A link is shown as a read-only row: you can open a link to a file to read it, and the editor says which file it points to. Saving is refused with a message that names the link and its target, so the link and the file it points to stay as they are. Edit the file the link points to instead.
+
+A file inside a folder that is a symbolic link to another folder in the project is saved in the folder it points to, and the link stays.
+
+Simpleafy also leaves links out of [checkpoints](Checkpoints.md), [ZIP exports](Export.md) and [cloud sync](Integrations.md), and each of those says so.
+
 ## Arrange the workspace
 
 - Drag a pane by its grip or an empty part of its header. Press ⌥⌘P to hide or show the PDF preview.
