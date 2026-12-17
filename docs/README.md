@@ -49,6 +49,7 @@ To remove Simpleafy completely, quit the app, drag it to the Trash, then delete 
 | What stays behind | Where | How to remove it |
 | --- | --- | --- |
 | Library projects with their Git history and checkpoints, settings, the app log and encrypted credentials | `~/.simpleafy` | Delete the folder. This cannot be undone. |
+| Interface preferences and tour progress | `~/Library/WebKit/io.github.allenyolk.simpleafy` | Delete the folder. Simpleafy stores these in the web view, not in `~/.simpleafy`. |
 | Cloud sync tokens that Simpleafy saved in the keychain | Keychain Access, service `io.github.allenyolk.simpleafy` | Delete the entries. |
 | Optional TexLab download | `~/Library/Application Support/io.github.allenyolk.simpleafy/language-servers` | Delete the folder. |
 | Optional terminal command | `/usr/local/bin/simpleafy`, or `~/.local/bin/simpleafy` when `/usr/local/bin` is not writable | Choose **Remove** next to **Terminal command** in **Settings → General → System integration** before you delete the app, or delete the file. |

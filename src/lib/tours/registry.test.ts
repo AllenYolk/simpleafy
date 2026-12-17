@@ -163,26 +163,36 @@ describe("tour registry copy", () => {
     expect(resolveTourText(() => "thunk")).toBe("thunk");
   });
 
-  it("makes every registered tour available and keeps the AI ones behind the switch", () => {
-    expect(AVAILABLE_TOUR_IDS).toEqual(["home", "workspace", "settings", "ai-settings", "ai"]);
+  it("makes the settings tours available and keeps the AI ones behind the switch", () => {
+    expect(AVAILABLE_TOUR_IDS).toEqual(["home", "workspace", "settings", "ai-settings"]);
     expect(AVAILABLE_TOUR_IDS.map((id) => resolveTourText(tourRegistry[id].label))).toEqual([
       "Getting started",
       "Your workspace",
       "Settings",
       "AI settings",
-      "AI Assistant",
     ]);
     expect(TOUR_IDS.filter(isTourAvailable)).toEqual(AVAILABLE_TOUR_IDS);
+    expect(isTourAvailable("ai")).toBe(false);
     expect(toursForContext("home", true).map((tour) => tour.id)).toEqual(["home"]);
     expect(toursForContext("project", true).map((tour) => tour.id)).toEqual(["workspace"]);
     expect(toursForContext("settings", true).map((tour) => tour.id)).toEqual([
       "settings",
       "ai-settings",
     ]);
-    expect(toursForContext("ai", true).map((tour) => tour.id)).toEqual(["ai"]);
     expect(toursForContext("settings", false).map((tour) => tour.id)).toEqual(["settings"]);
+    expect(toursForContext("ai", true)).toEqual([]);
     expect(toursForContext("ai", false)).toEqual([]);
     expect(toursForContext("project", false).map((tour) => tour.id)).toEqual(["workspace"]);
+  });
+
+  it("starts the settings tours only on request", () => {
+    const tours = Object.fromEntries(
+      (Object.values(tourRegistry) as readonly TourDefinition[]).map((tour) => [tour.id, tour]),
+    );
+    expect(tours.settings.autoStart).toBe(false);
+    expect(tours["ai-settings"].autoStart).toBe(false);
+    expect(tours.home.autoStart).toBeUndefined();
+    expect(tours.workspace.autoStart).toBeUndefined();
   });
 
   it("marks the tours and steps that describe AI surfaces", () => {

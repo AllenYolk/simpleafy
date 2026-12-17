@@ -326,6 +326,19 @@ describe("auto-start", () => {
     expect(current().activeTourId).toBeNull();
   });
 
+  it("does not auto-start a tour when Settings opens", () => {
+    completeTours("home");
+    mount("div", { "data-tour": "settings-navigation" });
+    mount("div", { "data-tour": "ai-settings-tabs" });
+    useTourStore.setState({ activeTourId: null });
+    useSettingsStore.setState({ settingsOpen: true });
+
+    render(<TourGuide />);
+    frame();
+
+    expect(current().activeTourId).toBeNull();
+  });
+
   it("does not auto-start in Zen mode, and starts once Zen mode ends", () => {
     mount("div", { "data-tour": "project-toolbar" });
     useTourStore.setState({ activeTourId: null });
@@ -468,6 +481,33 @@ describe("manual start", () => {
     requestTour("workspace");
 
     expect(current().activeTourId).toBe("workspace");
+  });
+
+  it("starts the settings tour on an explicit request while Settings is open", () => {
+    completeTours("home", "workspace");
+    useTourStore.setState({ activeTourId: null });
+    useSettingsStore.setState({ settingsOpen: true });
+    render(<TourGuide />);
+
+    requestTour("settings");
+
+    expect(current().activeTourId).toBe("settings");
+  });
+
+  it("opens the Writing AI section when the AI settings tour is asked for", () => {
+    completeTours("home", "workspace");
+    useTourStore.setState({ activeTourId: null });
+    useSettingsStore.setState({ settingsOpen: true });
+    const nav = mount("button", { "data-testid": "settings-section-ai" });
+    const onClick = vi.fn();
+    nav.addEventListener("click", onClick);
+    render(<TourGuide />);
+
+    requestTour("ai-settings");
+    frame();
+
+    expect(current().activeTourId).toBe("ai-settings");
+    expect(onClick).toHaveBeenCalled();
   });
 
   it("lets the latest of two quick requests win", () => {
@@ -1063,8 +1103,7 @@ describe("AI switched off", () => {
     useAiGateStore.setState({ disabled: true, loaded: true });
   }
 
-  it("does not auto-start the AI tour when the Agent panel is open", () => {
-    disableAi();
+  it("keeps the Agent panel tour dormant when the panel opens", () => {
     mount("div", { "data-tour": "ai-assistant-header", "data-tour-ready": "true" });
     useTourStore.setState({ activeTourId: null });
     useFilesStore.setState({ projectId: "p1" });
@@ -1075,10 +1114,10 @@ describe("AI switched off", () => {
     expect(current().activeTourId).toBeNull();
     unmount();
 
-    useAiGateStore.setState({ disabled: false, loaded: true });
+    disableAi();
     render(<TourGuide />);
     frame();
-    expect(current().activeTourId).toBe("ai");
+    expect(current().activeTourId).toBeNull();
   });
 
   it("skips an AI step at once instead of waiting for its target", () => {
@@ -1106,16 +1145,16 @@ describe("AI switched off", () => {
   });
 
   it("stops a running AI tour when the switch turns off", () => {
-    mount("div", { "data-tour": "ai-assistant-header", "data-tour-ready": "true" });
-    useFilesStore.setState({ projectId: "p1" });
-    activate("ai", "ai-assistant");
+    mount("div", { "data-tour": "ai-settings-tabs" });
+    useSettingsStore.setState({ settingsOpen: true });
+    activate("ai-settings", "ai-settings-tabs");
     render(<TourGuide />);
-    expect(current().activeTourId).toBe("ai");
+    expect(current().activeTourId).toBe("ai-settings");
 
     act(() => disableAi());
 
     expect(current().activeTourId).toBeNull();
-    expect(useTourStore.getState().tours.ai.status).toBe("pending");
+    expect(useTourStore.getState().tours["ai-settings"].status).toBe("pending");
   });
 });
 

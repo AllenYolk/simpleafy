@@ -8,7 +8,6 @@ export const AVAILABLE_TOUR_IDS = [
   "workspace",
   "settings",
   "ai-settings",
-  "ai",
 ] as const satisfies readonly TourId[];
 export type AvailableTourId = (typeof AVAILABLE_TOUR_IDS)[number];
 export const AI_TOUR_IDS = ["ai-settings", "ai"] as const satisfies readonly TourId[];
@@ -227,6 +226,7 @@ export const tourRegistry = {
     version: 4,
     contexts: ["settings"],
     priority: 30,
+    autoStart: false,
     steps: [
       {
         id: "settings-navigation",
@@ -369,6 +369,7 @@ export const tourRegistry = {
     version: 4,
     contexts: ["settings"],
     priority: 35,
+    autoStart: false,
     steps: [
       {
         id: "ai-settings-tabs",
@@ -424,7 +425,7 @@ export const tourRegistry = {
   ai: {
     id: "ai",
     label: () => i18n.t(($) => $.onboarding.ai.label),
-    version: 7,
+    version: 6,
     contexts: ["ai"],
     priority: 40,
     steps: [

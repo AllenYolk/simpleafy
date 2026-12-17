@@ -1037,7 +1037,7 @@ export function TourGuide() {
   ]);
 
   useEffect(() => {
-    if (activeTourId !== "settings" || !activeStep) return;
+    if ((activeTourId !== "settings" && activeTourId !== "ai-settings") || !activeStep) return;
     const destination = settingsTourDestination(activeStep.id);
     if (!destination) return;
     const { section, scrollTarget } = destination;

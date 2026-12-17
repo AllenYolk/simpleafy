@@ -29,6 +29,7 @@ vi.mock("@/lib/theme", () => ({
 }));
 
 import { SettingsModal } from "./SettingsModal";
+import { useAiGateStore } from "@/store/ai-gate";
 
 describe("Settings Help & About", () => {
   beforeEach(() => {
@@ -40,6 +41,33 @@ describe("Settings Help & About", () => {
       settingsOpen: true,
       settingsInitialSection: "help",
     });
+    useAiGateStore.setState({ disabled: false, loaded: true });
+  });
+
+  it("offers both settings tours on request and hides the AI one while AI is off", async () => {
+    const requests: unknown[] = [];
+    const listener = (event: Event) => requests.push((event as CustomEvent).detail);
+    window.addEventListener("simpleafy:start-tour", listener);
+    try {
+      render(<SettingsModal />);
+
+      fireEvent.click(await screen.findByRole("button", { name: "Take the settings tour" }));
+      fireEvent.click(screen.getByRole("button", { name: "Take the AI settings tour" }));
+
+      expect(requests).toEqual(["settings", "ai-settings"]);
+
+      useAiGateStore.setState({ disabled: true, loaded: true });
+      render(<SettingsModal />);
+
+      expect(
+        screen.getAllByRole("button", { name: "Take the settings tour" }),
+      ).toHaveLength(2);
+      expect(
+        screen.queryByRole("button", { name: "Take the AI settings tour" }),
+      ).toBeNull();
+    } finally {
+      window.removeEventListener("simpleafy:start-tour", listener);
+    }
   });
 
   it("shows Simpleafy info, repo resources, citation, and Simpleafy upstream acknowledgment without Simpleafy branding or community placeholders", async () => {
