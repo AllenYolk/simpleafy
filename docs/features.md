@@ -42,6 +42,6 @@ Click **Compare** in the banner. Save any passages you need from both versions b
 
 ## The app crashed
 
-Open **Settings → Help & About**. **Copy Info** copies the app and macOS versions. **Report a crash (attach logs)** opens a GitHub issue draft with system details and recent log text in the URL. Review the draft, remove private details and add the steps that led to the crash before submitting.
+Open **Settings → Help & About**. **Copy Info** copies the app and macOS versions. **Report a crash (attach logs)** opens a GitHub issue draft with your system details, the error message and the end of `app.log` in the URL, with home folder paths, URL credentials and registered secrets replaced. Opening the page sends that text to github.com before you submit. Review the draft, remove anything else private and add the steps that led to the crash before submitting. **Settings → Logs** shows the same log and exports a redacted copy as a zip file.
 
 [User guide](README.md) · [Keyboard shortcuts](KeyboardShortcuts.md) · [MCP connection problems](mcp.md#fix-a-connection)

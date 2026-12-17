@@ -102,7 +102,7 @@ describe("OpenFolderStopDialog", () => {
         .ask({ name: "notes", project: "Thesis", compile: false, assistant: true });
     });
     expect(await screen.findByRole("alertdialog")).toHaveTextContent(
-      "The assistant is still working in Thesis. Opening notes stops its reply.",
+      "The agent is still working in Thesis. Opening notes stops its reply.",
     );
     act(() => {
       useOpenFolderFlowStore.setState({
@@ -110,7 +110,7 @@ describe("OpenFolderStopDialog", () => {
       });
     });
     expect(screen.getByRole("alertdialog")).toHaveTextContent(
-      "Thesis is still compiling and the assistant is still working. Opening notes stops both.",
+      "Thesis is still compiling and the agent is still working. Opening notes stops both.",
     );
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: /^Cancel/ }));
     await expect(choice).resolves.toBe(false);

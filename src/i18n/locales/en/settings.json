@@ -444,7 +444,7 @@
         "editTitle": "Edit skill",
         "instructions": "Instructions",
         "instructionsHint": "Leave this blank to create a minimal instruction scaffold.",
-        "instructionsPlaceholder": "List when to use this skill and the steps the assistant should follow.",
+        "instructionsPlaceholder": "List when to use this skill and the steps the agent should follow.",
         "namePlaceholder": "claim-checker",
         "nameSavedAs": "Saved as {{name}}. Skill names use lowercase letters, numbers and hyphens, so other agents can load them too.",
         "nameNeedsLatin": "Add some letters a to z or numbers. Skill names use lowercase letters, numbers and hyphens, so other agents can load them too.",
@@ -1751,7 +1751,7 @@
         "viewSwitchLabel": "Configuration editor"
       },
       "empty": {
-        "description": "Add a server to give the assistant new tools, or import the ones you already use in another editor.",
+        "description": "Add a server to give the agent new tools, or import the ones you already use in another editor.",
         "title": "No servers added"
       },
       "hideRegistry": "Hide registry",
@@ -1781,7 +1781,7 @@
         "disabled": "Disabled",
         "error": "Error"
       },
-      "title": "Assistant MCP servers"
+      "title": "Agent MCP servers"
     }
   },
   "proofreading": {
@@ -2022,7 +2022,7 @@
       },
       "focusNextPart": {
         "label": "Focus next part",
-        "description": "Move the keyboard focus to the next area of the window: the sidebar, editor, PDF, assistant or terminal. Works from inside the terminal too."
+        "description": "Move the keyboard focus to the next area of the window: the sidebar, editor, PDF, Agent panel or terminal. Works from inside the terminal too."
       },
       "focusPreviousPart": {
         "label": "Focus previous part",

@@ -72,12 +72,12 @@
     },
     "restrictedWrite": {
       "title": "Allow this change?",
-      "message": "The assistant wants to change {{path}}. Files like this can run programs, and this folder isn't trusted yet.",
+      "message": "The agent wants to change {{path}}. Files like this can run programs, and this folder isn't trusted yet.",
       "confirm": "Allow"
     },
     "restrictedNetwork": {
       "title": "Allow this request?",
-      "message": "The assistant wants to use {{tool}}, which sends text to an online service. This folder isn't trusted yet.",
+      "message": "The agent wants to use {{tool}}, which sends text to an online service. This folder isn't trusted yet.",
       "confirm": "Allow"
     },
     "locateFolder": {
@@ -85,7 +85,7 @@
     },
     "rebindFolder": {
       "title": "Use a different folder?",
-      "message": "{{name}} isn't the folder Simpleafy had for this project. If you use it, Simpleafy saves your unsaved changes there and closes this project's terminals and agent sessions. Anything running in them ends. Simpleafy also stops trusting the folder, turns off Full Access, resets the assistant's approvals and unlinks research folders. Chats and history are kept.",
+      "message": "{{name}} isn't the folder Simpleafy had for this project. If you use it, Simpleafy saves your unsaved changes there and closes this project's terminals and agent sessions. Anything running in them ends. Simpleafy also stops trusting the folder, turns off Full Access, resets the agent's approvals and unlinks research folders. Conversations and history are kept.",
       "confirm": "Use this folder"
     },
     "saveCopy": {

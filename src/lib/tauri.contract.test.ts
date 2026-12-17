@@ -107,6 +107,13 @@ describe("IPC command contract", () => {
     ["gitDiff of a staged file", () => tauri.gitDiff("p", "a.tex", true), "git_diff", { projectId: "p", path: "a.tex", staged: true }],
     ["libraryRoot", () => tauri.libraryRoot(), "library_root", undefined],
     ["appVersion", () => tauri.appVersion(), "app_version", undefined],
+    ["readRedactedAppLog", () => tauri.readRedactedAppLog(5000), "read_redacted_app_log", { maxBytes: 5000 }],
+    [
+      "exportLogArchive leaves private details out",
+      () => tauri.exportLogArchive("/tmp/logs.zip"),
+      "export_log_archive",
+      { dest: "/tmp/logs.zip", includeSensitive: false },
+    ],
     ["agentExec", () => tauri.agentExec("p", "ls", "run", "token"), "agent_exec", { projectId: "p", command: "ls", runId: "run", approvalToken: "token" }],
     ["backendProtocolInfo", () => tauri.backendProtocolInfo(), "backend_protocol_info", undefined],
     ["initialState", () => tauri.initialState(), "initial_state", undefined],

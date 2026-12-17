@@ -433,6 +433,7 @@ fn e2e_boot_seed_script(
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    logsafe::install_panic_hook();
     simpleafy_cli::mcp::protocol::set_server_version(env!("CARGO_PKG_VERSION"));
     let open_intake = open_request::OpenIntake::default();
     open_intake.enqueue(
@@ -636,6 +637,7 @@ pub fn run() {
             logsafe::read_log_entries,
             logsafe::clear_logs,
             logsafe::reveal_app_log,
+            logsafe::read_redacted_app_log,
             logsafe::log_frontend_entry,
             logsafe::log_frontend_error,
             approvals::approvals_list,

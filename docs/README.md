@@ -37,6 +37,7 @@ For an existing paper, press ⇧⌘O and choose the folder containing the root f
 | Continue on a second Mac | [Cloud sync and integrations](Integrations.md) |
 | Check anonymity, page limits and files for submission | [Preflight](Preflight.md) · [Export](Export.md) |
 | Run commands or connect an external AI client | [CLI](cli.md) · [MCP](mcp.md) |
+| See what can leave your Mac and what never does | [Privacy](Privacy.md) |
 
 ## Reset and uninstall
 
@@ -59,4 +60,4 @@ Folders you opened in place stay where they are. Removing one from the library o
 
 ## Get help
 
-Open **Settings → Help & About → Learn** to return to this guide. See [Troubleshooting](features.md) for missing packages, stale PDFs, unresolved citations and file recovery. The [developer index](developer/README.md) covers builds and architecture.
+Open **Settings → Help & About → Learn** to return to this guide. See [Troubleshooting](features.md) for missing packages, stale PDFs, unresolved citations and file recovery, and [Privacy](Privacy.md) for what can leave your Mac. The [developer index](developer/README.md) covers builds and architecture.

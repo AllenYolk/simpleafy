@@ -14,7 +14,7 @@ For a sentence or paragraph, use Writing AI to compare suggestions in the editor
 
 The model receives the selection and your instructions. **Settings → Writing AI → Instructions** lets you set **Custom instructions** for rewrites and sentence suggestions. Add reusable requests under **Saved instructions** and select them in the rewrite box.
 
-Set the [agent's edit scope](agent-edit-scope.md) before clicking **Continue in the AI assistant with full project tools**. A ready agent receives the request immediately, without another confirmation. The message includes your instructions, the original selection and the proposed rewrite. If the agent is busy, the request joins its queue.
+Set the [agent's edit scope](agent-edit-scope.md) before clicking **Continue in the Agent panel with full project tools**. A ready agent receives the request immediately, without another confirmation. The message includes your instructions, the original selection and the proposed rewrite. If the agent is busy, the request joins its queue.
 
 ## Revise one sentence
 
@@ -32,7 +32,7 @@ Once you configure a writing provider, Simpleafy requests completions automatica
 
 Choose **Settings → Writing AI → Instructions → AI completion model** to select a model for these requests. Otherwise Simpleafy uses the default writing model. For local completion, choose a model running on your Mac in Ollama.
 
-**Inline suggestion** under **Settings → Appearance → Editor** controls local word suggestions. Turning it off leaves AI completion requests active.
+**Inline suggestion** under **Settings → Appearance → Editor** controls the local word suggestions shown after the cursor. Turning it off leaves AI completion requests active. To stop those requests, turn on **Disable AI** in **Settings → General**.
 
 To check the manuscript as a whole, run [Consistency check](Preflight.md#run-a-consistency-check).
 
