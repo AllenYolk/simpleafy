@@ -232,6 +232,8 @@ fn tex_utility_command(program: &Path, args: &[String]) -> Result<tokio::process
         .env("PATH", crate::biber_toolchain::tool_path_env(program))
         .env("NoDefaultCurrentDirectoryInExePath", "1")
         .envs(crate::proc::ENGLISH_MESSAGES)
+        // tlmgr reads its proxy from the environment.
+        .envs(simpleafy_core::environment::proxy_variables())
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -1612,13 +1614,15 @@ impl<P: Fn(u64)> TinytexDownload<'_, P> {
         url: &str,
         already: u64,
     ) -> Result<(reqwest::Response, bool), DownloadStop> {
-        let client = reqwest::Client::builder()
-            .connect_timeout(std::time::Duration::from_secs(30))
-            .timeout(std::time::Duration::from_secs(2 * 60 * 60))
-            .build()
-            .map_err(|error| {
-                DownloadStop::Fatal(format!("could not initialize TinyTeX downloader: {error}"))
-            })?;
+        let client = simpleafy_core::environment::proxied(
+            reqwest::Client::builder()
+                .connect_timeout(std::time::Duration::from_secs(30))
+                .timeout(std::time::Duration::from_secs(2 * 60 * 60)),
+        )
+        .build()
+        .map_err(|error| {
+            DownloadStop::Fatal(format!("could not initialize TinyTeX downloader: {error}"))
+        })?;
         let mut request = client.get(url);
         if already > 0 {
             request = request.header(reqwest::header::RANGE, format!("bytes={already}-"));
@@ -2721,6 +2725,31 @@ mod installer_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_tex_utility_starts_with_the_login_shell_proxy() {
+        crate::inherited_env::install_fake_login_env();
+        let command = tex_utility_command(Path::new("/tex/bin/tlmgr"), &[]).unwrap();
+        let environment: std::collections::HashMap<String, Option<std::ffi::OsString>> = command
+            .as_std()
+            .get_envs()
+            .map(|(name, value)| {
+                (
+                    name.to_string_lossy().into_owned(),
+                    value.map(std::ffi::OsStr::to_os_string),
+                )
+            })
+            .collect();
+        assert_eq!(
+            environment["HTTP_PROXY"],
+            Some("http://127.0.0.1:7890".into())
+        );
+        assert_eq!(
+            environment["no_proxy"],
+            Some("127.0.0.1,localhost,::1".into())
+        );
+        assert_eq!(environment.get("ALL_PROXY"), None);
+    }
 
     #[test]
     fn a_package_change_holds_the_quit_gate_until_it_ends() {

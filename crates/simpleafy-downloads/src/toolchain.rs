@@ -1031,11 +1031,13 @@ fn http_client(plan: &InstallPlan) -> Result<reqwest::Client, ToolchainInstallEr
             Err(problem) => attempt.error(redirect_refusal(problem)),
         }
     });
-    let builder = reqwest::Client::builder()
-        .user_agent(USER_AGENT)
-        .connect_timeout(plan.timeouts.connect)
-        .timeout(request_limit(plan.timeouts.total, plan.archive_size))
-        .redirect(policy);
+    let builder = simpleafy_core::environment::proxied(
+        reqwest::Client::builder()
+            .user_agent(USER_AGENT)
+            .connect_timeout(plan.timeouts.connect)
+            .timeout(request_limit(plan.timeouts.total, plan.archive_size))
+            .redirect(policy),
+    );
     let builder = if cfg!(test) {
         builder.no_proxy()
     } else {

@@ -81,6 +81,16 @@ const LOGIN_ENV_NAMES: &[&str] = &[
     "OPENROUTER_API_KEY",
     "PI_CODING_AGENT_DIR",
     "HERMES_HOME",
+    // The documented switches in docs/download-sources.md,
+    // docs/language-server-toolchain.md, docs/ai-model-catalog.md and
+    // docs/Skills.md, which a Finder launch would otherwise never see.
+    "SIMPLEAFY_DOWNLOAD_MIRROR",
+    "SIMPLEAFY_TEX_REPOSITORY",
+    "SIMPLEAFY_TEX_BUNDLE_URL",
+    "SIMPLEAFY_TEXLAB",
+    "SIMPLEAFY_AI_MODELS_URL",
+    "SIMPLEAFY_MODEL_METADATA_URL",
+    "SIMPLEAFY_SKILLS_BASE_URL",
 ];
 const LOOPBACK_HOSTS: [&str; 3] = ["127.0.0.1", "localhost", "::1"];
 const QUIET_DEFAULTS: [(&str, &str); 2] =

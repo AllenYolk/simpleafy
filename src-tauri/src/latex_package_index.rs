@@ -314,12 +314,14 @@ where
 }
 
 async fn fetch_ctan_bytes(url: &str, limit: usize) -> Result<Vec<u8>, String> {
-    let client = reqwest::Client::builder()
-        .user_agent("Simpleafy")
-        .connect_timeout(CONNECT_TIMEOUT)
-        .timeout(FETCH_TIMEOUT)
-        .build()
-        .map_err(|error| format!("could not build HTTP client: {error}"))?;
+    let client = simpleafy_core::environment::proxied(
+        reqwest::Client::builder()
+            .user_agent("Simpleafy")
+            .connect_timeout(CONNECT_TIMEOUT)
+            .timeout(FETCH_TIMEOUT),
+    )
+    .build()
+    .map_err(|error| format!("could not build HTTP client: {error}"))?;
     let response = client
         .get(url)
         .send()

@@ -562,21 +562,23 @@ async fn download_archive(profile: &ServerProfile) -> Result<Vec<u8>, LanguageSe
         }
         attempt.follow()
     });
-    let client = Client::builder()
-        .connect_timeout(CONNECT_TIMEOUT)
-        .read_timeout(DOWNLOAD_STALL_TIMEOUT)
-        .timeout(DOWNLOAD_TIMEOUT)
-        .redirect(policy)
-        .build()
-        .map_err(|error| {
-            LanguageServiceError::new(
-                LanguageServiceErrorCode::DownloadFailed,
-                format!(
-                    "failed to initialize the TexLab downloader: {}",
-                    redacted_http_error(error)
-                ),
-            )
-        })?;
+    let client = simpleafy_core::environment::proxied(
+        Client::builder()
+            .connect_timeout(CONNECT_TIMEOUT)
+            .read_timeout(DOWNLOAD_STALL_TIMEOUT)
+            .timeout(DOWNLOAD_TIMEOUT)
+            .redirect(policy),
+    )
+    .build()
+    .map_err(|error| {
+        LanguageServiceError::new(
+            LanguageServiceErrorCode::DownloadFailed,
+            format!(
+                "failed to initialize the TexLab downloader: {}",
+                redacted_http_error(error)
+            ),
+        )
+    })?;
     let sources = [
         profile.target.url.as_str(),
         profile.target.github_url.as_str(),

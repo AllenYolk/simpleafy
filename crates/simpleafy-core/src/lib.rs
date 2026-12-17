@@ -17,6 +17,7 @@ pub mod download_sources;
 pub mod encoding;
 pub mod engine_spec;
 mod engine_temp;
+pub mod environment;
 mod error;
 pub mod exclude;
 mod font_coverage;

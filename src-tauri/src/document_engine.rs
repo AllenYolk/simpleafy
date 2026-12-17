@@ -3054,6 +3054,8 @@ fn supervised_command(
     for (name, value) in &environment.variables {
         command.env(name, value);
     }
+    // Tectonic, latexmk and biber read their proxy from the environment.
+    command.envs(simpleafy_core::environment::proxy_variables());
     crate::proc::clear_appimage_env(command.as_std_mut());
     command
         .stdout(Stdio::piped())
@@ -5710,6 +5712,29 @@ printf '%s\n' '%PDF-1.4' '%%EOF' > "$outdir/texput.pdf"
             )
         })
         .collect()
+    }
+
+    #[test]
+    fn a_compile_child_starts_with_the_login_shell_proxy() {
+        crate::inherited_env::install_fake_login_env();
+        let environment = supervised_latexmk_environment(&["-pdf".into()]);
+        assert_eq!(
+            environment["HTTP_PROXY"],
+            Some("http://127.0.0.1:7890".into())
+        );
+        assert_eq!(
+            environment["http_proxy"],
+            Some("http://127.0.0.1:7890".into())
+        );
+        assert_eq!(
+            environment["NO_PROXY"],
+            Some("127.0.0.1,localhost,::1".into())
+        );
+        assert_eq!(
+            environment["no_proxy"],
+            Some("127.0.0.1,localhost,::1".into())
+        );
+        assert_eq!(environment.get("HTTPS_PROXY"), None);
     }
 
     #[test]

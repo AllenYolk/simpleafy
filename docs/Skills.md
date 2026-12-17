@@ -38,6 +38,6 @@ Choose **Create skill** and enter a name, a description of when to use it and th
 
 Use **Add folder** to copy in an existing skill with its own `SKILL.md`. Simpleafy stores skills under `~/.simpleafy/skills/` by default. Review the instructions and any scripts before using an imported skill.
 
-The **Domain shelf** lists extra skills from a configured catalog. Click **Refresh** to update the list and **Install** to download a skill. The bundled catalog contains only the six skills above. A custom catalog uses `SIMPLEAFY_SKILLS_BASE_URL` and the path `/catalogs/skills.json`.
+The **Domain shelf** lists extra skills from a configured catalog. Click **Refresh** to update the list and **Install** to download a skill. The bundled catalog contains only the six skills above. A custom catalog uses `SIMPLEAFY_SKILLS_BASE_URL` and the path `/catalogs/skills.json`. Set the variable in the environment that launches Simpleafy, or in your login shell when the app starts from Finder, the Dock or `open`.
 
 [User guide](README.md) · [Writing with AI](AICopilot.md) · [External clients](mcp.md)

@@ -96,7 +96,9 @@ base. The `language-servers` child is still appended.
 
 A distribution package or an administrator can run its own TexLab build instead
 of the pinned one. Set this variable in the environment Simpleafy starts with,
-for example in a package's launcher wrapper:
+for example in a package's launcher wrapper. On macOS, where the app starts from
+Finder, the Dock or `open`, Simpleafy also reads it from your login shell, so an
+`export` in your shell profile works. Relaunch the app after changing it.
 
 | Variable | Value |
 | --- | --- |
@@ -140,8 +142,8 @@ than 64 characters counts as not printing one, and Simpleafy reads at most 64 Ki
 of a version check's output. The editor shows the language service as
 unavailable and gives the reason, which also goes to the app log. It doesn't
 offer an install. Remove the variable to go back to the pinned server. Simpleafy
-reads the variable from its own environment only, never from project files or
-`PATH`, so a project can't choose the program that runs.
+reads the variable from its own environment or from your login shell, never from
+project files or `PATH`, so a project can't choose the program that runs.
 
 Each start of an external server adds a line to the app log naming the server,
 its version and the variable it came from, never the path.
