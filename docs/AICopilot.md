@@ -46,6 +46,16 @@ To check the manuscript as a whole, run [Consistency check](Preflight.md#run-a-c
 
 Agents use their own models and sign-in. In **Settings → CLI Agents**, use **Find more agents** to search the registry or **Register a custom agent** to enter a command.
 
+## Install a CLI agent
+
+When Simpleafy can't find an agent's command line tool, the agent's card shows the vendor's own install command and a link to its instructions, in Settings and in the agent panel. The commands below are the vendors' installers for macOS.
+
+- **Codex CLI**: `curl -fsSL https://chatgpt.com/codex/install.sh | sh`, [instructions](https://learn.chatgpt.com/docs/codex/cli).
+- **Pi**: `curl -fsSL https://pi.dev/install.sh | sh`, [instructions](https://pi.dev/).
+- **Antigravity CLI**: `curl -fsSL https://antigravity.google/cli/install.sh | bash`, [instructions](https://antigravity.google/docs/getting-started/).
+
+Codex CLI and Pi run their bridge on Node.js. A card that says the agent needs a newer Node.js links to the [Node.js download page](https://nodejs.org/en/download). After installing, click **Check installed agents** again, then **Install bridge** if the card offers it.
+
 ## Review and continue
 
 Expand a turn in the timeline and click **Review**. Inspect the diff and choose **Accept** or **Reject** for each change. Check any reported [out-of-scope edits](agent-edit-scope.md#review-changes) before compiling.

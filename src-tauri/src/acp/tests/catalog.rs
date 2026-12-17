@@ -240,6 +240,16 @@ fn every_builtin_agent_has_a_vendor_cli_and_a_usable_acp_entry_point() {
             vendor_cli(definition).unwrap_or_else(|| panic!("{} has no vendor CLI", definition.id));
         assert!(!vendor.command.is_empty());
         assert!(!vendor.sign_in_command.is_empty());
+        assert!(
+            !vendor.install_command.is_empty(),
+            "{} has no install command",
+            definition.id
+        );
+        assert!(
+            vendor.install_url.starts_with("https://"),
+            "{} has no install URL",
+            definition.id
+        );
         match (
             &definition.distribution.command,
             &definition.distribution.npx,
@@ -281,6 +291,7 @@ fn sign_in_hints_name_the_vendor_command() {
         sign_in_command: sign_in.into(),
         source: Some("auto".into()),
         rejected: Vec::new(),
+        install_hint: None,
     };
     assert_eq!(
         sign_in_hint(
@@ -1587,9 +1598,14 @@ async fn an_agent_pinning_a_newer_node_cannot_be_installed() {
         Some("acp.start.node_missing" | "acp.start.node_outdated")
     ));
     assert!(crate::app_error::english_error(&reason).contains("Node.js 999"));
+    let hint = blocked.node_install_hint.expect("a Node.js install hint");
+    assert_eq!(hint.name, "Node.js");
+    assert_eq!(hint.command, None);
+    assert_eq!(hint.url.as_deref(), Some("https://nodejs.org/en/download"));
     definition.distribution.npx.as_mut().unwrap().node_major = Some(1);
     let allowed = status(temp.path(), definition, false).await;
     assert!(allowed.can_install);
+    assert!(allowed.node_install_hint.is_none());
 }
 
 #[test]
@@ -2324,6 +2340,41 @@ async fn a_cli_agent_that_starts_shows_no_install_reason_as_its_next_step() {
     .await;
     assert!(!missing.installed);
     assert!(missing.reason.is_some());
+}
+
+#[tokio::test]
+async fn every_vendor_cli_status_carries_where_to_install_it() {
+    let temp = tempfile::tempdir().unwrap();
+    for (id, name, installer) in [
+        ("codex", "Codex", "chatgpt.com/codex/install"),
+        ("pi", "Pi", "pi.dev/install"),
+        (
+            "antigravity",
+            "Antigravity CLI",
+            "antigravity.google/cli/install",
+        ),
+    ] {
+        let definition = builtins().into_iter().find(|agent| agent.id == id).unwrap();
+        let status = status(temp.path(), definition, false).await;
+        let hint = status
+            .cli
+            .and_then(|cli| cli.install_hint)
+            .unwrap_or_else(|| panic!("{id} has no install hint"));
+        assert_eq!(hint.name, name);
+        assert!(
+            hint.command
+                .as_deref()
+                .is_some_and(|command| command.contains(installer)),
+            "{id}: {hint:?}"
+        );
+        assert!(
+            hint.url
+                .as_deref()
+                .is_some_and(|url| url.starts_with("https://")),
+            "{id}: {hint:?}"
+        );
+        assert!(status.node_install_hint.is_none(), "{id}");
+    }
 }
 
 #[test]

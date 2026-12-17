@@ -40,6 +40,7 @@ export interface AcpAgentStatus {
   programOverride?: string | null;
   cliRequired?: boolean;
   runtime?: AcpAgentRuntimeInfo | null;
+  nodeInstallHint?: AcpInstallHint | null;
 }
 export interface AcpAuthMethod {
   id: string;
@@ -69,6 +70,8 @@ export interface AcpAgentRuntimeInfo {
 }
 export type AcpRejectReason = "not_found" | "is_directory" | "not_executable" | "unsupported_script" | "gui_program" | "interpreter" | "network_path";
 export interface AcpRejectedCandidate { path: string; reason: AcpRejectReason }
+/** Where to get a program Simpleafy needs but cannot install itself. */
+export interface AcpInstallHint { name: string; command?: string | null; url?: string | null }
 export interface AcpCliStatus {
   command: string;
   displayName: string;
@@ -77,6 +80,7 @@ export interface AcpCliStatus {
   signInCommand: string;
   source?: "auto" | "override" | null;
   rejected?: AcpRejectedCandidate[];
+  installHint?: AcpInstallHint | null;
 }
 export type AcpCheckCode =
   | "ready" | "not_found" | "is_directory" | "unsupported_script" | "not_executable" | "gui_program" | "interpreter"

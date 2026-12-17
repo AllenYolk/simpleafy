@@ -58,3 +58,21 @@ describe("what a queued message waits for", () => {
     expect(showQueued("disconnected")).toHaveTextContent(enAi.acp.queue.queuedConnecting);
   });
 });
+
+describe("a selected skill", () => {
+  it("says the agent panel has no MCP tools", () => {
+    useAcpSessionsStore.setState({
+      sessions: {},
+      queues: {},
+      composers: { paper: { agentId: "fixture", skill: { id: "simpleafy-verify-claims", name: "Verify claims" } } },
+    });
+    render(<AcpComposerChips projectId="paper" session={undefined} />);
+    expect(screen.getByTestId("acp-skill-tools-hint")).toHaveTextContent(enAi.acp.composer.skillToolsHint);
+  });
+
+  it("shows nothing without a skill", () => {
+    useAcpSessionsStore.setState({ sessions: {}, queues: {}, composers: { paper: { agentId: "fixture", skill: null } } });
+    render(<AcpComposerChips projectId="paper" session={undefined} />);
+    expect(screen.queryByTestId("acp-skill-tools-hint")).toBeNull();
+  });
+});

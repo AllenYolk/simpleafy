@@ -1,6 +1,6 @@
 use super::{
     new_id, AgentDefinition, AgentStatus, CliStatus, CommandDistribution, Distribution,
-    PackageDistribution, RejectedCandidate,
+    InstallHint, PackageDistribution, RejectedCandidate,
 };
 use crate::program_locator::{self as locator, Located, ProgramKind, Rejected};
 use futures_util::StreamExt;
@@ -17,6 +17,7 @@ use std::{
 };
 
 const REGISTRY: &str = "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json";
+const NODE_DOWNLOAD_URL: &str = "https://nodejs.org/en/download";
 const DOWNLOAD_LIMIT: usize = 100 * 1024 * 1024;
 const EXPANDED_LIMIT: u64 = 512 * 1024 * 1024;
 
@@ -1036,9 +1037,14 @@ fn existing_npm_launch_in(
     None
 }
 
+/// An npx bridge is installed and started with Node.js and npm.
+fn node_toolchain_missing() -> bool {
+    locator::locate_native("node").is_none() || npm_cli().is_none()
+}
+
 pub fn install_reason(definition: &AgentDefinition) -> Option<String> {
     if definition.distribution.npx.is_some() {
-        return if locator::locate_native("node").is_none() || npm_cli().is_none() {
+        return if node_toolchain_missing() {
             Some("Install Node.js and npm to install this agent.".into())
         } else {
             None
@@ -1253,12 +1259,23 @@ pub(crate) struct VendorCli {
     pub(crate) version_args: &'static [&'static str],
     pub(crate) bundled_cli: Option<&'static str>,
     pub(crate) minimum: Option<CliMinimum>,
+    pub(crate) install_command: &'static str,
+    pub(crate) install_url: &'static str,
 }
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct CliMinimum {
     pub(crate) version: &'static str,
     pub(crate) update_command: &'static str,
+}
+
+/// The vendor's own installer for the platform Simpleafy runs on.
+const fn installer(unix: &'static str, windows: &'static str) -> &'static str {
+    if cfg!(windows) {
+        windows
+    } else {
+        unix
+    }
 }
 
 impl VendorCli {
@@ -1280,6 +1297,8 @@ impl VendorCli {
             version_args: &["--version"],
             bundled_cli: None,
             minimum: None,
+            install_command: "",
+            install_url: "",
         }
     }
 }
@@ -1300,6 +1319,11 @@ const VENDOR_CLIS: &[(&str, VendorCli)] = &[
             version_args: &["--version"],
             bundled_cli: Some(CODEX_BUNDLED_CLI),
             minimum: None,
+            install_command: installer(
+                "curl -fsSL https://chatgpt.com/codex/install.sh | sh",
+                "powershell -ExecutionPolicy ByPass -c \"irm https://chatgpt.com/codex/install.ps1 | iex\"",
+            ),
+            install_url: "https://learn.chatgpt.com/docs/codex/cli",
         },
     ),
     (
@@ -1317,6 +1341,11 @@ const VENDOR_CLIS: &[(&str, VendorCli)] = &[
             version_args: &["--version"],
             bundled_cli: None,
             minimum: None,
+            install_command: installer(
+                "curl -fsSL https://pi.dev/install.sh | sh",
+                "powershell -c \"irm https://pi.dev/install.ps1 | iex\"",
+            ),
+            install_url: "https://pi.dev/",
         },
     ),
     (
@@ -1326,6 +1355,11 @@ const VENDOR_CLIS: &[(&str, VendorCli)] = &[
                 version: "1.5.0",
                 update_command: "agy update",
             }),
+            install_command: installer(
+                "curl -fsSL https://antigravity.google/cli/install.sh | bash",
+                "irm https://antigravity.google/cli/install.ps1 | iex",
+            ),
+            install_url: "https://antigravity.google/docs/getting-started/",
             ..VendorCli::shared("agy", "Antigravity CLI", "agy acp --login")
         },
     ),
@@ -1565,6 +1599,14 @@ fn cli_status(
             .as_ref()
             .map(|cli| if cli.overridden { "override" } else { "auto" }.into()),
         rejected: rejected_candidates(&plan.cli_rejected),
+        install_hint: (!vendor.install_command.is_empty() || !vendor.install_url.is_empty()).then(
+            || InstallHint {
+                name: vendor.display_name.into(),
+                command: (!vendor.install_command.is_empty())
+                    .then(|| vendor.install_command.into()),
+                url: (!vendor.install_url.is_empty()).then(|| vendor.install_url.into()),
+            },
+        ),
     }
 }
 
@@ -1777,6 +1819,7 @@ async fn node_major_reason(
 struct StatusFacts {
     plan: Plan,
     install_reason: Option<String>,
+    node_missing: bool,
     reachable: bool,
     claude_gateway: bool,
 }
@@ -1791,6 +1834,7 @@ impl StatusFacts {
             .is_none_or(locator::reachable_by_name);
         Self {
             install_reason: install_reason(definition),
+            node_missing: definition.distribution.npx.is_some() && node_toolchain_missing(),
             reachable,
             plan,
             claude_gateway: claude_gateway(definition),
@@ -1826,6 +1870,7 @@ pub async fn status_with(
                 node: None,
             },
             install_reason: None,
+            node_missing: false,
             reachable: true,
             claude_gateway: false,
         },
@@ -1844,9 +1889,15 @@ pub async fn status_with(
         }
     }
     let node_reason = node_major_reason(root, &definition, facts.plan.node.as_deref()).await;
-    if node_reason.is_some() && !(chosen && facts.plan.launch.is_ok()) {
+    let node_blocked = node_reason.is_some() && !(chosen && facts.plan.launch.is_ok());
+    if node_blocked {
         reason = node_reason.clone();
     }
+    let node_install_hint = (node_blocked || facts.node_missing).then(|| InstallHint {
+        name: "Node.js".into(),
+        command: None,
+        url: Some(NODE_DOWNLOAD_URL.into()),
+    });
     let version = match (&facts.plan.cli, probe, &facts.plan.launch) {
         (Some(cli), true, launch) => {
             let env = launch
@@ -1912,6 +1963,7 @@ pub async fn status_with(
             .is_some_and(|vendor| vendor.bridge_needs_cli),
         definition,
         runtime: None,
+        node_install_hint,
     }
 }
 

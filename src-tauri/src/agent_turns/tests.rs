@@ -286,6 +286,71 @@ fn scope_rejects_stale_text_invalid_utf16_and_incomplete_snapshots() {
     project.finish(&snapshot);
 }
 
+#[cfg(unix)]
+#[tokio::test]
+async fn scope_starts_when_another_file_could_not_be_snapshotted() {
+    let project = Project::new("scope-symlink");
+    let before = "Frozen first.\n\nAllowed.\n\nFrozen last.\n";
+    project.write("main.tex", before);
+    std::os::unix::fs::symlink("main.tex", project.root.join("figures.tex")).unwrap();
+    let begin = |snapshot: &str| TurnBegin {
+        snapshot_id: Some(snapshot.to_owned()),
+        unavailable: None,
+    };
+
+    // The symbolic link stays a symbolic link: nothing to report, and the
+    // frozen region is still reverted.
+    let snapshot = project.begin();
+    let scope = validate_scope(
+        &project.id,
+        &begin(&snapshot),
+        scope_for(&project, "selection", "Allowed."),
+    )
+    .unwrap();
+    project.write("main.tex", before.replace("Frozen first", "Changed first"));
+    let report = scoped_finish(&project, &snapshot, scope).await;
+    assert!(report.unresolved.is_empty(), "{report:?}");
+    assert_eq!(project.read("main.tex"), before);
+
+    // The unsnapshotted file changes: reconciliation lists it and leaves it alone.
+    let snapshot = project.begin();
+    let scope = validate_scope(
+        &project.id,
+        &begin(&snapshot),
+        scope_for(&project, "selection", "Allowed."),
+    )
+    .unwrap();
+    project.remove("figures.tex");
+    project.write("figures.tex", "A real file now.\n");
+    project.write("main.tex", before.replace("Frozen last", "Changed last"));
+    let report = scoped_finish(&project, &snapshot, scope).await;
+    assert_eq!(report.unresolved, ["figures.tex"]);
+    assert_eq!(project.read("main.tex"), before);
+    assert_eq!(project.read("figures.tex"), "A real file now.\n");
+
+    // The link now points somewhere else: reconciliation lists it as well.
+    project.remove("figures.tex");
+    std::os::unix::fs::symlink("main.tex", project.root.join("figures.tex")).unwrap();
+    project.write("other.tex", "Elsewhere.\n");
+    let snapshot = project.begin();
+    let scope = validate_scope(
+        &project.id,
+        &begin(&snapshot),
+        scope_for(&project, "selection", "Allowed."),
+    )
+    .unwrap();
+    project.remove("figures.tex");
+    std::os::unix::fs::symlink("other.tex", project.root.join("figures.tex")).unwrap();
+    project.write("main.tex", before.replace("Frozen first", "Changed first"));
+    let report = scoped_finish(&project, &snapshot, scope).await;
+    assert_eq!(report.unresolved, ["figures.tex"]);
+    assert_eq!(project.read("main.tex"), before);
+    assert_eq!(
+        std::fs::read_link(project.root.join("figures.tex")).unwrap(),
+        PathBuf::from("other.tex")
+    );
+}
+
 struct Project {
     id: String,
     root: PathBuf,
@@ -867,6 +932,28 @@ fn symbolic_links_are_skipped() {
         changes.skipped,
         [TurnSkipped {
             path: "link.tex".into(),
+            reason: TurnSkipReason::Symlink
+        }]
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_retargeted_symbolic_link_is_reported() {
+    let project = Project::new("turns-symlink-retarget");
+    project.write("main.tex", "text");
+    project.write("first.tex", "one");
+    project.write("second.tex", "two");
+    std::os::unix::fs::symlink("first.tex", project.root.join("figure.tex")).unwrap();
+    let snapshot = project.begin();
+    project.remove("figure.tex");
+    std::os::unix::fs::symlink("second.tex", project.root.join("figure.tex")).unwrap();
+    let changes = project.finish(&snapshot);
+    assert!(changes.files.is_empty());
+    assert_eq!(
+        changes.skipped,
+        [TurnSkipped {
+            path: "figure.tex".into(),
             reason: TurnSkipReason::Symlink
         }]
     );

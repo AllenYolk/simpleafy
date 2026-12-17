@@ -31,12 +31,17 @@
       "bridgeSourceFound": "Value of the Source row: the bridge was found on this computer rather than installed by Simpleafy",
       "setUp": "Button that opens Agent setup in Settings on this agent's card",
       "backgroundTasks": "Muted line about isolated background research tasks, separate from the agent's setup steps",
+      "installCommand": "Line under an agent's next step naming the vendor's own installer; {{name}} is the program and {{command}} its install command, shown as code",
+      "installGuide": "Link under an agent's next step to the program's official install page; {{name}} is the program",
       "builtIn": "Label on a registry search result that is already one of Simpleafy's built-in agents",
       "showAgent": "Button that scrolls to and expands the built-in agent's card"
     },
     "export": {
       "menuItem": "History menu item that saves the conversation as a Markdown or JSON file",
       "uncommitted": "Export header value; {{revision}} is a short Git commit id"
+    },
+    "composer": {
+      "skillToolsHint": "Muted line under the selected skill chip in the agent panel's message box"
     },
     "queue": {
       "queued": "Shown on a message the user typed while a CLI agent was working; it is sent automatically when the agent's turn ends.",

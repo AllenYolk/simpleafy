@@ -107,17 +107,15 @@ pub(crate) fn validate_scope(
     let snapshot_id = begin.snapshot_id.as_deref().ok_or(missing)?;
     let store = lock_store(project_id)?.ok_or(missing)?;
     let snapshot = store.load_snapshot(snapshot_id).ok_or(missing)?;
-    // A partial baseline cannot protect files outside the requested range.
-    if let Some((path, _)) = snapshot
-        .before
-        .iter()
-        .find(|(_, entry)| entry.skip.is_some())
-    {
+    let entry = snapshot.before.get(&scope.path).ok_or(missing)?;
+    // The scoped file is the one whose baseline the range is read from. Other
+    // files Simpleafy could not snapshot are reported by the reconciliation.
+    if entry.skip.is_some() {
         return Err(format!(
-            "Could not snapshot {path}. No scoped prompt was sent."
+            "Could not snapshot {}. No scoped prompt was sent.",
+            scope.path
         ));
     }
-    let entry = snapshot.before.get(&scope.path).ok_or(missing)?;
     let sha = entry.sha256.as_deref().ok_or(missing)?;
     let bytes = store.read_blob(sha, entry.size).ok_or(missing)?;
     let text = std::str::from_utf8(&bytes).map_err(|_| missing)?;

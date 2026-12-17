@@ -577,6 +577,8 @@
       "setUp": "Set up {{name}}",
       "backgroundTasks": "Background tasks: {{reason}}",
       "cliMissingNextStep": "Install {{cli}}, or choose where it's installed.",
+      "installCommand": "Install {{name}} with <command>{{command}}</command>.",
+      "installGuide": "See the <guide>{{name}} install instructions</guide>.",
       "installUnavailable": "Simpleafy can't install this bridge on this computer.",
       "builtIn": "Built in",
       "showAgent": "Show"
@@ -614,7 +616,8 @@
       "tooManyAttachments": "Attach up to 10 files to one message.",
       "imagesUnsupported": "This agent does not accept images. Remove them and try again.",
       "attachmentsNotReady": "Wait for the attachments to finish preparing.",
-      "removeSelection": "Remove quote {{label}}"
+      "removeSelection": "Remove quote {{label}}",
+      "skillToolsHint": "The agent panel has no MCP tools. Simpleafy tells the agent to use the simpleafy command and its own tools, and to say what it could not do."
     },
     "queue": {
       "queued": "Queued: sends when the agent finishes",

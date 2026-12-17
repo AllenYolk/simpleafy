@@ -24,7 +24,7 @@ import { Empty, EmptyDescription, EmptyMedia, EmptyTitle } from "@/components/ui
 import { Input, SEARCH_INPUT } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { AgentLogo } from "@/components/ai/acp/AgentLogo";
-import { ReadinessBadge } from "@/components/ai/acp/AgentReadiness";
+import { AgentInstallHint, ReadinessBadge } from "@/components/ai/acp/AgentReadiness";
 import { bridgeSourceLabel, readinessDetail } from "@/components/ai/acp/agent-copy";
 import { SettingsPath, SettingsPathText } from "@/components/settings/SettingsPath";
 import { useScrollTopOnChange } from "@/hooks/use-scroll-top-on-change";
@@ -199,6 +199,7 @@ function AgentCard({
     t(($) => $.ai.acp.setup.installUnavailable),
   );
   const hasNextStep = Boolean(nextStep || bridgeActionAvailable || agent.taskUnavailableReason);
+  const cliMissing = readiness === "cli-missing";
   const cliTitleId = `acp-agent-${id}-cli-title`;
   const nextStepTitleId = `acp-agent-${id}-next-step-title`;
   const installReasonId = `acp-agent-${id}-install-reason`;
@@ -406,6 +407,12 @@ function AgentCard({
                 >
                   <SettingsPathText text={displayText(nextStep)} />
                 </p>
+              )}
+              {cliMissing && cli?.installHint && (
+                <AgentInstallHint hint={cli.installHint} testId={`acp-agent-install-hint-${id}`} />
+              )}
+              {agent.nodeInstallHint && (
+                <AgentInstallHint hint={agent.nodeInstallHint} testId={`acp-agent-node-hint-${id}`} />
               )}
               <div className="flex flex-wrap gap-2">
                 {bridgeActionAvailable && (
