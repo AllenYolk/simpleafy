@@ -3,8 +3,14 @@ import { i18n } from "@/i18n";
 export const TOUR_IDS = ["home", "workspace", "settings", "ai-settings", "ai"] as const;
 
 export type TourId = (typeof TOUR_IDS)[number];
-export const AVAILABLE_TOUR_IDS = ["home", "workspace"] as const satisfies readonly TourId[];
+export const AVAILABLE_TOUR_IDS = [
+  "home",
+  "workspace",
+  "settings",
+  "ai-settings",
+] as const satisfies readonly TourId[];
 export type AvailableTourId = (typeof AVAILABLE_TOUR_IDS)[number];
+export const AI_TOUR_IDS = ["ai-settings", "ai"] as const satisfies readonly TourId[];
 export type TourStatus = "pending" | "completed" | "dismissed";
 export type TourContext = "home" | "project" | "settings" | "ai";
 export type TourStepKind = "informational" | "required-click" | "required-input" | "transition";
@@ -18,6 +24,7 @@ export interface TourStepDefinition {
   kind: TourStepKind;
   title: string | (() => string);
   content: string | (() => string);
+  requiresAi?: boolean;
   waitForTarget?: boolean;
   placement?: "center" | "auto" | "top" | "bottom" | "left" | "right" | "bottom-end";
 }
@@ -30,6 +37,10 @@ export interface TourDefinition {
   priority: number;
   autoStart?: boolean;
   steps: readonly TourStepDefinition[];
+}
+
+export function tourNeedsAi(id: TourId): boolean {
+  return (AI_TOUR_IDS as readonly TourId[]).includes(id);
 }
 
 export function resolveTourText(value: string | (() => string)): string {
@@ -121,7 +132,7 @@ export const tourRegistry = {
   workspace: {
     id: "workspace",
     label: () => i18n.t(($) => $.onboarding.workspace.label),
-    version: 5,
+    version: 6,
     contexts: ["project"],
     priority: 20,
     steps: [
@@ -197,14 +208,25 @@ export const tourRegistry = {
         waitForTarget: true,
         placement: "left",
       },
+      {
+        id: "workspace-assistant",
+        target: '[data-tour="rail-assistant-toggle"]',
+        kind: "informational",
+        requiresAi: true,
+        title: () => i18n.t(($) => $.onboarding.workspace.assistant.title),
+        content: () => i18n.t(($) => $.onboarding.workspace.assistant.content),
+        waitForTarget: true,
+        placement: "bottom",
+      },
     ],
   },
   settings: {
     id: "settings",
     label: () => i18n.t(($) => $.onboarding.settings.label),
-    version: 3,
+    version: 4,
     contexts: ["settings"],
     priority: 30,
+    autoStart: false,
     steps: [
       {
         id: "settings-navigation",
@@ -261,6 +283,7 @@ export const tourRegistry = {
         target: '[data-tour="settings-ai"]',
         spotlightTarget: '[data-tour="settings-ai-panel"]',
         kind: "transition",
+        requiresAi: true,
         title: () => i18n.t(($) => $.onboarding.settings.ai.title),
         content: () => i18n.t(($) => $.onboarding.settings.ai.content),
         waitForTarget: true,
@@ -271,6 +294,7 @@ export const tourRegistry = {
         target: '[data-tour="settings-cli-agents"]',
         spotlightTarget: '[data-tour="settings-cli-agents-panel"]',
         kind: "transition",
+        requiresAi: true,
         title: () => i18n.t(($) => $.onboarding.settings.cliAgents.title),
         content: () => i18n.t(($) => $.onboarding.settings.cliAgents.content),
         waitForTarget: true,
@@ -321,6 +345,7 @@ export const tourRegistry = {
         target: '[data-tour="settings-mcp-panel"]',
         spotlightTarget: '[data-tour="settings-mcp-panel"]',
         kind: "transition",
+        requiresAi: true,
         title: () => i18n.t(($) => $.onboarding.settings.mcp.title),
         content: () => i18n.t(($) => $.onboarding.settings.mcp.content),
         waitForTarget: true,
@@ -341,9 +366,10 @@ export const tourRegistry = {
   "ai-settings": {
     id: "ai-settings",
     label: () => i18n.t(($) => $.onboarding.aiSettings.label),
-    version: 3,
+    version: 4,
     contexts: ["settings"],
     priority: 35,
+    autoStart: false,
     steps: [
       {
         id: "ai-settings-tabs",
@@ -498,11 +524,12 @@ export function isTourAvailable(id: unknown): id is AvailableTourId {
   return typeof id === "string" && availableTourIds.has(id);
 }
 
-export function toursForContext(context: TourContext): TourDefinition[] {
+export function toursForContext(context: TourContext, aiEnabled: boolean): TourDefinition[] {
   return Object.values(tourRegistry)
     .filter(
       (tour) =>
         isTourAvailable(tour.id) &&
+        (aiEnabled || !tourNeedsAi(tour.id)) &&
         (tour.contexts as readonly TourContext[]).includes(context),
     )
     .sort((a, b) => a.priority - b.priority);

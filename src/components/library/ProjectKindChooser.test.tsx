@@ -44,6 +44,17 @@ describe("ProjectKindChooser", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it("describes only the import sources that work", () => {
+    render(<ProjectKindChooser open onClose={vi.fn()} onChoose={vi.fn()} />);
+
+    const card = screen.getByTestId("project-kind-import");
+    expect(card).toHaveAccessibleDescription(/\.zip archive/);
+    expect(card).toHaveAccessibleDescription(/arXiv paper/);
+    expect(card).toHaveAccessibleDescription(/Git repository/);
+    expect(card).toHaveAccessibleDescription(/Overleaf project/);
+    expect(card).not.toHaveTextContent(/Word|Markdown/);
+  });
+
   it("renders nothing while closed", () => {
     render(<ProjectKindChooser open={false} onClose={vi.fn()} onChoose={vi.fn()} />);
     expect(screen.queryByTestId("project-kind-chooser")).not.toBeInTheDocument();

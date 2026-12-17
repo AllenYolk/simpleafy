@@ -9,6 +9,7 @@ import {
   BookOpen,
   Check,
   ChevronRight,
+  Compass,
   Copy,
   Cpu,
   Database,
@@ -68,6 +69,7 @@ import {
   type GrammarDialect,
 } from "@/store/settings";
 import { useAiEnabled } from "@/store/ai-gate";
+import { startTour } from "@/lib/tour";
 import { useFilesStore } from "@/store/files";
 import {
   appVersion,
@@ -1099,6 +1101,7 @@ function HelpSection() {
   const ext = (url: string) => () => void openExternal(url);
 
   const appIcon = useSettingsStore((s) => s.appIcon);
+  const aiEnabled = useAiEnabled();
 
   const copyDiagnostics = async () => {
     const parts = [`Simpleafy v${version || "?"}`];
@@ -1142,6 +1145,22 @@ function HelpSection() {
       onClick: ext(LICENSE_URL),
       external: true,
     },
+    {
+      icon: Compass,
+      label: t(($) => $.shell.settings.help.resources.settingsTour),
+      onClick: () => startTour("settings"),
+      external: false,
+    },
+    ...(aiEnabled
+      ? [
+          {
+            icon: Compass,
+            label: t(($) => $.shell.settings.help.resources.aiSettingsTour),
+            onClick: () => startTour("ai-settings"),
+            external: false,
+          },
+        ]
+      : []),
   ];
 
   return (

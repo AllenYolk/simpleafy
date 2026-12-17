@@ -1143,6 +1143,8 @@
         "learn": "Learn",
         "license": "License",
         "reportCrash": "Report a crash (attach logs)",
+        "settingsTour": "Take the settings tour",
+        "aiSettingsTour": "Take the AI settings tour",
         "whatsNew": "What's new"
       },
       "resourcesTitle": "Resources",

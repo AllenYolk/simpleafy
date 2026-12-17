@@ -29,6 +29,12 @@ const DESTINATIONS: Partial<Record<string, SettingsTourDestination>> = {
   "settings-shortcuts": { section: "shortcuts" },
   "settings-mcp": { section: "cliAgents", scrollTarget: "ai-mcp" },
   "settings-help": { section: "help" },
+  "ai-settings-tabs": { section: "ai" },
+  "ai-settings-providers": { section: "ai" },
+  "ai-settings-custom-provider": { section: "ai" },
+  "ai-settings-open-instructions": { section: "ai" },
+  "ai-settings-default-model": { section: "ai" },
+  "ai-settings-instructions": { section: "ai" },
 };
 
 export function settingsTourDestination(

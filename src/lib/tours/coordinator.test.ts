@@ -5,9 +5,10 @@ import {
   finishHomeTourAfterProjectCreation,
   missingTargetFallback,
 } from "./coordinator";
+import { toursForContext } from "./registry";
 
 describe("tour coordinator", () => {
-  const ready = { blockingOverlay: false, targetExists: () => true };
+  const ready = { blockingOverlay: false, targetExists: () => true, aiEnabled: true };
 
   it("selects the pending tour for the current context", () => {
     expect(evaluateTour(defaultPersistedTourState(), "home", ready)).toEqual({
@@ -32,7 +33,7 @@ describe("tour coordinator", () => {
     ).toBe("blocked");
   });
 
-  it("does not select tours from disabled contexts", () => {
+  it("does not auto-start a tour inside Settings or on the Agent panel", () => {
     const state = defaultPersistedTourState();
     for (const context of ["settings", "ai"] as const) {
       expect(evaluateTour(state, context, ready)).toEqual({
@@ -40,6 +41,20 @@ describe("tour coordinator", () => {
         reason: "not-pending",
       });
     }
+  });
+
+  it("keeps the AI settings tour out of the settings context while AI is off", () => {
+    const state = defaultPersistedTourState();
+    const aiOff = { ...ready, aiEnabled: false };
+    expect(toursForContext("settings", true).map((tour) => tour.id)).toEqual([
+      "settings",
+      "ai-settings",
+    ]);
+    expect(toursForContext("settings", false).map((tour) => tour.id)).toEqual(["settings"]);
+    expect(evaluateTour(state, "settings", aiOff)).toEqual({
+      tourId: null,
+      reason: "not-pending",
+    });
   });
 
   it("ignores disabled state", () => {
@@ -52,6 +67,7 @@ describe("tour coordinator", () => {
     const result = evaluateTour(state, "home", {
       blockingOverlay: false,
       targetExists: () => false,
+      aiEnabled: true,
     });
     expect(result.reason).toBe("missing-target");
   });

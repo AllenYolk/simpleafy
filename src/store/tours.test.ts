@@ -30,7 +30,7 @@ describe("tour state", () => {
     storage = storageFixture();
   });
 
-  it("defaults only available tours to pending and enabled", () => {
+  it("defaults every available tour to pending and enabled", () => {
     const state = defaultPersistedTourState();
     expect(state.enabled).toBe(true);
     expect(
@@ -157,22 +157,42 @@ describe("tour state", () => {
     expect(store.getState().tours.home.status).toBe("completed");
   });
 
-  it("rejects automatic and manual starts for unavailable tours", () => {
+  it("rejects automatic and manual starts for an unavailable tour", () => {
     const store = createTourState(storage);
-    expect(store.getState().start("settings")).toBe(false);
-    expect(store.getState().restart("ai-settings")).toBe(false);
+    expect(store.getState().start("ai")).toBe(false);
+    expect(store.getState().restart("ai")).toBe(false);
+    expect(store.getState().start("unknown" as never)).toBe(false);
+    expect(store.getState().restart("unknown" as never)).toBe(false);
     expect(store.getState().activeTourId).toBeNull();
-    expect(store.getState().tours.settings.status).toBe("dismissed");
-    expect(store.getState().tours["ai-settings"].status).toBe("dismissed");
+    expect(store.getState().tours.ai.status).toBe("dismissed");
   });
 
-  it("dismisses unavailable tours when older persisted state is migrated", () => {
+  it("starts the settings tours that are now available", () => {
+    const store = createTourState(storage);
+    expect(store.getState().start("settings")).toBe(true);
+    store.getState().stop();
+    expect(store.getState().start("ai-settings")).toBe(true);
+    expect(store.getState().tours.settings.status).toBe("pending");
+    expect(store.getState().tours["ai-settings"].status).toBe("pending");
+  });
+
+  it("makes the newly available tours pending again when older state is migrated", () => {
     const current = defaultPersistedTourState();
-    current.tours.settings.status = "pending";
-    current.tours.ai.status = "completed";
+    current.tours.settings = { status: "dismissed", version: tourRegistry.settings.version - 1 };
+    current.tours["ai-settings"] = {
+      status: "dismissed",
+      version: tourRegistry["ai-settings"].version - 1,
+    };
+    current.tours.workspace = {
+      status: "completed",
+      version: tourRegistry.workspace.version - 1,
+    };
     const migrated = migrateTourState(current);
-    expect(migrated.tours.settings.status).toBe("dismissed");
+    expect(migrated.tours.settings.status).toBe("pending");
+    expect(migrated.tours["ai-settings"].status).toBe("pending");
+    expect(migrated.tours.workspace.status).toBe("pending");
     expect(migrated.tours.ai.status).toBe("dismissed");
+    expect(migrated.enabled).toBe(true);
   });
 
   it("automatically disables after the final pending tour becomes terminal", () => {
@@ -219,11 +239,9 @@ describe("tour state", () => {
     expect(TOUR_IDS.every((id) => store.getState().tours[id].status === "dismissed")).toBe(true);
     store.getState().resetAll();
     expect(store.getState().enabled).toBe(true);
-    expect(
-      AVAILABLE_TOUR_IDS.every(
-        (id) => store.getState().tours[id].status === "pending",
-      ),
-    ).toBe(true);
+    expect(AVAILABLE_TOUR_IDS.every((id) => store.getState().tours[id].status === "pending")).toBe(
+      true,
+    );
     expect(
       TOUR_IDS.filter((id) => !isTourAvailable(id)).every(
         (id) => store.getState().tours[id].status === "dismissed",

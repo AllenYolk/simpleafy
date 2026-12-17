@@ -39,6 +39,7 @@ vi.mock("@/lib/theme", () => ({
 import { TourGuide } from "./TourGuide";
 import { START_TOUR_EVENT, startTour, takeUnheardTourStart } from "@/lib/tour";
 import { tourRegistry } from "@/lib/tours/registry";
+import { useAiGateStore } from "@/store/ai-gate";
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
 import { useTourStore } from "@/store/tours";
@@ -66,6 +67,7 @@ beforeEach(() => {
   useSettingsStore.setState({ newProjectOpen: false, settingsOpen: false });
   useFilesStore.setState({ projectId: null, loading: false });
   useTourStore.setState({ enabled: true, activeTourId: "home", activeStepIndex: 0 });
+  useAiGateStore.setState({ disabled: false, loaded: false });
   themeMocks.preference = "system";
   themeMocks.setPreference.mockClear();
   joyrideMocks.render = false;
@@ -372,10 +374,11 @@ describe("TourGuide overlay reachability", () => {
     document.body.style.pointerEvents = "";
   });
 
-  it("ignores a named tour that is unavailable", () => {
+  it("ignores a named AI tour while AI is off", () => {
     joyrideMocks.render = true;
     useSettingsStore.setState({ settingsOpen: true });
     useTourStore.setState({ activeTourId: null });
+    useAiGateStore.setState({ disabled: true, loaded: true });
     mountTourTarget("ai-settings-tabs", { top: 40, left: 40, width: 240, height: 32 });
 
     render(<TourGuide />);
@@ -390,9 +393,10 @@ describe("TourGuide overlay reachability", () => {
     expect(document.querySelector("[data-tour-tooltip]")).toBeNull();
   });
 
-  it("does not let an unavailable named tour interrupt an available tour", () => {
+  it("does not let a named AI tour interrupt a running tour while AI is off", () => {
     joyrideMocks.render = true;
     useSettingsStore.setState({ settingsOpen: true });
+    useAiGateStore.setState({ disabled: true, loaded: true });
     mountTourTarget("ai-settings-tabs", { top: 40, left: 40, width: 240, height: 32 });
 
     render(<TourGuide />);
@@ -413,7 +417,9 @@ describe("Document watching while a project is open", () => {
     const tours = useTourStore.getState().tours;
     useTourStore.setState({
       activeTourId: null,
-      tours: { ...tours, workspace: { ...tours.workspace, status: "completed" } },
+      tours: Object.fromEntries(
+        Object.entries(tours).map(([id, entry]) => [id, { ...entry, status: "completed" }]),
+      ) as typeof tours,
     });
     useFilesStore.setState({ projectId: "project-1" });
     const observe = vi.spyOn(MutationObserver.prototype, "observe");

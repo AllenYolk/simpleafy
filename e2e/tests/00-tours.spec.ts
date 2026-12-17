@@ -261,8 +261,6 @@ test("welcome is modal and Home creates a real project before Workspace starts",
   await expect(welcome).toBeVisible({ timeout: 30_000 });
   await expect(tauriPage.locator('[data-testid="tour-welcome"] [aria-label*="Close"]')).toHaveCount(0);
 
-  await tauriPage.press('[data-testid="tour-welcome"]', "Escape");
-  await expect(welcome).toBeVisible();
   await tauriPage.evaluate(
     `document.querySelector('[data-testid="tour-welcome"]')?.parentElement?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))`,
   );
@@ -321,6 +319,17 @@ test("welcome is modal and Home creates a real project before Workspace starts",
   ).toBeVisible();
 });
 
+test("welcome can be dismissed without starting the tour", async ({ tauriPage }) => {
+  await loadTours(tauriPage, { home: "pending", workspace: "pending" });
+  const welcome = tauriPage.getByTestId("tour-welcome");
+  await expect(welcome).toBeVisible({ timeout: 30_000 });
+
+  await tauriPage.press('[data-testid="tour-welcome"]', "Escape");
+
+  await expect(welcome).toHaveCount(0);
+  await expect(tauriPage.locator("#react-joyride-portal")).toHaveCount(0);
+});
+
 test("only Getting started and Your workspace remain enabled", async ({
   tauriPage,
 }) => {
@@ -334,8 +343,9 @@ test("only Getting started and Your workspace remain enabled", async ({
     diagram: "pending",
   });
   await tauriPage.click('[data-tour="settings"]');
-  await new Promise((resolve) => setTimeout(resolve, 750));
-  await expect(tauriPage.locator("#react-joyride-portal")).toHaveCount(0);
+  await expect(tauriPage.locator("#react-joyride-portal h2")).toHaveText("Settings", {
+    timeout: 10_000,
+  });
 
   const launchResults = await tauriPage.evaluate<Record<string, string | null>>(
     `(async () => {
@@ -357,7 +367,10 @@ test("only Getting started and Your workspace remain enabled", async ({
     })()`,
   );
   expect(launchResults.workspace).toBe("workspace");
-  for (const id of ["research", "settings", "ai-settings", "ai", "diagram"]) {
+  for (const id of ["settings", "ai-settings", "ai"]) {
+    expect(launchResults[id]).toBe(id);
+  }
+  for (const id of ["research", "diagram"]) {
     expect(launchResults[id]).toBeNull();
   }
 

@@ -21,7 +21,7 @@ For a folder with local project settings, ⌘K → **Save project settings to th
 
 ## Import a project
 
-Click **Import** in the library header. In an empty library, choose **New project** → **Import a project**.
+Click **Import** in the library header. It is there in an empty library too. **New project** → **Import a project** opens the same sources.
 
 | Source | What to enter |
 | --- | --- |

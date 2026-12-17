@@ -30,6 +30,14 @@ vi.mock("react-joyride", async (importOriginal) => {
 
 vi.mock("@/lib/confetti", () => ({ celebrate: vi.fn() }));
 
+const openFolderMocks = vi.hoisted(() => ({
+  openFolderWithPicker: vi.fn(async () => {}),
+}));
+
+vi.mock("@/features/open-folder", () => ({
+  openFolderWithPicker: openFolderMocks.openFolderWithPicker,
+}));
+
 vi.mock("@/lib/theme", () => ({
   useTheme: () => ({
     preference: "system",
@@ -43,6 +51,7 @@ import { TourGuide } from "./TourGuide";
 import { celebrate } from "@/lib/confetti";
 import { START_TOUR_EVENT, startTour } from "@/lib/tour";
 import { tourRegistry, type TourId } from "@/lib/tours/registry";
+import { useAiGateStore } from "@/store/ai-gate";
 import { useFilesStore } from "@/store/files";
 import { useHomeViewStore } from "@/store/home-view";
 import { useSettingsStore } from "@/store/settings";
@@ -108,6 +117,8 @@ beforeEach(() => {
   );
   useTourStore.getState().resetAll();
   useZenStore.getState().end();
+  useAiGateStore.setState({ disabled: false, loaded: false });
+  openFolderMocks.openFolderWithPicker.mockClear();
   useSettingsStore.setState({
     newProjectOpen: false,
     settingsOpen: false,
@@ -151,14 +162,42 @@ describe("Welcome dialog", () => {
     expect(screen.queryByTestId("tour-welcome")).toBeNull();
   });
 
-  it("starts the home tour with the modifier-Enter chord and swallows Escape", () => {
+  it("starts the home tour with the modifier-Enter chord", () => {
     showWelcome();
-
-    expect(fireEvent.keyDown(document.body, { key: "Escape" })).toBe(false);
-    expect(screen.getByTestId("tour-welcome")).toBeInTheDocument();
 
     expect(fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true })).toBe(false);
     expect(current().activeTourId).toBe("home");
+  });
+
+  it("dismisses the welcome on Escape without starting the tour", () => {
+    showWelcome();
+
+    expect(fireEvent.keyDown(document.body, { key: "Escape" })).toBe(false);
+
+    expect(screen.queryByTestId("tour-welcome")).toBeNull();
+    expect(current().activeTourId).toBeNull();
+    expect(useTourStore.getState().tours.home.status).toBe("dismissed");
+  });
+
+  it("dismisses the welcome from Skip", () => {
+    const dialog = showWelcome();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Skip/ }));
+
+    expect(screen.queryByTestId("tour-welcome")).toBeNull();
+    expect(current().activeTourId).toBeNull();
+    expect(useTourStore.getState().tours.home.status).toBe("dismissed");
+  });
+
+  it("opens a folder from the welcome and leaves the tour alone", () => {
+    const dialog = showWelcome();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Open folder" }));
+
+    expect(openFolderMocks.openFolderWithPicker).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("tour-welcome")).toBeNull();
+    expect(current().activeTourId).toBeNull();
+    expect(useTourStore.getState().tours.home.status).toBe("dismissed");
   });
 
   it("keeps the old accent value without offering color customization", () => {
@@ -287,6 +326,19 @@ describe("auto-start", () => {
     expect(current().activeTourId).toBeNull();
   });
 
+  it("does not auto-start a tour when Settings opens", () => {
+    completeTours("home");
+    mount("div", { "data-tour": "settings-navigation" });
+    mount("div", { "data-tour": "ai-settings-tabs" });
+    useTourStore.setState({ activeTourId: null });
+    useSettingsStore.setState({ settingsOpen: true });
+
+    render(<TourGuide />);
+    frame();
+
+    expect(current().activeTourId).toBeNull();
+  });
+
   it("does not auto-start in Zen mode, and starts once Zen mode ends", () => {
     mount("div", { "data-tour": "project-toolbar" });
     useTourStore.setState({ activeTourId: null });
@@ -387,25 +439,36 @@ describe("manual start", () => {
     expect(current().activeTourId).toBe("workspace");
   });
 
-  it("ignores a contextual request where the matching tour is unavailable", () => {
+  it("ignores a contextual request while AI is off", () => {
     completeTours("home", "workspace");
     useTourStore.setState({ activeTourId: null });
     useFilesStore.setState({ projectId: "p1" });
     useSettingsStore.setState({ assistantOpen: true });
+    useAiGateStore.setState({ disabled: true, loaded: true });
     const { unmount } = render(<TourGuide />);
     requestTour();
+    expect(current().activeTourId).toBeNull();
+    requestTour("ai");
+    expect(current().activeTourId).toBeNull();
+    requestTour("ai-settings");
     expect(current().activeTourId).toBeNull();
     unmount();
 
     useSettingsStore.setState({ assistantOpen: false, settingsOpen: true });
-    const second = render(<TourGuide />);
-    requestTour();
-    expect(current().activeTourId).toBeNull();
-    second.unmount();
-
-    useSettingsStore.setState({ settingsOpen: true });
     render(<TourGuide />);
     requestTour();
+    expect(current().activeTourId).toBeNull();
+  });
+
+  it("ignores a contextual request for a settings page", () => {
+    completeTours("home", "workspace");
+    useTourStore.setState({ activeTourId: null });
+    useFilesStore.setState({ projectId: "p1" });
+    useSettingsStore.setState({ settingsOpen: true });
+    render(<TourGuide />);
+
+    requestTour();
+
     expect(current().activeTourId).toBeNull();
   });
 
@@ -418,6 +481,33 @@ describe("manual start", () => {
     requestTour("workspace");
 
     expect(current().activeTourId).toBe("workspace");
+  });
+
+  it("starts the settings tour on an explicit request while Settings is open", () => {
+    completeTours("home", "workspace");
+    useTourStore.setState({ activeTourId: null });
+    useSettingsStore.setState({ settingsOpen: true });
+    render(<TourGuide />);
+
+    requestTour("settings");
+
+    expect(current().activeTourId).toBe("settings");
+  });
+
+  it("opens the Writing AI section when the AI settings tour is asked for", () => {
+    completeTours("home", "workspace");
+    useTourStore.setState({ activeTourId: null });
+    useSettingsStore.setState({ settingsOpen: true });
+    const nav = mount("button", { "data-testid": "settings-section-ai" });
+    const onClick = vi.fn();
+    nav.addEventListener("click", onClick);
+    render(<TourGuide />);
+
+    requestTour("ai-settings");
+    frame();
+
+    expect(current().activeTourId).toBe("ai-settings");
+    expect(onClick).toHaveBeenCalled();
   });
 
   it("lets the latest of two quick requests win", () => {
@@ -501,7 +591,7 @@ describe("keyboard during a tour", () => {
   });
 
   it("completes the tour with the forward chord on the last step", () => {
-    startWorkspaceAt("workspace-source-navigation");
+    startWorkspaceAt("workspace-assistant");
 
     fireEvent.keyDown(document.body, { key: "Enter", metaKey: true });
 
@@ -1008,6 +1098,66 @@ describe("required clicks", () => {
   });
 });
 
+describe("AI switched off", () => {
+  function disableAi() {
+    useAiGateStore.setState({ disabled: true, loaded: true });
+  }
+
+  it("keeps the Agent panel tour dormant when the panel opens", () => {
+    mount("div", { "data-tour": "ai-assistant-header", "data-tour-ready": "true" });
+    useTourStore.setState({ activeTourId: null });
+    useFilesStore.setState({ projectId: "p1" });
+    useSettingsStore.setState({ assistantOpen: true });
+
+    const { unmount } = render(<TourGuide />);
+    frame();
+    expect(current().activeTourId).toBeNull();
+    unmount();
+
+    disableAi();
+    render(<TourGuide />);
+    frame();
+    expect(current().activeTourId).toBeNull();
+  });
+
+  it("skips an AI step at once instead of waiting for its target", () => {
+    disableAi();
+    mount("div", { "data-tour": "project-toolbar" });
+    activate("workspace", "workspace-assistant");
+
+    render(<TourGuide />);
+
+    expect(current().activeTourId).toBeNull();
+    expect(useTourStore.getState().tours.workspace.status).toBe("completed");
+  });
+
+  it("skips an AI step inside the settings tour and keeps going", () => {
+    disableAi();
+    useSettingsStore.setState({ settingsOpen: true });
+    activate("settings", "settings-ai");
+
+    render(<TourGuide />);
+
+    expect(current()).toEqual({
+      activeTourId: "settings",
+      activeStepIndex: stepIndex("settings", "settings-compiler"),
+    });
+  });
+
+  it("stops a running AI tour when the switch turns off", () => {
+    mount("div", { "data-tour": "ai-settings-tabs" });
+    useSettingsStore.setState({ settingsOpen: true });
+    activate("ai-settings", "ai-settings-tabs");
+    render(<TourGuide />);
+    expect(current().activeTourId).toBe("ai-settings");
+
+    act(() => disableAi());
+
+    expect(current().activeTourId).toBeNull();
+    expect(useTourStore.getState().tours["ai-settings"].status).toBe("pending");
+  });
+});
+
 describe("Joyride events", () => {
   it("re-mounts Joyride when it reports a target that is actually there", () => {
     mount("div", { "data-tour": "project-toolbar" });
@@ -1041,7 +1191,7 @@ describe("Joyride events", () => {
     emit({ type: EVENTS.STEP_AFTER, action: ACTIONS.NEXT, status: STATUS.RUNNING });
     expect(current().activeStepIndex).toBe(1);
 
-    act(() => activate("workspace", "workspace-source-navigation"));
+    act(() => activate("workspace", "workspace-assistant"));
     emit({ type: EVENTS.STEP_AFTER, action: ACTIONS.NEXT, status: STATUS.RUNNING });
     expect(useTourStore.getState().tours.workspace.status).toBe("completed");
   });
@@ -1251,8 +1401,8 @@ describe("tooltip", () => {
   });
 
   it("labels the final step Done and offers a way back", () => {
-    mount("div", { "data-tour": "project-preview-content" });
-    const tooltip = renderLive("workspace", "workspace-source-navigation") as HTMLElement;
+    mount("div", { "data-tour": "rail-assistant-toggle" });
+    const tooltip = renderLive("workspace", "workspace-assistant") as HTMLElement;
 
     expect(within(tooltip).getByRole("button", { name: "Last" })).toHaveTextContent("Done");
     expect(within(tooltip).getByTestId("tour-back")).toBeInTheDocument();

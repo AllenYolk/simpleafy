@@ -599,32 +599,28 @@ export function Library() {
         drawsWindowControls ? "gap-0.5 pr-0" : "gap-1 pr-3 sm:pr-4",
       )}
     >
-      {projects.length > 0 ? (
-        <>
-          <BulkDeleteSlot projects={projects} className="shrink-0" />
-          <OpenFolderButton className="size-8 shrink-0 rounded-[6px]" />
-          <ProjectImportMenu
-            align="end"
-            triggerTooltip={t(($) => $.library.home.import)}
-            trigger={(busy) => (
-              <Button
-                data-testid="import-project-button"
-                variant="ghost"
-                size="icon"
-                disabled={busy}
-                aria-label={t(($) => $.library.home.import)}
-                className="size-8 shrink-0 rounded-[6px] p-0 text-muted-foreground hover:bg-[var(--nav-track)] hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
-              >
-                {busy ? (
-                  <Spinner />
-                ) : (
-                  <FolderInput className="size-4" strokeWidth={1.75} />
-                )}
-              </Button>
+      {projects.length > 0 ? <BulkDeleteSlot projects={projects} className="shrink-0" /> : null}
+      <OpenFolderButton className="size-8 shrink-0 rounded-[6px]" />
+      <ProjectImportMenu
+        align="end"
+        triggerTooltip={t(($) => $.library.home.import)}
+        trigger={(busy) => (
+          <Button
+            data-testid="import-project-button"
+            variant="ghost"
+            size="icon"
+            disabled={busy}
+            aria-label={t(($) => $.library.home.import)}
+            className="size-8 shrink-0 rounded-[6px] p-0 text-muted-foreground hover:bg-[var(--nav-track)] hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
+          >
+            {busy ? (
+              <Spinner />
+            ) : (
+              <FolderInput className="size-4" strokeWidth={1.75} />
             )}
-          />
-        </>
-      ) : null}
+          </Button>
+        )}
+      />
       <WindowControls />
     </div>
   );
