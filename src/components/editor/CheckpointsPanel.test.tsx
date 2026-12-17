@@ -1145,6 +1145,41 @@ describe("CheckpointsPanel failure reporting", () => {
     expect(useSettingsStore.getState().versioningOpen).toBe(true);
   });
 
+  it("says in the confirmation that unsaved and later edits will be discarded", async () => {
+    const user = await renderPanel();
+
+    expect(screen.queryByTestId("checkpoint-restore-warning")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Restore V2" }));
+
+    const warning = await screen.findByTestId("checkpoint-restore-warning");
+    expect(warning).toHaveTextContent(
+      "Restoring V2 overwrites your current files and discards unsaved edits and every change made since.",
+    );
+    expect(warning).toHaveTextContent("Simpleafy saves a checkpoint of your current files first");
+    expect(screen.getByRole("button", { name: "Restore files" })).not.toHaveAttribute("title");
+    expect(mocks.checkpointRestore).not.toHaveBeenCalled();
+  });
+
+  it("explains a restore refused because the safety copy could not be saved", async () => {
+    await showRealToasts();
+    mocks.checkpointRestore.mockRejectedValue(
+      '@simpleafy/error:{"code":"checkpoint.restore_safety_copy_failed","params":{},"detail":"Checkpoint not saved. Checkpoint storage is full or not writable."}',
+    );
+    const user = await renderPanel();
+
+    await user.click(screen.getByRole("button", { name: "Restore V2" }));
+    await user.click(screen.getByRole("button", { name: "Restore files" }));
+
+    await waitFor(() =>
+      expect(errorToasts()).toEqual([
+        "Simpleafy didn't restore this version because it couldn't save a checkpoint of your current files first. Nothing was overwritten. (Checkpoint not saved. Checkpoint storage is full or not writable.)",
+      ]),
+    );
+    expect(useSettingsStore.getState().versioningOpen).toBe(true);
+    expect(mocks.applyProjectStateChanged).not.toHaveBeenCalled();
+  });
+
   it("explains a restore refused because the history belongs to a folder", async () => {
     await showRealToasts();
     mocks.checkpointRestore.mockRejectedValue(

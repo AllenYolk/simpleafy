@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   logError: vi.fn(async () => {}),
   notifyError: vi.fn(),
   confirmWindowClose: vi.fn(async () => {}),
+  cancelWindowClose: vi.fn(async () => {}),
   windowAnswersClose: vi.fn(async () => {}),
 }));
 
@@ -42,7 +43,7 @@ vi.mock("@/lib/tauri-windows", () => ({
     for (const handler of [...(mocks.handlers.get("quit-flush-requested") ?? [])]) handler({ payload: restart });
   }),
   confirmWindowClose: mocks.confirmWindowClose,
-  cancelWindowClose: vi.fn(async () => {}),
+  cancelWindowClose: mocks.cancelWindowClose,
   windowAnswersClose: mocks.windowAnswersClose,
 }));
 vi.mock("@/lib/log", () => ({ logError: mocks.logError }));
@@ -124,6 +125,7 @@ beforeEach(() => {
   mocks.cancelQuitFlush.mockReset().mockResolvedValue(undefined);
   mocks.confirmQuitDuringInstall.mockReset().mockResolvedValue(undefined);
   mocks.confirmWindowClose.mockReset().mockResolvedValue(undefined);
+  mocks.cancelWindowClose.mockReset().mockResolvedValue(undefined);
   mocks.windowAnswersClose.mockReset().mockResolvedValue(undefined);
   mocks.flushForQuit.mockReset().mockResolvedValue(undefined);
   mocks.logError.mockClear();
@@ -171,7 +173,7 @@ describe("quit requests after a UI crash", () => {
     expect(mocks.confirmQuitFlush).toHaveBeenCalledTimes(1);
   });
 
-  it("still confirms when the flush fails, because no dialog is left to ask", async () => {
+  it("stays open when the flush fails, because no dialog is left to ask", async () => {
     const failure = new Error("disk full");
     mocks.flushForQuit.mockRejectedValue(failure);
     uninstall = await installQuitFallback();
@@ -181,11 +183,35 @@ describe("quit requests after a UI crash", () => {
 
     requestQuit(false);
 
-    await waitFor(() => expect(mocks.confirmQuitFlush).toHaveBeenCalledWith(false));
+    await waitFor(() => expect(mocks.cancelQuitFlush).toHaveBeenCalledTimes(1));
+    await settle();
+    expect(mocks.confirmQuitFlush).not.toHaveBeenCalled();
     expect(mocks.flushForQuit).toHaveBeenCalledTimes(1);
     expect(mocks.logError).toHaveBeenCalledWith(expect.any(String), failure);
-    expect(mocks.cancelQuitFlush).not.toHaveBeenCalled();
     expect(mocks.notifyError).not.toHaveBeenCalled();
+
+    mocks.flushForQuit.mockResolvedValue(undefined);
+    requestQuit(false);
+
+    await waitFor(() => expect(mocks.confirmQuitFlush).toHaveBeenCalledWith(false));
+    expect(mocks.flushForQuit).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps a crashed window open when its close button cannot save", async () => {
+    const failure = new Error("disk full");
+    mocks.flushForQuit.mockRejectedValue(failure);
+    uninstall = await installQuitFallback();
+    const view = render(<MainWindow crash={false} />);
+    await settle();
+    view.rerender(<MainWindow crash />);
+
+    requestClose();
+
+    await waitFor(() => expect(mocks.cancelWindowClose).toHaveBeenCalledTimes(1));
+    await settle();
+    expect(mocks.confirmWindowClose).not.toHaveBeenCalled();
+    expect(mocks.confirmQuitFlush).not.toHaveBeenCalled();
+    expect(mocks.logError).toHaveBeenCalledWith(expect.any(String), failure);
   });
 
   it("runs one flush for repeated requests while it is still saving", async () => {

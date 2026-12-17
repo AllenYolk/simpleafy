@@ -1,6 +1,11 @@
 import { isTauri } from "@tauri-apps/api/core";
-import { confirmQuitDuringInstall, confirmQuitFlush } from "@/lib/tauri";
-import { confirmWindowClose, requestAppQuit, windowAnswersClose } from "@/lib/tauri-windows";
+import { confirmQuitDuringInstall, confirmQuitFlush, cancelQuitFlush } from "@/lib/tauri";
+import {
+  cancelWindowClose,
+  confirmWindowClose,
+  requestAppQuit,
+  windowAnswersClose,
+} from "@/lib/tauri-windows";
 import { listenHere } from "@/lib/window-events";
 import { logError } from "@/lib/log";
 import { useFilesStore } from "@/store/files";
@@ -60,11 +65,20 @@ export function answerQuitRequest(answer: () => Promise<void>): void {
     });
 }
 
-async function flushThenConfirm(leave: () => Promise<void>): Promise<void> {
+async function flushThenConfirm(
+  leave: () => Promise<void>,
+  stay: () => Promise<void>,
+): Promise<void> {
   try {
     await flushForQuitWithDeadline();
   } catch (error) {
+    // No dialog is left to ask here, so staying is the only answer that keeps
+    // the unsaved edits: the next request tries the save again.
     await logError("save before quitting without the workspace", error);
+    await stay().catch((stayError: unknown) =>
+      logError("stay after a failed save without the workspace", stayError),
+    );
+    return;
   }
   await leave();
 }
@@ -74,11 +88,16 @@ export async function installQuitFallback(): Promise<() => void> {
   const stops = await Promise.all([
     listenHere<boolean>(QUIT_FLUSH_REQUESTED, (event) => {
       if (claims.flush > 0) return;
-      answerQuitRequest(() => flushThenConfirm(() => confirmQuitFlush(event.payload === true)));
+      answerQuitRequest(() =>
+        flushThenConfirm(
+          () => confirmQuitFlush(event.payload === true),
+          () => cancelQuitFlush(),
+        ),
+      );
     }),
     listenHere(WINDOW_CLOSE_REQUESTED, () => {
       if (claims.flush > 0) return;
-      answerQuitRequest(() => flushThenConfirm(confirmWindowClose));
+      answerQuitRequest(() => flushThenConfirm(confirmWindowClose, cancelWindowClose));
     }),
     listenHere(INSTALL_QUIT_BLOCKED, () => {
       if (claims.install > 0) return;

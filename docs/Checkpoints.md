@@ -6,9 +6,11 @@ Press ⌘K and choose **Checkpoints**, or open **More actions → Versioning** i
 
 1. Choose a checkpoint by its date, label or version number. Use **Show files** to check that it contains the files you need.
 2. Click **Compare** to see what changed since that version. To compare two saved drafts, choose **Compare with another checkpoint**. **Diff PDF** shows the changes against your working copy in a [marked-up PDF](SourceControl.md#compare-revisions).
-3. Keep a copy of any newer edits you need. Click **Restore** and confirm. Then compile to check the result.
+3. Click **Restore** and confirm. Then compile to check the result.
 
-**Restore** overwrites your copies of the saved files and brings back any you deleted. Files marked **Not stored** stay as they are.
+**Restore** overwrites your copies of the saved files and brings back any you deleted. Files marked **Not stored** stay as they are. Unsaved edits and every change made since the checkpoint are discarded from your files, and the confirmation says so before you restore.
+
+Before it overwrites anything, Simpleafy saves a checkpoint of your current files, labelled **Before restore**, so you can get them back by restoring that checkpoint. When your files already match a checkpoint, no extra one is saved. If the checkpoint of your current files cannot be saved, Simpleafy does not restore and leaves your files untouched.
 
 If you added `figures/plot.pdf` after the checkpoint, restoring the checkpoint keeps that file. [Git's Restore version](SourceControl.md#restore-a-git-version) removes tracked files added later.
 
