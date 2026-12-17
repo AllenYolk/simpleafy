@@ -36,12 +36,7 @@ describe("tour state", () => {
     expect(
       AVAILABLE_TOUR_IDS.map((id) => [state.tours[id].status, state.tours[id].version]),
     ).toEqual(AVAILABLE_TOUR_IDS.map((id) => ["pending", tourRegistry[id].version]));
-    for (const id of TOUR_IDS.filter((id) => !isTourAvailable(id))) {
-      expect(state.tours[id]).toEqual({
-        status: "dismissed",
-        version: tourRegistry[id].version,
-      });
-    }
+    expect(TOUR_IDS.filter((id) => !isTourAvailable(id))).toEqual([]);
   });
 
   it("persists terminal state but not an interrupted active tour or step", () => {
@@ -141,7 +136,7 @@ describe("tour state", () => {
     store.getState().dismiss();
     expect(store.getState().tours.home.status).toBe("completed");
     expect(store.getState().tours.workspace.status).toBe("dismissed");
-    expect(store.getState().tours.ai.status).toBe("dismissed");
+    expect(store.getState().tours.ai.status).toBe("pending");
   });
 
   it("enables and disables individual tours without resetting the others", () => {
@@ -157,23 +152,23 @@ describe("tour state", () => {
     expect(store.getState().tours.home.status).toBe("completed");
   });
 
-  it("rejects automatic and manual starts for an unavailable tour", () => {
+  it("rejects automatic and manual starts for a tour that does not exist", () => {
     const store = createTourState(storage);
-    expect(store.getState().start("ai")).toBe(false);
-    expect(store.getState().restart("ai")).toBe(false);
     expect(store.getState().start("unknown" as never)).toBe(false);
     expect(store.getState().restart("unknown" as never)).toBe(false);
     expect(store.getState().activeTourId).toBeNull();
-    expect(store.getState().tours.ai.status).toBe("dismissed");
   });
 
-  it("starts the settings tours that are now available", () => {
+  it("starts the settings tours and the Agent panel tour that are now available", () => {
     const store = createTourState(storage);
     expect(store.getState().start("settings")).toBe(true);
     store.getState().stop();
     expect(store.getState().start("ai-settings")).toBe(true);
+    store.getState().stop();
+    expect(store.getState().start("ai")).toBe(true);
     expect(store.getState().tours.settings.status).toBe("pending");
     expect(store.getState().tours["ai-settings"].status).toBe("pending");
+    expect(store.getState().tours.ai.status).toBe("pending");
   });
 
   it("makes the newly available tours pending again when older state is migrated", () => {
@@ -187,11 +182,12 @@ describe("tour state", () => {
       status: "completed",
       version: tourRegistry.workspace.version - 1,
     };
+    current.tours.ai = { status: "dismissed", version: tourRegistry.ai.version - 1 };
     const migrated = migrateTourState(current);
     expect(migrated.tours.settings.status).toBe("pending");
     expect(migrated.tours["ai-settings"].status).toBe("pending");
     expect(migrated.tours.workspace.status).toBe("pending");
-    expect(migrated.tours.ai.status).toBe("dismissed");
+    expect(migrated.tours.ai.status).toBe("pending");
     expect(migrated.enabled).toBe(true);
   });
 
@@ -242,11 +238,7 @@ describe("tour state", () => {
     expect(AVAILABLE_TOUR_IDS.every((id) => store.getState().tours[id].status === "pending")).toBe(
       true,
     );
-    expect(
-      TOUR_IDS.filter((id) => !isTourAvailable(id)).every(
-        (id) => store.getState().tours[id].status === "dismissed",
-      ),
-    ).toBe(true);
+    expect(TOUR_IDS.every((id) => isTourAvailable(id))).toBe(true);
   });
 });
 

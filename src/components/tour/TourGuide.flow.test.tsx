@@ -292,7 +292,7 @@ describe("auto-start", () => {
     expect(current().activeTourId).toBeNull();
   });
 
-  it("does not start the workspace tour while the assistant or a project dialog is open", () => {
+  it("does not start the workspace tour while the Agent panel or a project dialog is open", () => {
     mount("div", { "data-tour": "project-toolbar" });
     useTourStore.setState({ activeTourId: null });
     useFilesStore.setState({ projectId: "p1" });
@@ -307,6 +307,33 @@ describe("auto-start", () => {
     render(<TourGuide />);
     frame();
     expect(current().activeTourId).toBeNull();
+  });
+
+  it("starts the Agent panel tour when its panel opens", () => {
+    mount("div", { "data-tour": "ai-panel-body" });
+    useTourStore.setState({ activeTourId: null });
+    useFilesStore.setState({ projectId: "p1" });
+    useSettingsStore.setState({ assistantOpen: true });
+
+    render(<TourGuide />);
+
+    expect(current()).toEqual({ activeTourId: "ai", activeStepIndex: 0 });
+  });
+
+  it("waits for the Agent panel body before starting its tour", async () => {
+    useTourStore.setState({ activeTourId: null });
+    useFilesStore.setState({ projectId: "p1" });
+    useSettingsStore.setState({ assistantOpen: true });
+    render(<TourGuide />);
+    frame();
+    expect(current().activeTourId).toBeNull();
+
+    await act(async () => {
+      mount("div", { "data-tour": "ai-panel-body" });
+    });
+    frame();
+
+    expect(current().activeTourId).toBe("ai");
   });
 
   it("does not auto-start behind an open settings page", () => {
@@ -926,93 +953,61 @@ describe("settings tour navigation", () => {
   });
 });
 
-describe("assistant tour", () => {
-  function assistantRoot(attributes: Record<string, string>) {
+describe("Agent panel tour", () => {
+  function openPanel() {
     for (const step of tourRegistry.ai.steps) mount("div", { "data-tour": step.target.slice(12, -2) });
-    const root = document.querySelector<HTMLElement>('[data-tour="ai-assistant"]') ??
-      mount("div", { "data-tour": "ai-assistant" });
-    for (const [name, value] of Object.entries(attributes)) root.setAttribute(name, value);
-    return root;
+    mount("div", { "data-tour": "ai-panel" });
+    useFilesStore.setState({ projectId: "p1" });
+    useSettingsStore.setState({ assistantOpen: true });
   }
 
-  it("skips steps that need a configured provider when none is set up", () => {
-    assistantRoot({ "data-tour-ready": "true", "data-tour-configured": "false" });
-    activate("ai", "ai-provider-model");
-    const start = current().activeStepIndex;
-
+  it("stops without completing when the Agent panel closes", () => {
+    openPanel();
+    activate("ai", "ai-timeline");
     render(<TourGuide />);
-    act(() => {
-      vi.advanceTimersByTime(260);
-    });
+    expect(current().activeTourId).toBe("ai");
 
-    expect(current().activeStepIndex).toBe(start + 1);
+    act(() => useSettingsStore.setState({ assistantOpen: false }));
+
+    expect(current().activeTourId).toBeNull();
+    expect(useTourStore.getState().tours.ai.status).toBe("pending");
   });
 
-  it("keeps a step that applies to the current setup", () => {
-    assistantRoot({ "data-tour-ready": "true", "data-tour-configured": "true" });
-    activate("ai", "ai-provider-model");
-    const start = current().activeStepIndex;
-
+  it("stops without completing when the project closes", () => {
+    openPanel();
+    activate("ai", "ai-scope");
     render(<TourGuide />);
-    act(() => {
-      vi.advanceTimersByTime(1_000);
-    });
 
-    expect(current().activeStepIndex).toBe(start);
+    act(() => useFilesStore.setState({ projectId: null }));
+
+    expect(current().activeTourId).toBeNull();
+    expect(useTourStore.getState().tours.ai.status).toBe("pending");
   });
 
-  it("finishes the tour when the final step does not apply", () => {
-    assistantRoot({ "data-tour-ready": "true", "data-tour-configured": "true" });
-    activate("ai", "ai-restore");
-
+  it("ignores a named start while the Agent panel is closed", () => {
+    for (const step of tourRegistry.ai.steps) mount("div", { "data-tour": step.target.slice(12, -2) });
+    useFilesStore.setState({ projectId: "p1" });
+    useTourStore.setState({ activeTourId: null });
     render(<TourGuide />);
+
     act(() => {
-      vi.advanceTimersByTime(260);
+      window.dispatchEvent(new CustomEvent(START_TOUR_EVENT, { detail: "ai" }));
     });
+    frame();
+
+    expect(current().activeTourId).toBeNull();
+    expect(useTourStore.getState().tours.ai.status).toBe("pending");
+  });
+
+  it("completes when the author finishes the last step", () => {
+    openPanel();
+    activate("ai", "ai-input");
+    render(<TourGuide />);
+
+    fireEvent.keyDown(document.body, { key: "Enter", metaKey: true });
 
     expect(current().activeTourId).toBeNull();
     expect(useTourStore.getState().tours.ai.status).toBe("completed");
-  });
-
-  it("keeps skipping backwards after the user stepped back", () => {
-    assistantRoot({ "data-tour-ready": "true", "data-tour-configured": "true" });
-    activate("ai", "ai-prompts");
-    render(<TourGuide />);
-    const prompts = current().activeStepIndex;
-
-    emit({ type: EVENTS.STEP_AFTER, action: ACTIONS.PREV, status: STATUS.RUNNING });
-    expect(current().activeStepIndex).toBe(prompts - 1);
-    act(() => {
-      vi.advanceTimersByTime(1_000);
-    });
-    expect(current().activeStepIndex).toBe(prompts - 1);
-
-    act(() => activate("ai", "ai-connect-provider"));
-    act(() => {
-      vi.advanceTimersByTime(260);
-    });
-
-    expect(current().activeStepIndex).toBe(stepIndex("ai", "ai-connect-provider") - 1);
-  });
-
-  it("waits until the assistant reports ready before skipping", async () => {
-    const root = assistantRoot({ "data-tour-ready": "false", "data-tour-configured": "false" });
-    activate("ai", "ai-input");
-    const start = current().activeStepIndex;
-    render(<TourGuide />);
-    act(() => {
-      vi.advanceTimersByTime(1_000);
-    });
-    expect(current().activeStepIndex).toBe(start);
-
-    await act(async () => {
-      root.setAttribute("data-tour-ready", "true");
-    });
-    act(() => {
-      vi.advanceTimersByTime(260);
-    });
-
-    expect(current().activeStepIndex).toBe(start + 1);
   });
 });
 
@@ -1103,21 +1098,36 @@ describe("AI switched off", () => {
     useAiGateStore.setState({ disabled: true, loaded: true });
   }
 
-  it("keeps the Agent panel tour dormant when the panel opens", () => {
-    mount("div", { "data-tour": "ai-assistant-header", "data-tour-ready": "true" });
+  it("keeps the Agent panel tour dormant when the panel opens while AI is off", () => {
+    mount("div", { "data-tour": "ai-panel-body" });
     useTourStore.setState({ activeTourId: null });
     useFilesStore.setState({ projectId: "p1" });
     useSettingsStore.setState({ assistantOpen: true });
+    disableAi();
 
     const { unmount } = render(<TourGuide />);
     frame();
     expect(current().activeTourId).toBeNull();
     unmount();
 
-    disableAi();
+    useAiGateStore.setState({ disabled: false, loaded: true });
     render(<TourGuide />);
     frame();
+    expect(current().activeTourId).toBe("ai");
+  });
+
+  it("stops a running Agent panel tour when the switch turns off", () => {
+    mount("div", { "data-tour": "ai-panel-body" });
+    useFilesStore.setState({ projectId: "p1" });
+    useSettingsStore.setState({ assistantOpen: true });
+    activate("ai", "ai-panel");
+    render(<TourGuide />);
+    expect(current().activeTourId).toBe("ai");
+
+    act(() => disableAi());
+
     expect(current().activeTourId).toBeNull();
+    expect(useTourStore.getState().tours.ai.status).toBe("pending");
   });
 
   it("skips an AI step at once instead of waiting for its target", () => {
@@ -1168,17 +1178,6 @@ describe("Joyride events", () => {
     emit({ type: EVENTS.TARGET_NOT_FOUND, action: ACTIONS.UPDATE, status: STATUS.RUNNING });
 
     expect(joyrideMocks.mounts).toBe(mounts + 1);
-  });
-
-  it("does not re-mount Joyride while the assistant target is still loading", () => {
-    mount("div", { "data-tour": "ai-assistant-header", "data-tour-ready": "false" });
-    activate("ai", "ai-assistant");
-    render(<TourGuide />);
-    const mounts = joyrideMocks.mounts;
-
-    emit({ type: EVENTS.TARGET_NOT_FOUND, action: ACTIONS.UPDATE, status: STATUS.RUNNING });
-
-    expect(joyrideMocks.mounts).toBe(mounts);
   });
 
   it("advances on next and completes on the final step", () => {

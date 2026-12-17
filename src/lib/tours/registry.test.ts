@@ -96,26 +96,25 @@ describe("tour registry", () => {
     ]);
   });
 
-  it("covers conditional AI states without sending a request", () => {
-    expect(tourRegistry.ai.steps.map((step) => step.id)).toEqual([
-      "ai-assistant",
-      "ai-runtime",
-      "ai-connect-provider",
-      "ai-provider-model",
-      "ai-prompts",
-      "ai-input",
-      "ai-attachments",
-      "ai-history",
-      "ai-usage",
-      "ai-restore",
+  it("walks the Agent panel without sending a request", () => {
+    expect(tourRegistry.ai.steps.map((step) => [step.id, step.target])).toEqual([
+      ["ai-panel", '[data-tour="ai-panel-body"]'],
+      ["ai-agent", '[data-tour="ai-panel-header"]'],
+      ["ai-timeline", '[data-tour="ai-timeline"]'],
+      ["ai-scope", '[data-tour="ai-scope"]'],
+      ["ai-input", '[data-tour="ai-input"]'],
     ]);
     expect(tourRegistry.ai.steps.every((step) => step.kind === "informational")).toBe(true);
-    expect(tourRegistry.ai.steps.find((step) => step.id === "ai-restore")?.target).toBe(
-      '[data-tour="ai-turn-changes"]',
-    );
-    expect(tourRegistry.ai.steps[0].target).toBe('[data-tour="ai-assistant-header"]');
-    expect(tourRegistry.ai.steps[0].spotlightTarget).toBe('[data-tour="ai-assistant"]');
-    expect(tourRegistry.ai.steps[0].placement).toBe("bottom");
+    expect(tourRegistry.ai.steps.every((step) => step.waitForTarget === true)).toBe(true);
+    expect(tourRegistry.ai.steps[0].spotlightTarget).toBe('[data-tour="ai-panel"]');
+  });
+
+  it("names the Agent panel and its CLI agent without the retired assistant wording", () => {
+    expect(resolveTourText(tourRegistry.ai.label)).toBe("Agent panel");
+    for (const step of tourRegistry.ai.steps) {
+      expect(resolveTourText(step.title), step.id).not.toMatch(/assistant|chat/i);
+      expect(resolveTourText(step.content), step.id).not.toMatch(/assistant|chat/i);
+    }
   });
 
   it("keeps the AI settings walkthrough definition intact", () => {
@@ -163,16 +162,18 @@ describe("tour registry copy", () => {
     expect(resolveTourText(() => "thunk")).toBe("thunk");
   });
 
-  it("makes the settings tours available and keeps the AI ones behind the switch", () => {
-    expect(AVAILABLE_TOUR_IDS).toEqual(["home", "workspace", "settings", "ai-settings"]);
+  it("makes every tour available and keeps the AI ones behind the switch", () => {
+    expect(AVAILABLE_TOUR_IDS).toEqual(["home", "workspace", "settings", "ai-settings", "ai"]);
     expect(AVAILABLE_TOUR_IDS.map((id) => resolveTourText(tourRegistry[id].label))).toEqual([
       "Getting started",
       "Your workspace",
       "Settings",
       "AI settings",
+      "Agent panel",
     ]);
     expect(TOUR_IDS.filter(isTourAvailable)).toEqual(AVAILABLE_TOUR_IDS);
-    expect(isTourAvailable("ai")).toBe(false);
+    expect(isTourAvailable("ai")).toBe(true);
+    expect(isTourAvailable("research")).toBe(false);
     expect(toursForContext("home", true).map((tour) => tour.id)).toEqual(["home"]);
     expect(toursForContext("project", true).map((tour) => tour.id)).toEqual(["workspace"]);
     expect(toursForContext("settings", true).map((tour) => tour.id)).toEqual([
@@ -180,7 +181,7 @@ describe("tour registry copy", () => {
       "ai-settings",
     ]);
     expect(toursForContext("settings", false).map((tour) => tour.id)).toEqual(["settings"]);
-    expect(toursForContext("ai", true)).toEqual([]);
+    expect(toursForContext("ai", true).map((tour) => tour.id)).toEqual(["ai"]);
     expect(toursForContext("ai", false)).toEqual([]);
     expect(toursForContext("project", false).map((tour) => tour.id)).toEqual(["workspace"]);
   });
@@ -193,6 +194,7 @@ describe("tour registry copy", () => {
     expect(tours["ai-settings"].autoStart).toBe(false);
     expect(tours.home.autoStart).toBeUndefined();
     expect(tours.workspace.autoStart).toBeUndefined();
+    expect(tours.ai.autoStart).toBeUndefined();
   });
 
   it("marks the tours and steps that describe AI surfaces", () => {

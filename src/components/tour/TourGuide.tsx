@@ -319,37 +319,6 @@ export function tourArrowSide(placement?: string) {
   return (placement ?? "top").split("-")[0];
 }
 
-export function isTourTargetReady(target: string, element: HTMLElement | null) {
-  if (!element) return false;
-  if (
-    target === '[data-tour="ai-assistant"]' ||
-    target === '[data-tour="ai-assistant-header"]'
-  ) {
-    return element.dataset.tourReady === "true";
-  }
-  return true;
-}
-
-export function isAiStepApplicable(stepId: string, root: HTMLElement) {
-  const configured = root.dataset.tourConfigured === "true";
-  if (stepId === "ai-connect-provider") return !configured;
-  if (stepId === "ai-history") return configured;
-  if (stepId === "ai-usage") {
-    return configured && root.dataset.tourHasUsage === "true";
-  }
-  if (stepId === "ai-restore") {
-    return configured && root.dataset.tourHasRestore === "true";
-  }
-  if (
-    stepId === "ai-provider-model" ||
-    stepId === "ai-input" ||
-    stepId === "ai-attachments"
-  ) {
-    return configured;
-  }
-  return true;
-}
-
 function arrowPoints(side: string, base: number, size: number) {
   if (side === "top") return `0,0 ${base / 2},${size} ${base},0`;
   if (side === "bottom") return `${base},${size} ${base / 2},0 0,${size}`;
@@ -850,7 +819,6 @@ export function TourGuide() {
     width: window.innerWidth,
     height: window.innerHeight,
   }));
-  const [aiReadinessRevision, setAiReadinessRevision] = useState(0);
   const reducedMotion = useMemo(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     [],
@@ -961,7 +929,6 @@ export function TourGuide() {
   }, [enabled, homeTourPending, projectId]);
 
   useEffect(() => {
-    void aiReadinessRevision;
     if (showWelcome || activeTourId) return;
     if (!projectId && tours.home.status === "pending" && !libraryReady) return;
     const context = currentContext(projectId, settingsOpen, assistantOpen, chatFloating);
@@ -975,8 +942,7 @@ export function TourGuide() {
             zenActive ||
             newProjectOpen ||
             (settingsOpen && context !== "settings"),
-          targetExists: (target) =>
-            isTourTargetReady(target, document.querySelector<HTMLElement>(target)),
+          targetExists: (target) => document.querySelector(target) !== null,
           aiEnabled,
         },
       );
@@ -1015,7 +981,7 @@ export function TourGuide() {
     });
     observer.observe(document.body, {
       attributes: true,
-      attributeFilter: ["class", "data-tour", "data-tour-ready", "hidden", "style"],
+      attributeFilter: ["class", "data-tour", "hidden", "style"],
       childList: true,
       subtree: true,
     });
@@ -1024,7 +990,6 @@ export function TourGuide() {
   }, [
     activeTourId,
     aiEnabled,
-    aiReadinessRevision,
     assistantOpen,
     chatFloating,
     libraryReady,
@@ -1256,6 +1221,11 @@ export function TourGuide() {
   }, [activeTourId, aiEnabled]);
 
   useEffect(() => {
+    if (activeTourId !== "ai" || (projectId && (chatFloating || assistantOpen))) return;
+    useTourStore.getState().stop();
+  }, [activeTourId, assistantOpen, chatFloating, projectId]);
+
+  useEffect(() => {
     if (!activeTourId) return;
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const restorationTarget = newProjectOpen
@@ -1362,48 +1332,6 @@ export function TourGuide() {
     return settle;
   }, [activeStep, activeStepIndex, activeTourId, aiEnabled, definition]);
 
-  const aiTourLive =
-    enabled && (tours.ai.status === "pending" || activeTourId === "ai");
-  useEffect(() => {
-    if (!aiTourLive) return;
-    let lastReadiness =
-      document
-        .querySelector<HTMLElement>('[data-tour="ai-assistant"]')
-        ?.dataset.tourReady ?? null;
-    const observer = new MutationObserver(() => {
-      const readiness =
-        document
-          .querySelector<HTMLElement>('[data-tour="ai-assistant"]')
-          ?.dataset.tourReady ?? null;
-      if (readiness === lastReadiness) return;
-      lastReadiness = readiness;
-      setAiReadinessRevision((value) => value + 1);
-    });
-    observer.observe(document.body, {
-      attributes: true,
-      attributeFilter: ["data-tour-ready"],
-      childList: true,
-      subtree: true,
-    });
-    return () => observer.disconnect();
-  }, [aiTourLive]);
-
-  useEffect(() => {
-    void aiReadinessRevision;
-    if (!activeStep || activeTourId !== "ai") return;
-    const root = document.querySelector<HTMLElement>('[data-tour="ai-assistant"]');
-    if (root?.dataset.tourReady !== "true") return;
-    if (isAiStepApplicable(activeStep.id, root)) return;
-    const timeout = window.setTimeout(() => {
-      const action = autoSkipAction(
-        navigationDirection.current,
-        activeStepIndex >= (definition?.steps.length ?? 1) - 1,
-      );
-      useTourStore.getState()[action]();
-    }, 250);
-    return () => window.clearTimeout(timeout);
-  }, [activeStep, activeStepIndex, activeTourId, aiReadinessRevision, definition]);
-
   useEffect(() => {
     if (activeTourId !== "home" || activeStep?.id !== "home-create" || !newProjectOpen) return;
     let attempts = 0;
@@ -1459,8 +1387,7 @@ export function TourGuide() {
 
   const onEvent = (data: EventData) => {
     if (data.type === EVENTS.TARGET_NOT_FOUND && activeStep) {
-      const target = document.querySelector<HTMLElement>(activeStep.target);
-      if (isTourTargetReady(activeStep.target, target)) {
+      if (document.querySelector(activeStep.target)) {
         setJoyrideInstance((value) => value + 1);
       }
     }

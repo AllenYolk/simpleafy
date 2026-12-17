@@ -9,6 +9,7 @@ import {
   SidebarViews,
   WorkspaceDockControls,
 } from "@/components/layout/WorkspaceControls";
+import { tourRegistry } from "@/lib/tours/registry";
 import { useAiGateStore } from "@/store/ai-gate";
 import { useSettingsStore } from "@/store/settings";
 import { useFilesStore } from "@/store/files";
@@ -187,6 +188,17 @@ describe("WorkspaceControls", () => {
 
     expect(useSettingsStore.getState().railTab).toBe("search");
     expect(useSettingsStore.getState().showTree).toBe(true);
+  });
+
+  it("keeps the workspace tour's Agent panel step on the toggle that opens the panel", () => {
+    const step = tourRegistry.workspace.steps.find((candidate) => candidate.id === "workspace-assistant");
+    expect(step?.requiresAi).toBe(true);
+    const { rerender } = render(<ThemeProvider><WorkspaceDockControls /></ThemeProvider>);
+    expect(document.querySelector(step?.target ?? "")).toBe(screen.getByTestId("rail-assistant-toggle"));
+
+    useAiGateStore.setState({ disabled: true, loaded: true });
+    rerender(<ThemeProvider><WorkspaceDockControls /></ThemeProvider>);
+    expect(document.querySelector(step?.target ?? "")).toBeNull();
   });
 
   it("offers no agent panel button while AI is turned off", () => {
