@@ -130,6 +130,17 @@ pub(crate) fn validate_scope(
     {
         return Err("The edit scope changed before the turn began. No prompt was sent. Re-select the scope.".into());
     }
+    // The scope has to outlive the process: an interrupted turn is reconciled
+    // against it on the next launch.
+    open::update(project_id, snapshot_id, |record| {
+        record.scope = Some(open::StoredScope {
+            path: scope.path.clone(),
+            label: scope.label.clone(),
+            from,
+            to,
+            whole_file: scope.kind == ScopeKind::File,
+        });
+    });
     Ok(ResolvedScope {
         path: scope.path,
         label: scope.label,
@@ -139,6 +150,23 @@ pub(crate) fn validate_scope(
 }
 
 pub(crate) async fn reconcile_scope<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    state: &crate::state::AppState,
+    project_id: String,
+    snapshot_id: String,
+    scope: ResolvedScope,
+) -> Result<ScopeReconciliation, String> {
+    let report =
+        reconcile_scope_keeping_record(app, state, project_id.clone(), snapshot_id.clone(), scope)
+            .await?;
+    // The turn has settled: nothing is left to recover after a crash.
+    open::remove(&project_id, &snapshot_id);
+    Ok(report)
+}
+
+/// Runs the frozen-region reconciliation and leaves the open-turn record in
+/// place, so an interrupted turn can still be recovered.
+pub(crate) async fn reconcile_scope_keeping_record<R: tauri::Runtime>(
     app: &tauri::AppHandle<R>,
     state: &crate::state::AppState,
     project_id: String,

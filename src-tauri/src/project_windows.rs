@@ -760,10 +760,18 @@ pub fn window_claim_project<R: Runtime>(
     let label = caller_label(&webview)?;
     let claim = registry().claim(&label, &project_id);
     match claim {
-        Claim::Granted => Ok(ClaimReply {
-            granted: true,
-            window: Some(label),
-        }),
+        Claim::Granted => {
+            let handle = app.clone();
+            tauri::async_runtime::spawn(async move {
+                use tauri::Manager as _;
+                let state = handle.state::<crate::state::AppState>();
+                crate::agent_turns::recover_project(&handle, &state, &project_id).await;
+            });
+            Ok(ClaimReply {
+                granted: true,
+                window: Some(label),
+            })
+        }
         Claim::OpenIn(owner) => {
             if !reveal_label(&app, &owner) {
                 registry().forget(&owner);

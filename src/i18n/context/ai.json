@@ -284,6 +284,21 @@
     "historyTrimmed_other": "Shown in the usage popover; older turns of a long chat were left out of the request"
   },
   "turnChanges": {
+    "interrupted": {
+      "title": "Heading of the card shown when an agent turn was cut off by a crash, a force-quit or a power loss",
+      "description": "Explains that the interrupted turn's changes are still on disk and that cloud sync stays paused until they are resolved",
+      "pendingTitle": "Heading above the files an interrupted turn left behind that Simpleafy could not attribute to the turn",
+      "pendingDescription": "Explains why Simpleafy did not revert these files on its own",
+      "restore": "Button that undoes the interrupted turn's own edits to one file and keeps edits made afterwards",
+      "restoreHint": "Tooltip explaining what Restore does to a file of an interrupted turn",
+      "keep": "Button that leaves one file of an interrupted turn as it is and marks it resolved",
+      "notRestorable": "Shown instead of Restore when a file cannot be restored without discarding edits made after the turn was interrupted",
+      "dismiss": "Button that closes an interrupted turn Simpleafy could not reconcile at all",
+      "unrecoverable": "Line above the reason an interrupted turn could not be compared with the project",
+      "restored": "Result line after Restore. {{restored}} is the number of changes undone",
+      "restoredSkipped": "Result line after Restore when some changes were edited again and left alone. {{restored}} and {{skipped}} are counts",
+      "failed": "Error line when resolving an interrupted turn failed"
+    },
     "buildOnly": "Card heading when an agent turn only rewrote TeX build output such as .aux or .log files",
     "undoAll": "Puts back every file the agent turn changed, except build files and files the user also edited",
     "redoAll": "Re-applies every file that Undo all put back",

@@ -29,6 +29,17 @@ When a turn ends, including after cancellation or an error, Simpleafy compares t
 - **Out-of-scope reverted** lists changes that Simpleafy reversed. Inspect the diff and choose **Restore** to keep a change when the file still matches.
 - **Out-of-scope reconciliation issue** lists files Simpleafy could not safely restore. Compare each named file with [Git history](SourceControl.md) or a [checkpoint](Checkpoints.md) before continuing. Concurrent edits can leave changes on disk.
 
+## Interrupted turns
+
+A turn is on record from the moment it starts until its review has run. If Simpleafy closes, crashes or loses power in between, the next launch finds the record, compares the project with the turn's starting versions and reverts the out-of-scope edits it can prove were the turn's own. You get the usual review card in the agent panel. Cloud sync stays paused for that project, and a new turn waits, until the interrupted turn is settled.
+
+Simpleafy cannot revert a file that changed after it last saw the turn write it, because it cannot tell the turn's edits from yours. Such a file is listed in the agent panel with **Restore** and **Keep**:
+
+- **Restore** undoes the turn's own edits to that file and leaves edits made after the interruption in place. A passage you rewrote yourself is left alone.
+- **Keep** leaves the file as it is and settles it.
+
+**Restore** is unavailable for a file the turn added and for a file Simpleafy never saw the turn write. Compare such a file with [Git history](SourceControl.md) or a [checkpoint](Checkpoints.md) before continuing. If the turn's snapshot is gone, Simpleafy says so and keeps the project paused until you dismiss the turn.
+
 ## Control execution permissions
 
 The agent's mode controls which operations require confirmation. The edit scope controls which source changes Simpleafy keeps. With **Full access**, the agent can run commands, use the network and change files outside the project without asking again. Restoring project files cannot undo those actions.

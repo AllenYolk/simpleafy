@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
 import { invoke } from "@tauri-apps/api/core";
-import { agentTurnRedoUnits, agentTurnRevertUnits, turnChangesFrom } from "./agent-turns";
+import { agentTurnRedoUnits, agentTurnRevertUnits, interruptedTurnsFrom, turnChangesFrom } from "./agent-turns";
 
 describe("changes inside a file", () => {
   it("asks the backend to undo or redo the named changes of one file", async () => {
@@ -99,5 +99,49 @@ describe("turnChangesFrom", () => {
 
   it("ignores an unknown unavailable code", () => {
     expect(turnChangesFrom({ files: [], unavailable: "melted" })?.unavailable).toBe("error");
+  });
+});
+
+describe("interruptedTurnsFrom", () => {
+  it("reads the turns an earlier process left open", () => {
+    const parsed = interruptedTurnsFrom([
+      {
+        snapshotId: "snap-1",
+        label: "pi",
+        openedMs: 12,
+        changes: {
+          snapshotId: "snap-1",
+          files: [{ index: 0, path: "main.tex", change: "modified" }],
+          moreFiles: 0,
+          skipped: [],
+          overlapped: false,
+          unavailable: null,
+        },
+        scopeReconciliation: { revertedFiles: 1, revertedUnits: 0, reverted: [], unresolved: ["main.tex"] },
+        pending: [{ path: "main.tex", change: "modified", restorable: true }],
+        unrecoverable: null,
+      },
+    ]);
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0].snapshotId).toBe("snap-1");
+    expect(parsed[0].pending).toEqual([{ path: "main.tex", change: "modified", restorable: true }]);
+    expect(parsed[0].changes.scopeReconciliation?.unresolved).toEqual(["main.tex"]);
+    expect(parsed[0].unrecoverable).toBeUndefined();
+  });
+
+  it("drops malformed rows and keeps the safe defaults", () => {
+    expect(interruptedTurnsFrom(null)).toEqual([]);
+    expect(interruptedTurnsFrom([{ label: "no id" }, "nope"])).toEqual([]);
+    const parsed = interruptedTurnsFrom([
+      {
+        snapshotId: "snap-2",
+        changes: { files: "none" },
+        pending: [{ path: "", change: "modified" }, { path: "a.tex", change: "renamed" }, { path: "b.tex", change: "added" }],
+        unrecoverable: "The interrupted turn could not be compared with the project.",
+      },
+    ]);
+    expect(parsed[0].changes.files).toEqual([]);
+    expect(parsed[0].pending).toEqual([{ path: "b.tex", change: "added", restorable: false }]);
+    expect(parsed[0].unrecoverable).toBe("The interrupted turn could not be compared with the project.");
   });
 });

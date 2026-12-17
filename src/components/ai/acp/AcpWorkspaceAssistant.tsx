@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { listen } from "@tauri-apps/api/event";
 import { i18n } from "@/i18n";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,13 @@ import {
   type ModeControl, type ModelControl,
 } from "./acp-controls";
 import { TurnTimeline } from "./TurnTimeline";
+import { InterruptedTurnCard } from "@/components/ai/turns/InterruptedTurnCard";
+import {
+  AGENT_TURN_RECOVERY_EVENT,
+  agentTurnRecoveries,
+  interruptedTurnsFrom,
+  type InterruptedTurn,
+} from "@/lib/agent-turns";
 import { useTurnTimelineStore } from "@/store/turn-timeline";
 import { List } from "lucide-react";
 import { AcpSignIn } from "./AcpSignIn";
@@ -95,6 +103,29 @@ export function AcpWorkspaceAssistant({
   );
   const [busy, setBusy] = useState(false);
   const [connecting, setConnecting] = useState(false);
+  const [interrupted, setInterrupted] = useState<InterruptedTurn[]>([]);
+  const loadInterrupted = useCallback(() => {
+    void agentTurnRecoveries(projectId)
+      .then((turns) => setInterrupted(interruptedTurnsFrom(turns)))
+      .catch(() => setInterrupted([]));
+  }, [projectId]);
+  useEffect(() => { loadInterrupted(); }, [loadInterrupted]);
+  useEffect(() => {
+    let stop: (() => void) | null = null;
+    let closed = false;
+    void listen(AGENT_TURN_RECOVERY_EVENT, (event) => {
+      if (event.payload === projectId) loadInterrupted();
+    })
+      .then((unlisten) => {
+        if (closed) unlisten();
+        else stop = unlisten;
+      })
+      .catch(() => {});
+    return () => {
+      closed = true;
+      stop?.();
+    };
+  }, [projectId, loadInterrupted]);
   const [cancellingStart, setCancellingStart] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const nearBottomRef = useRef(true);
@@ -484,6 +515,14 @@ export function AcpWorkspaceAssistant({
 
   const statusBanners = () => (
     <>
+      {interrupted.map((turn) => (
+        <InterruptedTurnCard
+          key={turn.snapshotId}
+          projectId={projectId}
+          turn={turn}
+          onResolved={loadInterrupted}
+        />
+      ))}
       <TrustRequiredNotice
         projectId={projectId}
         reason={t(($) => $.errors.trust.agents)}

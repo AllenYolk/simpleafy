@@ -27,11 +27,15 @@ pub(super) fn sha256_hex(bytes: &[u8]) -> String {
     hex
 }
 
-fn is_sha256(name: &str) -> bool {
+pub(super) fn is_sha256(name: &str) -> bool {
     name.len() == 64
         && name
             .bytes()
             .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+pub(super) fn store_root() -> Result<PathBuf, String> {
+    Ok(crate::paths::simpleafy_root()?.join(STORE_DIR))
 }
 
 pub(super) fn store_dir(project_id: &str) -> Result<PathBuf, String> {

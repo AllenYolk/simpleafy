@@ -1023,6 +1023,21 @@
     "recompile": "Recompile and check for errors"
   },
   "turnChanges": {
+    "interrupted": {
+      "title": "This turn was interrupted",
+      "description": "Simpleafy closed before this turn finished. Its changes are still on disk, and cloud sync stays paused for this project until you resolve them.",
+      "pendingTitle": "Files Simpleafy left alone",
+      "pendingDescription": "These files changed after the turn was interrupted, so Simpleafy cannot tell the turn's edits from yours.",
+      "restore": "Restore",
+      "restoreHint": "Undoes the turn's own edits and keeps edits made afterwards.",
+      "keep": "Keep",
+      "notRestorable": "Restore is unavailable for this file. Compare it with Git history or a checkpoint before continuing.",
+      "dismiss": "Dismiss",
+      "unrecoverable": "Simpleafy could not reconcile this turn.",
+      "restored": "Restored {{restored}} changes.",
+      "restoredSkipped": "Restored {{restored}} changes and left {{skipped}} edited ones alone.",
+      "failed": "This turn could not be resolved. Try again."
+    },
     "scopeReconciled": "Frozen changes reverted: {{files}} files, {{units}} changes inside a file.",
     "outOfScopeReverted_one": "Out-of-scope reverted ({{count}})",
     "outOfScopeReverted_other": "Out-of-scope reverted ({{count}})",
