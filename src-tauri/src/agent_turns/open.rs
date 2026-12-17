@@ -63,7 +63,9 @@ pub(super) struct Observed {
 #[serde(rename_all = "camelCase")]
 pub(super) struct PendingFile {
     pub(super) path: String,
-    pub(super) change: TurnChangeKind,
+    /// Unknown for a file the comparison could not read or keep.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) change: Option<TurnChangeKind>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -343,7 +345,16 @@ pub(super) fn observe(
         return;
     }
     update(project_id, snapshot_id, |record| {
-        for (path, observed) in seen {
+        for (path, mut observed) in seen {
+            // A file Simpleafy wrote during the turn stays the author's: a
+            // later observation must not make it look like the turn's own edit.
+            if record
+                .observed
+                .get(&path)
+                .is_some_and(|seen| seen.app_write)
+            {
+                observed.app_write = true;
+            }
             record.observed.insert(path, observed);
         }
     });

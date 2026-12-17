@@ -42,7 +42,7 @@ export interface TurnChanges {
   unavailable: TurnUnavailable | null;
   scopeReconciliation?: ScopeReconciliation;
 }
-export interface PendingFile { path: string; change: TurnChangeKind; restorable: boolean }
+export interface PendingFile { path: string; change: TurnChangeKind | null; restorable: boolean }
 export interface InterruptedTurn {
   snapshotId: string;
   label: string;
@@ -215,8 +215,10 @@ export function turnChangesFrom(value: unknown): TurnChanges | null {
 
 function pendingFileFrom(value: unknown): PendingFile | null {
   const row = record(value);
-  const change = oneOf(row?.change, CHANGE_KINDS);
-  if (!row || typeof row.path !== "string" || !row.path || !change) return null;
+  if (!row || typeof row.path !== "string" || !row.path) return null;
+  // A file the comparison could not read or keep has no change kind.
+  const change = row.change == null ? null : oneOf(row.change, CHANGE_KINDS);
+  if (row.change != null && !change) return null;
   return { path: row.path, change, restorable: row.restorable === true };
 }
 

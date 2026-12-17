@@ -136,12 +136,20 @@ describe("interruptedTurnsFrom", () => {
       {
         snapshotId: "snap-2",
         changes: { files: "none" },
-        pending: [{ path: "", change: "modified" }, { path: "a.tex", change: "renamed" }, { path: "b.tex", change: "added" }],
+        pending: [
+          { path: "", change: "modified" },
+          { path: "a.tex", change: "renamed" },
+          { path: "b.tex", change: "added" },
+          { path: "huge.tex", restorable: false },
+        ],
         unrecoverable: "The interrupted turn could not be compared with the project.",
       },
     ]);
     expect(parsed[0].changes.files).toEqual([]);
-    expect(parsed[0].pending).toEqual([{ path: "b.tex", change: "added", restorable: false }]);
+    expect(parsed[0].pending).toEqual([
+      { path: "b.tex", change: "added", restorable: false },
+      { path: "huge.tex", change: null, restorable: false },
+    ]);
     expect(parsed[0].unrecoverable).toBe("The interrupted turn could not be compared with the project.");
   });
 });

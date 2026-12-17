@@ -27,7 +27,7 @@ pub(crate) const RECOVERY_EVENT: &str = "agent-turn-recovery";
 #[serde(rename_all = "camelCase")]
 pub struct PendingFileView {
     pub path: String,
-    pub change: TurnChangeKind,
+    pub change: Option<TurnChangeKind>,
     /// The turn's edits to this file can still be undone without touching
     /// edits made after the turn was interrupted.
     pub restorable: bool,
@@ -73,13 +73,15 @@ fn limits() -> Limits {
     }
 }
 
-fn recovery_locks() -> &'static Mutex<BTreeMap<String, Arc<tokio::sync::Mutex<()>>>> {
-    static LOCKS: std::sync::OnceLock<Mutex<BTreeMap<String, Arc<tokio::sync::Mutex<()>>>>> =
+type RecoveryLock = Arc<tokio::sync::Mutex<()>>;
+
+fn recovery_locks() -> &'static Mutex<BTreeMap<String, RecoveryLock>> {
+    static LOCKS: std::sync::OnceLock<Mutex<BTreeMap<String, RecoveryLock>>> =
         std::sync::OnceLock::new();
     LOCKS.get_or_init(|| Mutex::new(BTreeMap::new()))
 }
 
-fn lock_for(project_id: &str) -> Arc<tokio::sync::Mutex<()>> {
+fn lock_for(project_id: &str) -> RecoveryLock {
     let mut locks = recovery_locks()
         .lock()
         .unwrap_or_else(PoisonError::into_inner);
@@ -98,7 +100,9 @@ pub(crate) fn quarantine_interrupted_turns() -> Vec<String> {
     for project in &projects {
         for record in open::list(project) {
             if !record.interrupted {
-                open::update(project, &record.snapshot_id, |record| record.interrupted = true);
+                open::update(project, &record.snapshot_id, |record| {
+                    record.interrupted = true
+                });
             }
         }
         crate::cloud::gate::mark_reconcile_blocked(project);
@@ -179,6 +183,10 @@ fn rehydrate_scope(
     })
 }
 
+/// The files the recovery must not touch on its own, with every file the turn
+/// changed.
+type Protected = (BTreeSet<String>, Vec<(String, TurnChangeKind)>);
+
 /// Flags every change that cannot be attributed to the turn alone, so neither
 /// the reconciliation nor the review card ever reverts it on its own.
 fn flag_unattributable(
@@ -187,7 +195,7 @@ fn flag_unattributable(
     record: &OpenTurn,
     root: &Path,
     everything: bool,
-) -> Option<(BTreeSet<String>, Vec<(String, TurnChangeKind)>)> {
+) -> Option<Protected> {
     let store = lock_store(project_id).ok()??;
     let mut snapshot = store.load_snapshot(snapshot_id)?;
     let finish = snapshot.finish.as_mut()?;
@@ -209,10 +217,18 @@ fn flag_unattributable(
 
 fn unavailable_message(reason: TurnUnavailable) -> String {
     match reason {
-        TurnUnavailable::TooLarge => "The project is too large to compare with the interrupted turn.".into(),
-        TurnUnavailable::TooManyFiles => "The project has too many files to compare with the interrupted turn.".into(),
-        TurnUnavailable::Timeout => "Comparing the project with the interrupted turn took too long.".into(),
-        TurnUnavailable::Error => "The interrupted turn could not be compared with the project.".into(),
+        TurnUnavailable::TooLarge => {
+            "The project is too large to compare with the interrupted turn.".into()
+        }
+        TurnUnavailable::TooManyFiles => {
+            "The project has too many files to compare with the interrupted turn.".into()
+        }
+        TurnUnavailable::Timeout => {
+            "Comparing the project with the interrupted turn took too long.".into()
+        }
+        TurnUnavailable::Error => {
+            "The interrupted turn could not be compared with the project.".into()
+        }
     }
 }
 
@@ -227,8 +243,15 @@ fn prepare(project_id: &str, record: &OpenTurn) -> Prepared {
         .and_then(|scope| rehydrate_scope(project_id, snapshot_id, scope));
     // A scope whose baseline text is gone cannot say what was out of scope.
     let everything = record.scope.is_some() && scope.is_none();
-    if let Err(reason) = compare_turn(project_id, snapshot_id, None, &limits()) {
-        return Prepared::Unavailable(unavailable_message(reason));
+    match compare_turn(project_id, snapshot_id, None, &limits()) {
+        Ok(changes) => {
+            // A scoped turn whose comparison failed in the earlier process was
+            // never reconciled, and nothing here can reconcile it either.
+            if let (Some(_), Some(reason)) = (&record.scope, changes.unavailable) {
+                return Prepared::Unavailable(unavailable_message(reason));
+            }
+        }
+        Err(reason) => return Prepared::Unavailable(unavailable_message(reason)),
     }
     match flag_unattributable(project_id, snapshot_id, record, &location.root, everything) {
         Some((protect, changed)) => Prepared::Ready {
@@ -255,7 +278,7 @@ async fn recover_turn<R: tauri::Runtime>(
     let owned = record.clone();
     let prepared = blocking(move || prepare(&project, &owned))
         .await
-        .unwrap_or_else(|error| Prepared::Unavailable(error));
+        .unwrap_or_else(Prepared::Unavailable);
     let (scope, protect, changed) = match prepared {
         Prepared::Skip => return,
         Prepared::Unavailable(message) => {
@@ -284,32 +307,26 @@ async fn recover_turn<R: tauri::Runtime>(
         .await
         {
             Ok(report) => {
-                let changed_paths: BTreeSet<&str> =
-                    changed.iter().map(|(path, _)| path.as_str()).collect();
-                pending.extend(
-                    report
-                        .unresolved
-                        .iter()
-                        .filter(|path| changed_paths.contains(path.as_str()))
-                        .cloned(),
-                );
+                // Every file the reconciliation could not revert safely waits
+                // for the author, including the ones the comparison skipped.
+                pending.extend(report.unresolved.iter().cloned());
                 reconciliation = Some(report);
             }
             Err(error) => {
-                log(format!(
-                    "Could not reconcile an interrupted turn: {error}"
-                ));
+                log(format!("Could not reconcile an interrupted turn: {error}"));
                 // Nothing is known about what was reverted: ask about every file.
                 pending.extend(changed.iter().map(|(path, _)| path.clone()));
             }
         }
     }
-    let files: Vec<open::PendingFile> = changed
+    let files: Vec<open::PendingFile> = pending
         .iter()
-        .filter(|(path, _)| pending.contains(path))
-        .map(|(path, change)| open::PendingFile {
+        .map(|path| open::PendingFile {
             path: path.clone(),
-            change: *change,
+            change: changed
+                .iter()
+                .find(|(changed, _)| changed == path)
+                .map(|(_, change)| *change),
         })
         .collect();
     if files.is_empty() {
@@ -473,9 +490,11 @@ fn interrupted_turns(project_id: &str) -> Vec<InterruptedTurn> {
                 .iter()
                 .map(|file| {
                     let restorable = match (&store, &finish) {
-                        (Some(store), Some(finish)) => change_of(finish, &file.path).is_some_and(
-                            |change| restorable(project_id, &record, store, &location.root, change),
-                        ),
+                        (Some(store), Some(finish)) => {
+                            change_of(finish, &file.path).is_some_and(|change| {
+                                restorable(project_id, &record, store, &location.root, change)
+                            })
+                        }
                         _ => false,
                     };
                     PendingFileView {

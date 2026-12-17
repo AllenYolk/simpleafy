@@ -400,10 +400,7 @@ pub(crate) fn note_app_write(project_id: &str, relative_path: &str) {
         for turn in turns.iter_mut() {
             turn.app_writes.insert(path.clone());
         }
-        turns
-            .iter()
-            .map(|turn| turn.snapshot_id.clone())
-            .collect()
+        turns.iter().map(|turn| turn.snapshot_id.clone()).collect()
     };
     let Ok(location) = crate::project_location::locate(project_id) else {
         return;

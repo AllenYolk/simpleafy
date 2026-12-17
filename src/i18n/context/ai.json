@@ -295,8 +295,10 @@
       "notRestorable": "Shown instead of Restore when a file cannot be restored without discarding edits made after the turn was interrupted",
       "dismiss": "Button that closes an interrupted turn Simpleafy could not reconcile at all",
       "unrecoverable": "Line above the reason an interrupted turn could not be compared with the project",
-      "restored": "Result line after Restore. {{restored}} is the number of changes undone",
-      "restoredSkipped": "Result line after Restore when some changes were edited again and left alone. {{restored}} and {{skipped}} are counts",
+      "restored_one": "Result line after Restore. {{count}} is the number of changes undone",
+      "restored_other": "Result line after Restore. {{count}} is the number of changes undone",
+      "restoredSkipped_one": "Result line after Restore when some changes were edited again and left alone. {{count}} and {{skipped}} are counts",
+      "restoredSkipped_other": "Result line after Restore when some changes were edited again and left alone. {{count}} and {{skipped}} are counts",
       "failed": "Error line when resolving an interrupted turn failed"
     },
     "buildOnly": "Card heading when an agent turn only rewrote TeX build output such as .aux or .log files",

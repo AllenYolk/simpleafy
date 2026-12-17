@@ -48,10 +48,10 @@ export function InterruptedTurnCard({
       setNote(
         outcome.skipped > 0
           ? t(($) => $.ai.turnChanges.interrupted.restoredSkipped, {
-              restored: outcome.restored,
+              count: outcome.restored,
               skipped: outcome.skipped,
             })
-          : t(($) => $.ai.turnChanges.interrupted.restored, { restored: outcome.restored }),
+          : t(($) => $.ai.turnChanges.interrupted.restored, { count: outcome.restored }),
       );
     });
 

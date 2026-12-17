@@ -110,7 +110,7 @@ describe("InterruptedTurnCard", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Restore" }));
     expect(
-      await screen.findByText("Restored 1 changes and left 1 edited ones alone."),
+      await screen.findByText("Restored 1 change. 1 left alone because they were edited again."),
     ).toBeInTheDocument();
   });
 

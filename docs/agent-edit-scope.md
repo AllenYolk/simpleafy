@@ -31,14 +31,14 @@ When a turn ends, including after cancellation or an error, Simpleafy compares t
 
 ## Interrupted turns
 
-A turn is on record from the moment it starts until its review has run. If Simpleafy closes, crashes or loses power in between, the next launch finds the record, compares the project with the turn's starting versions and reverts the out-of-scope edits it can prove were the turn's own. You get the usual review card in the agent panel. Cloud sync stays paused for that project, and a new turn waits, until the interrupted turn is settled.
+A turn is on record from the moment it starts until its review has run. If Simpleafy closes, crashes or loses power in between, the next launch finds the record, compares the project with the turn's starting versions and reverts the out-of-scope edits it can prove were the turn's own. You get the usual review card in the agent panel. Cloud sync stays paused for that project, and a new turn waits, until the interrupted turn is settled. Resuming sync for the project is refused until then.
 
-Simpleafy cannot revert a file that changed after it last saw the turn write it, because it cannot tell the turn's edits from yours. Such a file is listed in the agent panel with **Restore** and **Keep**:
+Simpleafy cannot revert a file that changed after it last saw the turn write it, or that Simpleafy itself wrote during the turn, because it cannot tell the turn's edits from yours. Such a file is listed in the agent panel with **Restore** and **Keep**:
 
 - **Restore** undoes the turn's own edits to that file and leaves edits made after the interruption in place. A passage you rewrote yourself is left alone.
 - **Keep** leaves the file as it is and settles it.
 
-**Restore** is unavailable for a file the turn added and for a file Simpleafy never saw the turn write. Compare such a file with [Git history](SourceControl.md) or a [checkpoint](Checkpoints.md) before continuing. If the turn's snapshot is gone, Simpleafy says so and keeps the project paused until you dismiss the turn.
+**Restore** is unavailable for a file the turn added, for a file Simpleafy never saw the turn write, and for a file the comparison could not read or keep. Compare such a file with [Git history](SourceControl.md) or a [checkpoint](Checkpoints.md) before continuing. If the turn's snapshot is gone, or its changes could not be compared with the project, Simpleafy says so and keeps the project paused until you dismiss the turn.
 
 ## Control execution permissions
 

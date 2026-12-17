@@ -1768,7 +1768,10 @@ fn begin_scope(project: &Project, kind: &str, selected: &str) -> (String, Resolv
 fn seen(project: &Project, paths: &[&str]) {
     note_observed_changes(
         &project.id,
-        &paths.iter().map(|path| (*path).to_owned()).collect::<Vec<_>>(),
+        &paths
+            .iter()
+            .map(|path| (*path).to_owned())
+            .collect::<Vec<_>>(),
     );
 }
 
@@ -1791,7 +1794,10 @@ async fn a_scoped_turn_stays_on_record_until_its_reconciliation_has_run() {
     let (snapshot, scope) = begin_scope(&project, "file", &project.read("main.tex"));
     let record = open::read(&project.id, &snapshot).unwrap();
     let stored = record.scope.expect("the scope is recorded with the turn");
-    assert_eq!((stored.path.as_str(), stored.whole_file), ("main.tex", true));
+    assert_eq!(
+        (stored.path.as_str(), stored.whole_file),
+        ("main.tex", true)
+    );
     project.write("main.tex", "Rewritten");
     project.finish(&snapshot);
     assert!(
@@ -1878,7 +1884,11 @@ async fn a_file_edited_after_the_crash_is_never_overwritten() {
     assert_eq!(turns[0].pending.len(), 1);
     assert_eq!(turns[0].pending[0].path, "main.tex");
     assert!(turns[0].pending[0].restorable);
-    assert_eq!(project.read("main.tex"), later, "nothing is reverted on its own");
+    assert_eq!(
+        project.read("main.tex"),
+        later,
+        "nothing is reverted on its own"
+    );
     assert!(has_unsettled_turn(&project.id));
 
     let generation = crate::project::project_mutation_generation(project.id.clone()).unwrap();
@@ -2011,4 +2021,118 @@ async fn an_interrupted_turn_without_a_snapshot_waits_for_the_author() {
     assert!(has_unsettled_turn(&project.id));
     assert!(recovery::settle_interrupted_file(&project.id, &snapshot, None).unwrap());
     assert!(!has_unsettled_turn(&project.id));
+}
+
+#[tokio::test]
+async fn a_scoped_turn_whose_comparison_failed_waits_for_the_author() {
+    let project = Project::new("interrupted-unavailable");
+    let before = "Frozen first.\n\nAllowed text.\n";
+    project.write("main.tex", before);
+    let (snapshot, _scope) = begin_scope(&project, "selection", "Allowed text.");
+    let after = before.replace("Frozen first", "Changed first");
+    project.write("main.tex", &after);
+    // The turn ends, but its comparison cannot complete.
+    let changes = finish_with(
+        &project.id,
+        &snapshot,
+        None,
+        &Limits {
+            max_files: 0,
+            ..Limits::DEFAULT
+        },
+    );
+    assert!(changes.unavailable.is_some());
+    assert!(open::read(&project.id, &snapshot).is_some());
+    forget_open_turns();
+    quarantine_interrupted_turns();
+
+    let app = app();
+    let turns = recover_project(
+        app.handle(),
+        &app.state::<crate::state::AppState>(),
+        &project.id,
+    )
+    .await;
+    assert_eq!(turns.len(), 1);
+    assert!(turns[0].unrecoverable.is_some());
+    assert!(turns[0].pending.is_empty());
+    assert!(has_unsettled_turn(&project.id));
+    assert_eq!(
+        project.read("main.tex"),
+        after,
+        "the out-of-scope change is neither reverted nor adopted"
+    );
+    assert!(recovery::settle_interrupted_file(&project.id, &snapshot, None).unwrap());
+    assert!(!has_unsettled_turn(&project.id));
+}
+
+#[tokio::test]
+async fn a_file_the_comparison_skipped_waits_for_the_author() {
+    let project = Project::new("interrupted-skipped");
+    let before = "Frozen first.\n\nAllowed text.\n";
+    project.write("main.tex", before);
+    let (snapshot, _scope) = begin_scope(&project, "selection", "Allowed text.");
+    project.write("main.tex", before.replace("Frozen first", "Changed first"));
+    // Too large for the comparison to keep.
+    project.write("huge.tex", vec![b'x'; 26 * 1024 * 1024]);
+    seen(&project, &["main.tex"]);
+    forget_open_turns();
+    quarantine_interrupted_turns();
+
+    let app = app();
+    let turns = recover_project(
+        app.handle(),
+        &app.state::<crate::state::AppState>(),
+        &project.id,
+    )
+    .await;
+    assert_eq!(turns.len(), 1);
+    assert_eq!(turns[0].pending.len(), 1);
+    assert_eq!(turns[0].pending[0].path, "huge.tex");
+    assert!(!turns[0].pending[0].restorable);
+    assert!(has_unsettled_turn(&project.id));
+    assert_eq!(
+        project.read("main.tex"),
+        before,
+        "the out-of-scope change in a comparable file is still reverted"
+    );
+    assert!(recovery::settle_interrupted_file(&project.id, &snapshot, Some("huge.tex")).unwrap());
+    assert!(!has_unsettled_turn(&project.id));
+    assert!(project.exists("huge.tex"));
+}
+
+#[tokio::test]
+async fn a_file_simpleafy_wrote_during_the_turn_stays_the_authors() {
+    let project = Project::new("interrupted-app-write");
+    let before = "Frozen first.\n\nAllowed text.\n";
+    project.write("main.tex", before);
+    let (_snapshot, _scope) = begin_scope(&project, "selection", "Allowed text.");
+    // The author saves in the editor, then the turn writes the file again.
+    project.write(
+        "main.tex",
+        before.replace("Frozen first", "The author saved this"),
+    );
+    note_app_write(&project.id, "main.tex");
+    let after = before.replace("Frozen first", "Changed first");
+    project.write("main.tex", &after);
+    seen(&project, &["main.tex"]);
+    forget_open_turns();
+    quarantine_interrupted_turns();
+
+    let app = app();
+    let turns = recover_project(
+        app.handle(),
+        &app.state::<crate::state::AppState>(),
+        &project.id,
+    )
+    .await;
+    assert_eq!(turns.len(), 1);
+    assert_eq!(turns[0].pending.len(), 1);
+    assert_eq!(turns[0].pending[0].path, "main.tex");
+    assert!(has_unsettled_turn(&project.id));
+    assert_eq!(
+        project.read("main.tex"),
+        after,
+        "nothing is reverted on its own"
+    );
 }
