@@ -210,13 +210,16 @@ describe("Settings Help & About", () => {
     expect(screen.queryByTestId("settings-section-mcp")).not.toBeInTheDocument();
   });
 
-  it("says that Simpleafy does not update itself and where projects and checkpoints live", async () => {
+  it("says that Simpleafy does not update itself and where each kind of project lives", async () => {
     render(<SettingsModal />);
 
     expect(
       await screen.findByRole("heading", { name: enShell.settings.help.dataTitle }),
     ).toBeInTheDocument();
-    expect(screen.getByText(enShell.settings.help.dataNote)).toBeInTheDocument();
+    const note = screen.getByText(enShell.settings.help.dataNote);
+    expect(note).toHaveTextContent("Library projects and all checkpoints stay in ~/.simpleafy");
+    expect(note).toHaveTextContent("Folders opened in place stay where they are");
+    expect(note).toHaveTextContent("Nothing backs them up automatically");
   });
 
 });

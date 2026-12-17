@@ -7,7 +7,7 @@ Simpleafy runs on Macs with Apple silicon with macOS 11 or later. Open the disk 
 Simpleafy is not notarized by Apple yet, so macOS asks you to confirm that you trust it the first time you open it. The alert says that the developer cannot be verified, or that Apple could not check the app for malicious software. The exact wording depends on your macOS version.
 
 1. Click **Cancel** in the alert. Keep the app in **Applications**.
-2. Open **System Settings → Privacy & Security** and scroll down to **Security**.
+2. Open **System Settings → Privacy & Security** and scroll down to **Security**. On macOS 11 or 12, open **System Preferences → Security & Privacy → General** instead.
 3. Click **Open Anyway** next to Simpleafy, then click **Open** in the alert that returns.
 
 macOS remembers the choice, so later launches open Simpleafy directly. **Open Anyway** appears only after you have tried to open the app, so launch it once more if you do not see the button. [Apple's guide to opening apps](https://support.apple.com/en-us/102445) describes the same steps.
@@ -63,7 +63,7 @@ Nothing is backed up automatically. Simpleafy does not copy a project anywhere u
 - [Cloud sync](Integrations.md) copies library projects to storage you choose. It mirrors changes, including deletions, so it is not a backup.
 - [Export a source ZIP](Export.md#send-the-latex-source) or a [checkpoint archive](Checkpoints.md#back-up-the-history) to keep a copy somewhere else.
 
-Use Time Machine, or copy `~/.simpleafy` yourself, if you want a backup of everything Simpleafy keeps.
+Use Time Machine, or copy `~/.simpleafy` yourself, if you want a backup of everything Simpleafy keeps. Back up every folder you opened in place as well. Those files live outside `~/.simpleafy`, and checkpoints skip some of them.
 
 ## Reset and uninstall
 
