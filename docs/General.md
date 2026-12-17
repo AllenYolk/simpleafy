@@ -19,6 +19,8 @@ Choose **Best match** to rank results or **Exact text** to match a literal phras
 
 Simpleafy saves your edits automatically. If another program changes a file while you have unsaved edits, click **Compare** in the banner. **Keep mine** keeps the editor version. **Reload** discards the unsaved edits and reads the file from disk.
 
+If a save fails, a notice names the file and the reason, and Simpleafy keeps trying. While your edits are unsaved because a save failed, Simpleafy stays open and asks before it quits.
+
 To recover an earlier draft, open [Checkpoints](Checkpoints.md) or [Git history](SourceControl.md). Click the word count below the editor for details. Select a passage to see its count alongside the total.
 
 ## Use the terminal

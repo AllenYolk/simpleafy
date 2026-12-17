@@ -511,7 +511,6 @@ function TimelineEntry({
             size="sm"
             disabled={busy}
             onClick={onRestore}
-            title={restoreLabel ? undefined : t(($) => $.editor.checkpoints.entry.restoreTooltip, { version })}
           >
             {restoreLabel ?? t(($) => $.editor.checkpoints.entry.restoreFiles)}
           </Button>
@@ -801,6 +800,15 @@ function TimelineEntry({
       </div>
 
       {restoring && preview ? <div className="mt-2">{preview}</div> : null}
+
+      {restoring && !restoreLabel ? (
+        <p
+          data-testid="checkpoint-restore-warning"
+          className="mt-2 rounded-md bg-destructive/10 px-3 py-2 text-xs text-foreground"
+        >
+          {t(($) => $.editor.checkpoints.entry.restoreConfirm, { version })}
+        </p>
+      ) : null}
 
       {restoring && unstored > 0 ? (
         <output className="mt-2 block rounded-md bg-amber-500/10 px-3 py-2 text-xs">

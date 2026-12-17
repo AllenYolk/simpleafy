@@ -50,7 +50,7 @@ import { i18n } from "@/i18n";
 import { logError } from "@/lib/log";
 import { claimProjectWindow, settleProjectWindow } from "@/lib/project-window";
 import { notifyError, toast } from "@/lib/toast";
-import { decodeAppError, SHELL_ESCAPE_DECLINED } from "@/lib/app-error";
+import { decodeAppError, describeError, SHELL_ESCAPE_DECLINED } from "@/lib/app-error";
 import { SaveFlushError, type SaveFailure } from "@/store/save-flush-error";
 import { scanImportCompatibility } from "@simpleafy/latex";
 import { cancelProofreading, releaseIdleProofreadingWorker } from "@/lib/proofreading/client";
@@ -78,6 +78,7 @@ import { projectLeaveAllowed } from "@/lib/project-leave-guards";
 import { diskHash } from "@/lib/disk-hash";
 import { createEmitter } from "@/lib/emitter";
 import { readProjectSourcesBatch } from "@/lib/project-sources";
+import { reportSaveFailing } from "@/lib/save-failure-gate";
 export { SaveFlushError, type SaveFailure };
 
 // CodeMirror's document model is LF-based on every platform. Canonicalize
@@ -253,19 +254,56 @@ export function saveFailureToastKey(projectId: string): string {
   return `autosave:${projectId}`;
 }
 
+const AUTOSAVE_DELAY_MS = 1_500;
+const SAVE_RETRY_CAP_MS = 60_000;
+const SAVE_WARNING_INTERVAL_MS = 30_000;
+
 interface SaveFailureNotice {
   projectId: string;
   paths: Set<string>;
   toastId: number | null;
+  warnedAt: number;
+  rounds: number;
 }
 
 let saveFailureNotice: SaveFailureNotice | null = null;
-const saveFailureWarned = new Set<string>();
+let reportedSaveFailing: boolean | null = null;
+
+function publishSaveFailing(failing: boolean): void {
+  if (reportedSaveFailing === failing) return;
+  reportedSaveFailing = failing;
+  void Promise.resolve()
+    .then(() => reportSaveFailing(failing))
+    .catch((error: unknown) => {
+      reportedSaveFailing = null;
+      void logError("tell the quit gate about a failing save", error);
+    });
+}
 
 function forgetSaveFailure(): void {
   const toastId = saveFailureNotice?.toastId;
   if (typeof toastId === "number") toast.dismiss(toastId);
   saveFailureNotice = null;
+  publishSaveFailing(false);
+}
+
+function saveFailureNoticeFor(projectId: string): SaveFailureNotice {
+  let notice = saveFailureNotice;
+  if (notice?.projectId !== projectId) {
+    forgetSaveFailure();
+    notice = { projectId, paths: new Set(), toastId: null, warnedAt: 0, rounds: 0 };
+    saveFailureNotice = notice;
+  }
+  return notice;
+}
+
+function saveRetryDelay(rounds: number): number {
+  return Math.min(SAVE_RETRY_CAP_MS, AUTOSAVE_DELAY_MS * 2 ** rounds);
+}
+
+function autosaveDelay(): number {
+  const notice = saveFailureNotice;
+  return notice ? saveRetryDelay(notice.rounds) : AUTOSAVE_DELAY_MS;
 }
 
 export function reportFileSaveFailure(
@@ -283,18 +321,14 @@ export function reportFileSaveFailure(
     reportDiskConflict(projectId, path, explicit);
     return;
   }
-  let notice = saveFailureNotice;
-  if (notice?.projectId !== projectId) {
-    forgetSaveFailure();
-    notice = { projectId, paths: new Set(), toastId: null };
-    saveFailureNotice = notice;
-  }
+  const notice = saveFailureNoticeFor(projectId);
   notice.paths.add(path);
-  if (!explicit && saveFailureWarned.has(projectId)) return;
-  saveFailureWarned.add(projectId);
+  const now = Date.now();
+  if (!explicit && now - notice.warnedAt < SAVE_WARNING_INTERVAL_MS) return;
+  notice.warnedAt = now;
   notice.toastId = toast.errorUnique(
     saveFailureToastKey(projectId),
-    i18n.t(($) => $.core.project.autosaveFailed),
+    i18n.t(($) => $.core.project.autosaveFailed, { file: path, reason: describeError(error) }),
     undefined,
     true,
   );
@@ -853,6 +887,8 @@ function scheduleAutosave(get: () => FilesStore) {
     autosaveTimer = null;
     const projectId = get().projectId;
     if (!projectFolderAvailable(projectId)) return;
+    const notice = saveFailureNotice;
+    if (notice?.projectId === projectId) notice.rounds += 1;
     const paths = [...pendingSaves];
     for (const path of paths) pendingSaves.delete(path);
     for (const path of paths) {
@@ -863,7 +899,7 @@ function scheduleAutosave(get: () => FilesStore) {
           else void logError("autosave", error);
         });
     }
-  }, 1500);
+  }, autosaveDelay());
 }
 
 function fileOpenSuperseded(
@@ -1643,7 +1679,9 @@ function recordFailedSave(projectId: string, path: string, error: unknown, get: 
   if (isDiskConflict(error) && !diskConflicts.has(key)) diskConflicts.set(key, { warned: false });
   if (get().projectId !== projectId || !get().files[path]?.dirty) return;
   pendingSaves.add(path);
-  if (isMutationConflict(error)) scheduleAutosave(get);
+  saveFailureNoticeFor(projectId).paths.add(path);
+  publishSaveFailing(true);
+  scheduleAutosave(get);
 }
 
 function writeDiskText(projectId: string, path: string, bytes: string, generation: number, expectedHash: string | undefined) {

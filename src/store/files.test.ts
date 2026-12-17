@@ -40,6 +40,7 @@ const mocks = vi.hoisted(() => ({
   resetCompile: vi.fn(),
   notifyProjectFilesChanged: vi.fn(),
   createProject: vi.fn(),
+  reportSaveFailing: vi.fn(async () => {}),
 }));
 
 vi.mock("@/lib/tauri", () => ({
@@ -74,6 +75,7 @@ vi.mock("@/lib/tauri", () => ({
   createProject: mocks.createProject,
 }));
 vi.mock("@/lib/log", () => ({ logError: mocks.logError }));
+vi.mock("@/lib/save-failure-gate", () => ({ reportSaveFailing: mocks.reportSaveFailing }));
 vi.mock("@/lib/toast", () => ({
   notifyError: mocks.notifyError,
   toast: {
@@ -1811,8 +1813,8 @@ describe("autosave failures", () => {
   let projectRun = 0;
   let projectId = "";
 
-  function autosaveFailedCopy() {
-    return i18n.t(($) => $.core.project.autosaveFailed);
+  function autosaveFailedCopy(file = "main.tex", reason = "disk full") {
+    return i18n.t(($) => $.core.project.autosaveFailed, { file, reason });
   }
 
   function autosaveLogs() {
@@ -1836,57 +1838,59 @@ describe("autosave failures", () => {
     await useFilesStore.getState().closeProject();
   });
 
-  it("shows one sticky error for automatic saves and does not raise it again after a save lands", async () => {
+  it("retries a failing automatic save with backoff, keeps warning without spamming, and stops once a save lands", async () => {
     vi.useFakeTimers();
     try {
-      mocks.writeFileContent.mockRejectedValue(new Error("disk full"));
-      for (const content of ["a\n", "ab\n", "abc\n"]) {
-        useFilesStore.getState().setContent("main.tex", content);
-        await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
-      }
-      await vi.waitFor(() => expect(mocks.writeFileContent).toHaveBeenCalledTimes(3));
-      await vi.waitFor(() => expect(autosaveLogs()).toBe(3));
+      const attempts: number[] = [];
+      mocks.writeFileContent.mockImplementation(async () => {
+        attempts.push(Date.now());
+        throw new Error("disk full");
+      });
+      const started = Date.now();
+      useFilesStore.getState().setContent("main.tex", "typed\n");
+      await vi.advanceTimersByTimeAsync(60_000);
 
-      expect(mocks.toastErrorUnique).toHaveBeenCalledTimes(1);
-      expect(mocks.toastErrorUnique).toHaveBeenCalledWith(
+      expect(attempts[0] - started).toBe(AUTOSAVE_MS);
+      expect(attempts.slice(1).map((at, index) => at - attempts[index])).toEqual([
+        1_500, 3_000, 6_000, 12_000, 24_000,
+      ]);
+
+      const warnings = mocks.toastErrorUnique.mock.calls.length;
+      expect(warnings).toBeGreaterThanOrEqual(2);
+      expect(warnings).toBeLessThan(attempts.length);
+      expect(mocks.toastErrorUnique).toHaveBeenNthCalledWith(
+        1,
+        saveFailureToastKey(projectId),
+        autosaveFailedCopy(),
+        undefined,
+        true,
+      );
+      expect(mocks.toastErrorUnique).toHaveBeenLastCalledWith(
         saveFailureToastKey(projectId),
         autosaveFailedCopy(),
         undefined,
         true,
       );
       expect(mocks.notifyError).not.toHaveBeenCalled();
+      expect(mocks.reportSaveFailing).toHaveBeenLastCalledWith(true);
+      expect(useFilesStore.getState().files["main.tex"]?.dirty).toBe(true);
 
       mocks.writeFileContent.mockResolvedValue({ path: "main.tex", generation: 9 });
-      useFilesStore.getState().setContent("main.tex", "abcd\n");
-      await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
-      await vi.waitFor(() => expect(mocks.toastDismiss).toHaveBeenCalledWith(41));
+      await vi.advanceTimersByTimeAsync(60_000);
+
       expect(useFilesStore.getState().files["main.tex"]?.dirty).toBe(false);
+      expect(mocks.toastDismiss).toHaveBeenCalledWith(41);
+      expect(mocks.reportSaveFailing).toHaveBeenLastCalledWith(false);
 
-      for (let cycle = 1; cycle <= 3; cycle++) {
-        mocks.writeFileContent.mockRejectedValue(new Error("disk full"));
-        useFilesStore.getState().setContent("main.tex", `failed ${cycle}\n`);
-        await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
-        await vi.waitFor(() => expect(autosaveLogs()).toBe(3 + cycle));
-
-        mocks.writeFileContent.mockResolvedValue({ path: "main.tex", generation: 9 });
-        useFilesStore.getState().setContent("main.tex", `saved ${cycle}\n`);
-        await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
-        await vi.waitFor(() =>
-          expect(useFilesStore.getState().files["main.tex"]).toMatchObject({
-            content: `saved ${cycle}\n`,
-            dirty: false,
-          }),
-        );
-      }
-
-      expect(mocks.toastErrorUnique).toHaveBeenCalledTimes(1);
-      expect(mocks.notifyError).not.toHaveBeenCalled();
+      const settled = mocks.writeFileContent.mock.calls.length;
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(mocks.writeFileContent).toHaveBeenCalledTimes(settled);
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it("stays quiet about automatic saves after the project is closed and opened again", async () => {
+  it("warns again about an automatic save that fails after the project is closed and opened again", async () => {
     vi.useFakeTimers();
     try {
       mocks.writeFileContent.mockRejectedValue(new Error("disk full"));
@@ -1896,6 +1900,7 @@ describe("autosave failures", () => {
 
       useFilesStore.setState({ files: { "main.tex": { content: "typed\n", dirty: false } } });
       await useFilesStore.getState().closeProject();
+      expect(mocks.reportSaveFailing).toHaveBeenLastCalledWith(false);
       useFilesStore.setState({
         projectId,
         files: { "main.tex": { content: "start\n", dirty: false } },
@@ -1906,7 +1911,13 @@ describe("autosave failures", () => {
       await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
       await vi.waitFor(() => expect(autosaveLogs()).toBe(2));
 
-      expect(mocks.toastErrorUnique).toHaveBeenCalledTimes(1);
+      expect(mocks.toastErrorUnique).toHaveBeenCalledTimes(2);
+      expect(mocks.toastErrorUnique).toHaveBeenLastCalledWith(
+        saveFailureToastKey(projectId),
+        autosaveFailedCopy(),
+        undefined,
+        true,
+      );
     } finally {
       vi.useRealTimers();
     }
@@ -1940,6 +1951,7 @@ describe("autosave failures", () => {
       expect(useFilesStore.getState().files["notes.tex"]?.dirty).toBe(true);
       expect(mocks.toastDismiss).not.toHaveBeenCalled();
       expect(mocks.toastErrorUnique).toHaveBeenCalledTimes(1);
+      expect(mocks.reportSaveFailing).toHaveBeenLastCalledWith(true);
     } finally {
       vi.useRealTimers();
     }
@@ -1964,6 +1976,7 @@ describe("autosave failures", () => {
       expect(mocks.writeFileContent).toHaveBeenCalledTimes(2);
       expect(mocks.logError).toHaveBeenCalledWith("autosave", expect.any(Error));
       expect(mocks.notifyError).not.toHaveBeenCalled();
+      expect(mocks.reportSaveFailing).toHaveBeenLastCalledWith(false);
       expectNoToasts();
     } finally {
       vi.useRealTimers();
@@ -2007,8 +2020,10 @@ describe("autosave failures", () => {
       await vi.waitFor(() => expect(mocks.toastErrorUnique).toHaveBeenCalledTimes(1));
 
       useFilesStore.setState({ files: {}, openTabs: [], activePath: null });
+      await vi.advanceTimersByTimeAsync(0);
 
       expect(mocks.toastDismiss).toHaveBeenCalledWith(41);
+      expect(mocks.reportSaveFailing).toHaveBeenLastCalledWith(false);
     } finally {
       vi.useRealTimers();
     }
@@ -2026,6 +2041,7 @@ describe("autosave failures", () => {
       await useFilesStore.getState().closeProject();
 
       expect(mocks.toastDismiss).toHaveBeenCalledWith(41);
+      expect(mocks.reportSaveFailing).toHaveBeenLastCalledWith(false);
     } finally {
       vi.useRealTimers();
     }

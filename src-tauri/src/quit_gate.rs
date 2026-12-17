@@ -12,6 +12,7 @@ static WAITING: Mutex<Option<BTreeSet<String>>> = Mutex::new(None);
 static CLOSING: Mutex<BTreeMap<String, Instant>> = Mutex::new(BTreeMap::new());
 static CLOSE_CONFIRMED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
 static LISTENING: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+static SAVE_FAILING: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
 
 pub const ANSWER_GRACE: Duration = Duration::from_secs(8);
 pub const REQUEST_EXPIRY: Duration = Duration::from_secs(60);
@@ -62,6 +63,31 @@ pub fn listening_among(windows: &[String]) -> Vec<String> {
         .filter(|window| listening.contains(window.as_str()))
         .cloned()
         .collect()
+}
+
+fn save_failing() -> MutexGuard<'static, BTreeSet<String>> {
+    SAVE_FAILING.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Whether any window still holds edits whose last save failed. While one does,
+/// an unanswered quit must not fall back to the grace budget: the page may only
+/// be slow to answer because that save is in the way, and quitting would throw
+/// the edits away.
+fn save_is_failing() -> bool {
+    !save_failing().is_empty()
+}
+
+fn note_save_failing(window: &str, failing: bool) {
+    let mut windows = save_failing();
+    if failing {
+        windows.insert(window.to_owned());
+    } else {
+        windows.remove(window);
+    }
+}
+
+fn forget_save_failing(window: &str) {
+    save_failing().remove(window);
 }
 
 pub fn restart_pending() -> bool {
@@ -134,6 +160,7 @@ pub fn record_answer(window: &str, open: &[String], now: Instant) -> Answer {
 
 pub fn window_gone(window: &str) -> bool {
     forget_listening(window);
+    forget_save_failing(window);
     close_confirmed().remove(window);
     closing().remove(window);
     let mut waiting = waiting();
@@ -160,7 +187,7 @@ pub fn decide_window_close(window: &str, now: Instant) -> WindowClose {
         .get(window)
         .map(|asked| now.saturating_duration_since(*asked));
     match waited {
-        Some(waited) if waited >= ANSWER_GRACE && waited < REQUEST_EXPIRY => {
+        Some(waited) if waited >= ANSWER_GRACE && waited < REQUEST_EXPIRY && !save_is_failing() => {
             closing.remove(window);
             WindowClose::CloseUnanswered
         }
@@ -208,7 +235,7 @@ pub fn decide_main_window_close(now: Instant, install_gate_pending: bool) -> Clo
     let mut since = unanswered_since();
     let waited = since.map(|asked| now.saturating_duration_since(asked));
     match waited {
-        Some(waited) if waited >= ANSWER_GRACE && waited < REQUEST_EXPIRY => {
+        Some(waited) if waited >= ANSWER_GRACE && waited < REQUEST_EXPIRY && !save_is_failing() => {
             drop(since);
             mark_flush_confirmed();
             CloseDecision::QuitUnanswered
@@ -344,6 +371,16 @@ pub async fn confirm_window_close<R: Runtime>(
 pub fn window_answers_close<R: Runtime>(webview: tauri::Webview<R>) {
     if let Some(window) = crate::project_windows::project_window_label(&webview) {
         mark_listening(&window);
+        // A page that registers again is a fresh one: it holds no failing save
+        // until it reports one.
+        forget_save_failing(&window);
+    }
+}
+
+#[tauri::command]
+pub fn report_save_failing<R: Runtime>(webview: tauri::Webview<R>, failing: bool) {
+    if let Some(window) = crate::project_windows::project_window_label(&webview) {
+        note_save_failing(&window, failing);
     }
 }
 
@@ -373,6 +410,7 @@ mod tests {
     fn fresh_gate() -> Instant {
         clear_flush_confirmed();
         listening().clear();
+        save_failing().clear();
         Instant::now()
     }
 
@@ -450,6 +488,65 @@ mod tests {
             CloseDecision::QuitUnanswered
         );
         clear_flush_confirmed();
+    }
+
+    #[test]
+    fn a_failing_save_keeps_an_unanswered_quit_waiting_for_the_page() {
+        let _lock = test_lock().blocking_lock();
+        let start = fresh_gate();
+        note_save_failing("main", true);
+        decide_main_window_close(start, false);
+
+        assert_eq!(
+            decide_main_window_close(start + ANSWER_GRACE, false),
+            CloseDecision::AskPageToFlush,
+            "a window whose edits cannot be saved must not be forced out"
+        );
+        assert!(!flush_confirmed());
+
+        note_save_failing("main", false);
+
+        assert_eq!(
+            decide_main_window_close(start + ANSWER_GRACE * 2, false),
+            CloseDecision::QuitUnanswered,
+            "the grace budget applies again once the save stops failing"
+        );
+        clear_flush_confirmed();
+    }
+
+    #[test]
+    fn a_failing_save_keeps_an_unanswered_window_open() {
+        let _lock = test_lock().blocking_lock();
+        let start = fresh_gate();
+        clear_window_close("project-6");
+        mark_listening("project-6");
+        note_save_failing("project-6", true);
+        decide_window_close("project-6", start);
+
+        assert_eq!(
+            decide_window_close("project-6", start + ANSWER_GRACE),
+            WindowClose::AskPageToFlush
+        );
+
+        note_save_failing("project-6", false);
+
+        assert_eq!(
+            decide_window_close("project-6", start + ANSWER_GRACE * 2),
+            WindowClose::CloseUnanswered
+        );
+        clear_window_close("project-6");
+    }
+
+    #[test]
+    fn a_closed_window_no_longer_counts_as_failing() {
+        let _lock = test_lock().blocking_lock();
+        fresh_gate();
+        note_save_failing("project-7", true);
+        assert!(save_is_failing());
+
+        window_gone("project-7");
+
+        assert!(!save_is_failing());
     }
 
     #[test]
@@ -839,6 +936,29 @@ mod tests {
             on_window_gone(app.handle(), "preview");
             assert!(!flush_confirmed());
             clear_flush_confirmed();
+            listening().clear();
+        }
+
+        #[test]
+        fn a_page_reports_its_failing_save_and_a_fresh_page_starts_clean() {
+            let _lock = test_lock().blocking_lock();
+            clear_flush_confirmed();
+            save_failing().clear();
+            let app = mock_app();
+            let main = window(&app, "main");
+
+            report_save_failing(main.as_ref().clone(), true);
+            assert!(save_is_failing());
+
+            window_answers_close(main.as_ref().clone());
+            assert!(
+                !save_is_failing(),
+                "a page that registers again has no failing save yet"
+            );
+
+            report_save_failing(main.as_ref().clone(), true);
+            report_save_failing(main.as_ref().clone(), false);
+            assert!(!save_is_failing());
             listening().clear();
         }
 
