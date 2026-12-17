@@ -24,4 +24,10 @@ export interface UsageSnapshot {
   budget?: { spentUsd: number; limitUsd?: number };
   notes?: string[];
   planMarkdown?: string;
+  /**
+   * The snapshot holds only what an agent chose to report. A view with nothing
+   * in it then says the agent reported nothing, instead of claiming there is
+   * no usage.
+   */
+  fromAgent?: boolean;
 }

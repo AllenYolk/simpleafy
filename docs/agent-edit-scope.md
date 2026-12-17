@@ -17,6 +17,8 @@ Click the file and line label to see the captured range. Moving the cursor keeps
 
 If the text changes before you send, capture the scope again.
 
+The line under the scope bar says that the agent writes to disk on its own and that Simpleafy does not block its writes. While a turn runs it also counts the files that turn's tool calls have touched, from the paths they name in their locations and diffs. A tool call that only reads a file counts too, and a change the agent makes without naming the file, such as a shell command, does not. Simpleafy compares the project with the scope when the turn ends.
+
 Simpleafy needs the starting version of the file you scoped. A file elsewhere in the project that it cannot snapshot, such as a symbolic link, an online-only cloud file, a file over 25 MB or an unreadable file, does not stop the request. If the turn changes such a file, it is listed under **Out-of-scope reconciliation issue**.
 
 Queued messages keep their original scope. A change to the captured text pauses the queue. Click **Edit** on the failed message, choose the scope again and send. **Send again** retries the original range.
@@ -45,6 +47,8 @@ Simpleafy cannot revert a file that changed after it last saw the turn write it,
 **Restore** is unavailable for a file the turn added, for a file Simpleafy never saw the turn write, for a file Simpleafy wrote during the turn, and for a file the comparison could not read or keep. Compare such a file with [Git history](SourceControl.md) or a [checkpoint](Checkpoints.md) before continuing. If the turn's snapshot is gone, or its changes could not be compared with the project, Simpleafy says so and the turn waits for **Dismiss**.
 
 Cloud sync stays paused for the project, and resuming it is refused, while an interrupted turn has edits Simpleafy could not revert or files it left for you. Once only the review is outstanding, sync runs as it does for any turn you have not reviewed yet.
+
+Recovery restores a frozen bibliography the way a finished turn does. It does not run the automatic reference cleanup for a bibliography that is not frozen: the turn's `.bib` changes stay as the agent left them until you run **Clean reference library** in the Citations sidebar, or until the next finished turn cleans the file.
 
 ## Control execution permissions
 

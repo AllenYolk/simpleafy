@@ -22,8 +22,8 @@ function windowStatus(status: string): UsageWindow["status"] {
 }
 
 export function toUsageSnapshot(usage: AcpSessionUsage | null | undefined): UsageSnapshot {
-  if (!usage) return {};
-  const snapshot: UsageSnapshot = {};
+  const snapshot: UsageSnapshot = { fromAgent: true };
+  if (!usage) return snapshot;
   const notes: string[] = [];
   if (typeof usage.contextUsed === "number" && typeof usage.contextSize === "number" && usage.contextSize > 0) {
     snapshot.context = { used: usage.contextUsed, size: usage.contextSize };
@@ -71,8 +71,24 @@ export function toUsageSnapshot(usage: AcpSessionUsage | null | undefined): Usag
     const total = (entry.tokens.inputTokens ?? 0) + (entry.tokens.outputTokens ?? 0);
     notes.push(i18n.t(($) => $.ai.acp.usage.modelTokens, { model: entry.model, tokens: formatNumber(total) }));
   }
-  if (notes.length > 0) snapshot.notes = notes;
   if (usage.planMarkdown) snapshot.planMarkdown = usage.planMarkdown;
+  const reported =
+    snapshot.context !== undefined
+    || snapshot.session !== undefined
+    || snapshot.lastTurn !== undefined
+    || (usage.rateLimits?.length ?? 0) > 0
+    || notes.length > 0
+    || snapshot.planMarkdown !== undefined;
+  if (!reported) return snapshot;
+  if (typeof usage.costAmount !== "number") {
+    notes.push(i18n.t(($) => $.ai.acp.usage.costNotReported));
+  }
+  if (windows.length === 0) {
+    notes.push(i18n.t(($) => (
+      (usage.rateLimits?.length ?? 0) > 0 ? $.ai.acp.usage.planWithoutUsage : $.ai.acp.usage.planNotReported
+    )));
+  }
+  if (notes.length > 0) snapshot.notes = notes;
   return snapshot;
 }
 

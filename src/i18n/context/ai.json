@@ -60,7 +60,16 @@
         "weeklySonnet": "A weekly usage limit for the Sonnet models only.",
         "overage": "Usage beyond the plan limits that the user pays for separately.",
         "other": "A usage limit Simpleafy has no name for; {{id}} is the agent's own identifier."
-      }
+      },
+      "costNotReported": "Note in the agent usage popover when the agent sent no cost for the session",
+      "planNotReported": "Note in the agent usage popover when the agent sent no plan limits",
+      "planWithoutUsage": "Note in the agent usage popover when the agent sent plan limits without a usage share"
+    },
+    "scope": {
+      "directWrites": "Standing line under the scope bar in the agent panel: the agent writes to disk itself and Simpleafy does not block its writes",
+      "touched_one": "Live count under the scope bar of files the turn's tool calls have touched; {{count}} is a number",
+      "touched_other": "Live count under the scope bar of files the turn's tool calls have touched; {{count}} is a number",
+      "touchedHint": "Tooltip on that count, saying which paths it follows"
     },
     "header": {
       "signOutTitle": "Title of the confirmation before signing the CLI agent out of its own account",
@@ -286,7 +295,8 @@
     "contextUsed": "{{used}} and {{size}} are formatted token counts",
     "resetsAt": "{{time}} is a relative time such as \"in 3 hours\"",
     "historyTrimmed_one": "Shown in the usage popover; older turns of a long chat were left out of the request",
-    "historyTrimmed_other": "Shown in the usage popover; older turns of a long chat were left out of the request"
+    "historyTrimmed_other": "Shown in the usage popover; older turns of a long chat were left out of the request",
+    "agentReportedNothing": "Shown in the usage popover in place of an empty state when the agent reported no usage for the session"
   },
   "turnChanges": {
     "interrupted": {

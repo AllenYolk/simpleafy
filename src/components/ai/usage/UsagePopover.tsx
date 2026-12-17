@@ -156,7 +156,7 @@ function sessionTokenTotal(session: SessionUsage): number {
 }
 
 function sessionHasUsage(session: SessionUsage): boolean {
-  return sessionTokenTotal(session) > 0 || (session.steps ?? 0) > 0 || (session.costUsd ?? 0) > 0;
+  return sessionTokenTotal(session) > 0 || (session.steps ?? 0) > 0 || session.costUsd !== undefined;
 }
 
 function sessionRows(session: SessionUsage, t: Translate): [string, ReactNode][] {
@@ -173,7 +173,7 @@ function sessionRows(session: SessionUsage, t: Translate): [string, ReactNode][]
   if (session.cachedWriteTokens !== undefined) {
     rows.push([t(($) => $.ai.usage.cacheWrite), formatNumber(session.cachedWriteTokens)]);
   }
-  if ((session.costUsd ?? 0) > 0) rows.push([t(($) => $.ai.usage.cost), formatUsd(session.costUsd ?? 0)]);
+  if (session.costUsd !== undefined) rows.push([t(($) => $.ai.usage.cost), formatUsd(session.costUsd)]);
   return rows;
 }
 
@@ -290,10 +290,13 @@ export function UsagePopover({
     budgetSection(usage, t),
     planMarkdownSection(usage),
   ].filter((section) => section !== null);
+  const emptyLine = usage.fromAgent
+    ? (usage.notes?.length ? null : t(($) => $.ai.usage.agentReportedNothing))
+    : t(($) => $.ai.usage.empty);
 
   return (
     <div data-testid="ai-usage-popover" className="space-y-3 p-3 text-xs">
-      {sections.length > 0 ? sections : <p className="text-muted-foreground">{t(($) => $.ai.usage.empty)}</p>}
+      {sections.length > 0 ? sections : emptyLine && <p className="text-muted-foreground">{emptyLine}</p>}
       {onRefreshPlan && (
         <Button
           type="button"
