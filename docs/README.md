@@ -1,6 +1,20 @@
 # Simpleafy user guide
 
-Simpleafy runs on Macs with Apple silicon. Open the disk image, drag **Simpleafy** to **Applications**, then launch it from there. For a source checkout, follow [Build from source](../README.md#build-from-source).
+Simpleafy runs on Macs with Apple silicon with macOS 11 or later. Open the disk image, drag **Simpleafy** to **Applications**, then launch it from there. For a source checkout, follow [Build from source](../README.md#build-from-source).
+
+## First launch
+
+Simpleafy is not notarized by Apple yet, so macOS asks you to confirm that you trust it the first time you open it. The alert says that the developer cannot be verified, or that Apple could not check the app for malicious software. The exact wording depends on your macOS version.
+
+1. Click **Cancel** in the alert. Keep the app in **Applications**.
+2. Open **System Settings → Privacy & Security** and scroll down to **Security**.
+3. Click **Open Anyway** next to Simpleafy, then click **Open** in the alert that returns.
+
+macOS remembers the choice, so later launches open Simpleafy directly. **Open Anyway** appears only after you have tried to open the app, so launch it once more if you do not see the button. [Apple's guide to opening apps](https://support.apple.com/en-us/102445) describes the same steps.
+
+When Simpleafy is signed with a Developer ID and notarized, this alert no longer appears.
+
+If Simpleafy starts on a Mac it cannot run on, for example an Intel build or a Mac older than macOS 11, it shows an alert that names the requirement. A Mac that cannot run an Apple silicon app at all is stopped by macOS before Simpleafy starts.
 
 ## Compile your first PDF
 
@@ -38,6 +52,19 @@ For an existing paper, press ⇧⌘O and choose the folder containing the root f
 | Check anonymity, page limits and files for submission | [Preflight](Preflight.md) · [Export](Export.md) |
 | Run commands or connect an external AI client | [CLI](cli.md) · [MCP](mcp.md) |
 
+## Updates, your data and backups
+
+Simpleafy does not update itself. There is no updater and no background download. To update, install a newer build over the one in **Applications**. Your projects, settings and checkpoints stay where they are.
+
+Library projects live in `~/.simpleafy/projects`, and the checkpoints of every project live in `~/.simpleafy/checkpoints`. A folder you opened in place stays where it is. Simpleafy only remembers it.
+
+Nothing is backed up automatically. Simpleafy does not copy a project anywhere unless you ask it to:
+
+- [Cloud sync](Integrations.md) copies library projects to storage you choose. It mirrors changes, including deletions, so it is not a backup.
+- [Export a source ZIP](Export.md#send-the-latex-source) or a [checkpoint archive](Checkpoints.md#back-up-the-history) to keep a copy somewhere else.
+
+Use Time Machine, or copy `~/.simpleafy` yourself, if you want a backup of everything Simpleafy keeps.
+
 ## Reset and uninstall
 
 Simpleafy keeps projects, settings and saved credentials outside the app, so moving the app to the Trash leaves them on your Mac.
@@ -56,6 +83,10 @@ To remove Simpleafy completely, quit the app, drag it to the Trash, then delete 
 | Optional Finder Quick Action | `~/Library/Services/Open in Simpleafy.workflow` | Choose **Remove** next to **Finder Quick Actions** in **Settings → General → System integration**, or delete the workflow. |
 
 Folders you opened in place stay where they are. Removing one from the library only disconnects it.
+
+## Licences
+
+Simpleafy is free software under the [GNU Affero General Public License v3 or later](../LICENSE). The app carries that licence text and the notices of the third-party software it bundles, including the modified Biber sidecar. To read them, right-click **Simpleafy** in **Applications**, choose **Show Package Contents**, and open `Contents/Resources/resources/licenses/`.
 
 ## Get help
 

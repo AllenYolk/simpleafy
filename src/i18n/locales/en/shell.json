@@ -1137,6 +1137,8 @@
     },
     "help": {
       "copyInfo": "Copy Info",
+      "dataNote": "Simpleafy does not update itself. Install a newer build to update. Your projects and checkpoints stay in ~/.simpleafy, and nothing backs them up automatically.",
+      "dataTitle": "Updates and your data",
       "logoAlt": "Simpleafy",
       "resources": {
         "documentation": "Documentation",
