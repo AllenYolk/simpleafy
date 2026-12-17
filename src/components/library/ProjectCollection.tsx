@@ -196,14 +196,17 @@ function ProjectMenuItems({
     </Item>
   ) : null;
   if (p.unreadable) {
+    const linked = isFolderProject(p);
     return (
       <>
-        <Item onClick={() => actions.revealFolder(p.id)}>
+        <Item onClick={() => (linked ? actions.reveal(p.id) : actions.revealFolder(p.id))}>
           <FolderOpen className="mr-2 size-4" strokeWidth={1.75} /> {showInFileManagerLabel()}
         </Item>
-        <Item onClick={() => actions.repair(p)}>
-          <Wrench className="mr-2 size-4" strokeWidth={1.75} /> {t(($) => $.library.projects.unreadable.repair)}
-        </Item>
+        {linked ? null : (
+          <Item onClick={() => actions.repair(p)}>
+            <Wrench className="mr-2 size-4" strokeWidth={1.75} /> {t(($) => $.library.projects.unreadable.repair)}
+          </Item>
+        )}
       </>
     );
   }

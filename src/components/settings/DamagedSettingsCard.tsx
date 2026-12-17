@@ -4,11 +4,14 @@ import { isTauri } from "@tauri-apps/api/core";
 import { AlertTriangle, FolderOpen, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { invalidateConfigCache } from "@/lib/config-cache";
 import { showInFileManagerLabel } from "@/lib/file-manager-label";
 import { logError } from "@/lib/log";
+import { useAiGateStore } from "@/store/ai-gate";
 import {
   damagedConfigCopies,
   deleteDamagedConfig,
+  getConfig,
   restoreDamagedConfig,
   revealInDir,
   type DamagedConfigCopy,
@@ -41,6 +44,16 @@ export function DamagedSettingsCard() {
     setBusyPath(copy.path);
     try {
       await restoreDamagedConfig(copy.path);
+      try {
+        // The settings every window cached are the recovery defaults until
+        // they are read again.
+        const next = await getConfig();
+        invalidateConfigCache();
+        window.dispatchEvent(new CustomEvent("simpleafy:ai-config-changed", { detail: next }));
+        await useAiGateStore.getState().load();
+      } catch (error) {
+        void logError("reload settings after restore", error);
+      }
       toast.success(t(($) => $.shell.settings.data.damagedConfig.restored));
     } catch (error) {
       notifyError("restore settings", error);

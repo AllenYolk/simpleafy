@@ -17,6 +17,8 @@ vi.mock("@/lib/toast", () => ({ notifyError: mocks.notifyError, toast: mocks.toa
 
 import "@/i18n";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
+import { invalidateConfigCache } from "@/lib/config-cache";
+import { useAiGateStore } from "@/store/ai-gate";
 import { DamagedSettingsCard } from "./DamagedSettingsCard";
 
 const copy = {
@@ -29,6 +31,8 @@ beforeEach(() => {
   mocks.invoke.mockReset();
   mocks.notifyError.mockReset();
   mocks.toast.success.mockReset();
+  invalidateConfigCache();
+  useAiGateStore.setState({ disabled: false, loaded: false });
 });
 
 describe("DamagedSettingsCard", () => {
@@ -43,9 +47,11 @@ describe("DamagedSettingsCard", () => {
   });
 
   it("offers reveal, restore and delete for a kept copy", async () => {
-    mocks.invoke.mockImplementation(async (command: string) =>
-      command === "damaged_config_copies_command" ? [copy] : undefined,
-    );
+    mocks.invoke.mockImplementation(async (command: string) => {
+      if (command === "damaged_config_copies_command") return [copy];
+      if (command === "get_config") return { ai_disabled: true };
+      return undefined;
+    });
     render(<DamagedSettingsCard />);
 
     expect(await screen.findByTestId("damaged-settings-card")).toBeInTheDocument();
@@ -57,6 +63,10 @@ describe("DamagedSettingsCard", () => {
       expect(mocks.invoke).toHaveBeenCalledWith("restore_damaged_config", { path: copy.path }),
     );
     expect(mocks.toast.success).toHaveBeenCalledWith(enShell.settings.data.damagedConfig.restored);
+    // The restored settings are read again, so nothing keeps using the
+    // recovery defaults.
+    expect(mocks.invoke.mock.calls.some(([command]) => command === "get_config")).toBe(true);
+    await waitFor(() => expect(useAiGateStore.getState().disabled).toBe(true));
 
     fireEvent.click(screen.getByRole("button", { name: enShell.settings.data.damagedConfig.delete }));
     fireEvent.click(

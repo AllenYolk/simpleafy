@@ -482,16 +482,17 @@ fn recover_from_damaged_config(
     ai_disabled: Option<bool>,
 ) -> Result<AppConfig, String> {
     set_damaged_config_aside(path, reason)?;
-    // Hydrate before persisting: the stored keys live outside the file and
-    // must not be dropped when the fresh file is written.
-    let mut defaults = hydrate_secrets(AppConfig::default())?;
+    let mut defaults = AppConfig::default();
     if let Some(disabled) = ai_disabled {
         defaults.ai_disabled = disabled;
     }
+    // Write the file itself and leave every stored credential alone. The
+    // normal persist path prunes the secrets a fresh settings file no longer
+    // names, which would destroy the author's MCP, AI and GitHub credentials.
+    write_config_at(path, &defaults)?;
     // Keep the file in step with what the app now uses, so the Disable AI
     // switch and every other reader of the file agree.
-    write_config_unlocked(&defaults)?;
-    Ok(defaults)
+    hydrate_secrets(defaults)
 }
 
 /// The damaged copy set aside while this app has been running, if any. Copies
@@ -595,26 +596,39 @@ pub async fn damaged_config_copies_command() -> Result<Vec<DamagedConfigCopy>, S
         .map_err(|error| format!("failed to list damaged settings copies: {error}"))?
 }
 
+/// Puts a kept copy back as `config.json`, byte for byte, and reports the
+/// Disable AI value when it changed so every window can be told.
+pub(crate) fn restore_damaged_config_blocking(path: &str) -> Result<Option<bool>, String> {
+    let _guard = lock_config_writes()?;
+    let file = damaged_copy_file(path)?;
+    let text = std::fs::read_to_string(&file)
+        .map_err(|error| format!("the kept copy could not be read: {error}"))?;
+    let config: AppConfig = serde_json::from_str(&text)
+        .map_err(|error| format!("the kept copy is still unreadable: {error}"))?;
+    let before = ai_disabled();
+    // The bytes go back as they were kept: no stored credential is read,
+    // rewritten or pruned on the way, and keys this build does not know
+    // survive.
+    write_config_text_at(&config_path()?, &text)?;
+    std::fs::remove_file(&file).map_err(|error| {
+        format!("settings were restored, but the kept copy could not be removed: {error}")
+    })?;
+    forget_damaged_copy(path);
+    let _ = crate::project::append_app_log(format!("Restored settings from the kept copy {path}"));
+    Ok((config.ai_disabled != before).then_some(config.ai_disabled))
+}
+
 #[tauri::command]
-pub async fn restore_damaged_config(path: String) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let _guard = lock_config_writes()?;
-        let file = damaged_copy_file(&path)?;
-        let text = std::fs::read_to_string(&file)
-            .map_err(|error| format!("the kept copy could not be read: {error}"))?;
-        let config: AppConfig = serde_json::from_str(&text)
-            .map_err(|error| format!("the kept copy is still unreadable: {error}"))?;
-        write_config_unlocked(&config)?;
-        std::fs::remove_file(&file).map_err(|error| {
-            format!("settings were restored, but the kept copy could not be removed: {error}")
-        })?;
-        forget_damaged_copy(&path);
-        let _ =
-            crate::project::append_app_log(format!("Restored settings from the kept copy {path}"));
-        Ok(())
-    })
-    .await
-    .map_err(|error| format!("failed to restore settings: {error}"))?
+pub async fn restore_damaged_config(app: tauri::AppHandle, path: String) -> Result<(), String> {
+    let changed =
+        tauri::async_runtime::spawn_blocking(move || restore_damaged_config_blocking(&path))
+            .await
+            .map_err(|error| format!("failed to restore settings: {error}"))??;
+    if let Some(disabled) = changed {
+        use tauri::Emitter as _;
+        let _ = app.emit(crate::ai_gate::AI_DISABLED_EVENT, disabled);
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -1072,6 +1086,12 @@ where
 
 fn write_config_at(path: &std::path::Path, config: &AppConfig) -> Result<(), String> {
     let s = serde_json::to_string_pretty(config).map_err(|e| e.to_string())?;
+    write_config_text_at(path, &s)
+}
+
+/// Writes settings bytes exactly as given, so putting a kept copy back never
+/// drops keys this build does not know.
+fn write_config_text_at(path: &std::path::Path, text: &str) -> Result<(), String> {
     let dir = path
         .parent()
         .ok_or_else(|| "config path has no parent directory".to_string())?;
@@ -1089,7 +1109,7 @@ fn write_config_at(path: &std::path::Path, config: &AppConfig) -> Result<(), Str
         let mut f = opts
             .open(&tmp)
             .map_err(|e| format!("failed to open config temp file: {e}"))?;
-        f.write_all(s.as_bytes())
+        f.write_all(text.as_bytes())
             .map_err(|e| format!("failed to write config: {e}"))?;
         let _ = f.sync_all();
     }
@@ -1552,6 +1572,11 @@ fn keep_newer_model_trust_records(config: &mut AppConfig, stored: &AppConfig) {
 mod tests {
     use super::*;
     use crate::proc::NoConsole as _;
+
+    /// A stored MCP server secret reference, in the shape the settings file
+    /// uses on disk.
+    const MCP_REFERENCE: &str =
+        "__stored__:v1:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
     #[test]
     fn the_web_search_provider_only_changes_through_its_own_command() {
@@ -2187,16 +2212,15 @@ mod tests {
         // A kept copy that is still damaged cannot be restored.
         let kept = dir.join("config.json.corrupt-1");
         std::fs::write(&kept, "{not json").unwrap();
-        assert!(tauri::async_runtime::block_on(restore_damaged_config(
-            kept.to_string_lossy().into_owned()
-        ))
-        .is_err());
+        assert!(restore_damaged_config_blocking(&kept.to_string_lossy()).is_err());
         assert!(kept.exists());
 
         // Fixing it by hand makes the restore work.
         std::fs::write(&kept, serde_json::to_string(&wanted).unwrap()).unwrap();
-        tauri::async_runtime::block_on(restore_damaged_config(kept.to_string_lossy().into_owned()))
-            .unwrap();
+        assert_eq!(
+            restore_damaged_config_blocking(&kept.to_string_lossy()).unwrap(),
+            None
+        );
         assert!(!kept.exists());
         assert_eq!(
             read_config().unwrap().latex_default_engine.as_deref(),
@@ -2210,12 +2234,146 @@ mod tests {
         ))
         .is_err());
         assert!(outside.exists());
-        assert!(tauri::async_runtime::block_on(restore_damaged_config(
-            dir.join("config.json").to_string_lossy().into_owned()
-        ))
-        .is_err());
+        assert!(
+            restore_damaged_config_blocking(&dir.join("config.json").to_string_lossy()).is_err()
+        );
 
         std::fs::remove_file(outside).ok();
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn recovering_from_a_damaged_config_keeps_every_stored_credential() {
+        let _env_guard = crate::paths::data_dir_env_lock();
+        let dir = temp_dir();
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
+        let _guard = DataDirGuard;
+        crate::secrets::write_mcp_server_secrets(&HashMap::from([(
+            MCP_REFERENCE.to_string(),
+            "mcp-secret".to_string(),
+        )]))
+        .unwrap();
+        crate::secrets::write_ai_secrets(&HashMap::from([(
+            "openai".to_string(),
+            "sk-stored".to_string(),
+        )]))
+        .unwrap();
+        crate::secrets::set_secrets(&[(crate::secrets::github_token_account(), "gh-stored")])
+            .unwrap();
+        std::fs::write(dir.join("config.json"), "{not json").unwrap();
+
+        let config = read_config().unwrap();
+
+        assert_eq!(
+            crate::secrets::read_mcp_server_secrets()
+                .unwrap()
+                .get(MCP_REFERENCE)
+                .map(String::as_str),
+            Some("mcp-secret")
+        );
+        assert_eq!(
+            crate::secrets::read_ai_secrets()
+                .unwrap()
+                .get("openai")
+                .map(String::as_str),
+            Some("sk-stored")
+        );
+        assert_eq!(
+            crate::secrets::get_secret(crate::secrets::github_token_account())
+                .unwrap()
+                .as_deref(),
+            Some("gh-stored")
+        );
+        // The fresh file holds no plaintext secret, and the running config
+        // still has the stored ones.
+        let on_disk = std::fs::read_to_string(dir.join("config.json")).unwrap();
+        assert!(!on_disk.contains("mcp-secret"));
+        assert!(!on_disk.contains("sk-stored"));
+        assert!(!on_disk.contains("gh-stored"));
+        assert_eq!(
+            config.ai_keys.get("openai").map(String::as_str),
+            Some("sk-stored")
+        );
+
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn restoring_a_kept_copy_keeps_the_stored_credentials_and_unknown_keys() {
+        let _env_guard = crate::paths::data_dir_env_lock();
+        let dir = temp_dir();
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
+        let _guard = DataDirGuard;
+        crate::secrets::write_mcp_server_secrets(&HashMap::from([(
+            MCP_REFERENCE.to_string(),
+            "mcp-secret".to_string(),
+        )]))
+        .unwrap();
+        crate::secrets::write_ai_secrets(&HashMap::from([(
+            "openai".to_string(),
+            "sk-stored".to_string(),
+        )]))
+        .unwrap();
+        crate::secrets::set_secrets(&[(crate::secrets::github_token_account(), "gh-stored")])
+            .unwrap();
+        // A settings file as it is on disk: no plaintext secret, no server
+        // that names one, and a key this build does not know.
+        let kept = dir.join("config.json.corrupt-1");
+        std::fs::write(
+            &kept,
+            r#"{"ai_provider": "openai", "written_by_a_newer_build": {"keep": true}}"#,
+        )
+        .unwrap();
+
+        assert_eq!(
+            restore_damaged_config_blocking(&kept.to_string_lossy()).unwrap(),
+            None
+        );
+
+        assert_eq!(
+            crate::secrets::read_mcp_server_secrets()
+                .unwrap()
+                .get(MCP_REFERENCE)
+                .map(String::as_str),
+            Some("mcp-secret")
+        );
+        assert_eq!(
+            crate::secrets::read_ai_secrets()
+                .unwrap()
+                .get("openai")
+                .map(String::as_str),
+            Some("sk-stored")
+        );
+        assert_eq!(
+            crate::secrets::get_secret(crate::secrets::github_token_account())
+                .unwrap()
+                .as_deref(),
+            Some("gh-stored")
+        );
+        let restored = std::fs::read_to_string(dir.join("config.json")).unwrap();
+        assert!(restored.contains("written_by_a_newer_build"));
+        assert!(!restored.contains("mcp-secret"));
+        assert_eq!(read_config().unwrap().ai_provider, "openai");
+
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn restoring_a_kept_copy_reports_a_disable_ai_switch_that_moved() {
+        let _env_guard = crate::paths::data_dir_env_lock();
+        let dir = temp_dir();
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
+        let _guard = DataDirGuard;
+        write_config(&AppConfig::default()).unwrap();
+        let kept = dir.join("config.json.corrupt-1");
+        std::fs::write(&kept, r#"{"ai_disabled": true}"#).unwrap();
+
+        assert_eq!(
+            restore_damaged_config_blocking(&kept.to_string_lossy()).unwrap(),
+            Some(true)
+        );
+        assert!(ai_disabled());
+
         std::fs::remove_dir_all(dir).ok();
     }
 

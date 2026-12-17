@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "@/i18n";
 import enLibrary from "@/i18n/locales/en/library.json" with { type: "json" };
+import { showInFileManagerLabel } from "@/lib/file-manager-label";
 import type { ManuscriptMeta } from "@/lib/manuscript-meta";
 import type { ProjectInfo } from "@/lib/tauri";
 import { useLibrarySelectionStore } from "@/store/library-selection";
@@ -247,5 +248,30 @@ describe("unreadable library folders", () => {
       screen.getByText(enLibrary.projects.unreadable.kind.invalidFolderName),
     );
     expect(await screen.findByText("illegal project id: invalid.project")).toBeInTheDocument();
+  });
+
+  it("offers only the linked reveal for an unreadable opened folder", async () => {
+    const actions = makeActions({ repair: vi.fn(), reveal: vi.fn(), revealFolder: vi.fn() });
+    const linked = project(8, {
+      id: "p-busy",
+      name: "Busy folder",
+      location: { kind: "linked", display_path: "~/papers/busy", availability: "unknown" },
+      unreadable: { kind: "busy", detail: "project read lock was busy for 750ms" },
+    });
+    render(<ListHarness projects={[linked]} actions={actions} />);
+
+    expect(screen.getByText(enLibrary.projects.unreadable.kind.busy)).toBeInTheDocument();
+    fireEvent.pointerDown(
+      screen.getByRole("button", {
+        name: enLibrary.projects.actions.replace("{{name}}", "Busy folder"),
+      }),
+      { button: 0, ctrlKey: false, pointerType: "mouse" },
+    );
+    fireEvent.click(await screen.findByText(showInFileManagerLabel()));
+
+    expect(actions.reveal).toHaveBeenCalledWith("p-busy");
+    expect(actions.revealFolder).not.toHaveBeenCalled();
+    expect(actions.repair).not.toHaveBeenCalled();
+    expect(screen.queryByText(enLibrary.projects.unreadable.repair)).toBeNull();
   });
 });
