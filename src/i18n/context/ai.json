@@ -286,7 +286,8 @@
   "turnChanges": {
     "interrupted": {
       "title": "Heading of the card shown when an agent turn was cut off by a crash, a force-quit or a power loss",
-      "description": "Explains that the interrupted turn's changes are still on disk and that cloud sync stays paused until they are resolved",
+      "description": "Explains that the interrupted turn's changes are still on disk and that cloud sync stays paused until they are resolved, for a turn that still has edits to revert",
+      "descriptionOpen": "Explains an interrupted turn that only waits for the author's review, with cloud sync left running",
       "pendingTitle": "Heading above the files an interrupted turn left behind that Simpleafy could not attribute to the turn",
       "pendingDescription": "Explains why Simpleafy did not revert these files on its own",
       "restore": "Button that undoes the interrupted turn's own edits to one file and keeps edits made afterwards",
@@ -294,6 +295,7 @@
       "keep": "Button that leaves one file of an interrupted turn as it is and marks it resolved",
       "notRestorable": "Shown instead of Restore when a file cannot be restored without discarding edits made after the turn was interrupted",
       "dismiss": "Button that closes an interrupted turn Simpleafy could not reconcile at all",
+      "done": "Button that closes an interrupted turn once the author has reviewed its changes",
       "unrecoverable": "Line above the reason an interrupted turn could not be compared with the project",
       "restored_one": "Result line after Restore. {{count}} is the number of changes undone",
       "restored_other": "Result line after Restore. {{count}} is the number of changes undone",

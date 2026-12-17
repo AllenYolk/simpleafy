@@ -140,7 +140,8 @@ pub(crate) fn validate_scope(
             to,
             whole_file: scope.kind == ScopeKind::File,
         });
-    });
+    })
+    .map_err(|error| format!("The edit scope could not be saved. No prompt was sent. ({error})"))?;
     Ok(ResolvedScope {
         path: scope.path,
         label: scope.label,
@@ -160,7 +161,11 @@ pub(crate) async fn reconcile_scope<R: tauri::Runtime>(
         reconcile_scope_keeping_record(app, state, project_id.clone(), snapshot_id.clone(), scope)
             .await?;
     // The turn has settled: nothing is left to recover after a crash.
-    open::remove(&project_id, &snapshot_id);
+    if let Err(error) = open::remove(&project_id, &snapshot_id) {
+        log(format!(
+            "Could not clear the record of a reconciled turn: {error}"
+        ));
+    }
     Ok(report)
 }
 

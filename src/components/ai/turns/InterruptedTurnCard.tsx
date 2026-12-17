@@ -80,7 +80,9 @@ export function InterruptedTurnCard({
         {t(($) => $.ai.turnChanges.interrupted.title)}
       </h3>
       <p className="mt-1 text-muted-foreground">
-        {t(($) => $.ai.turnChanges.interrupted.description)}
+        {turn.syncPaused
+          ? t(($) => $.ai.turnChanges.interrupted.description)
+          : t(($) => $.ai.turnChanges.interrupted.descriptionOpen)}
       </p>
       {turn.unrecoverable && (
         <div className="mt-2 space-y-2">
@@ -150,6 +152,18 @@ export function InterruptedTurnCard({
         <div className="mt-2">
           <LazyTurnChangesCard projectId={projectId} changes={turn.changes} />
         </div>
+      )}
+      {turn.review && turn.pending.length === 0 && (
+        <Button
+          type="button"
+          size="xs"
+          variant="outline"
+          className="mt-2"
+          disabled={busy !== null}
+          onClick={dismiss}
+        >
+          {t(($) => $.ai.turnChanges.interrupted.done)}
+        </Button>
       )}
       {note && <p className="mt-2 text-muted-foreground">{note}</p>}
       {error && <p className="mt-2 text-destructive">{error}</p>}

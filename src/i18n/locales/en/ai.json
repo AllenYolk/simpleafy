@@ -1026,6 +1026,7 @@
     "interrupted": {
       "title": "This turn was interrupted",
       "description": "Simpleafy closed before this turn finished. Its changes are still on disk, and cloud sync stays paused for this project until you resolve them.",
+      "descriptionOpen": "Simpleafy closed before this turn finished. Its changes are still on disk. Review them before starting the next turn.",
       "pendingTitle": "Files Simpleafy left alone",
       "pendingDescription": "Simpleafy could not safely undo the turn's edits in these files.",
       "restore": "Restore",
@@ -1033,6 +1034,7 @@
       "keep": "Keep",
       "notRestorable": "Restore is unavailable for this file. Compare it with Git history or a checkpoint before continuing.",
       "dismiss": "Dismiss",
+      "done": "Done",
       "unrecoverable": "Simpleafy could not reconcile this turn.",
       "restored_one": "Restored {{count}} change.",
       "restored_other": "Restored {{count}} changes.",

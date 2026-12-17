@@ -88,6 +88,9 @@ pub(super) struct OpenTurn {
     pub(super) recovered: bool,
     #[serde(default)]
     pub(super) pending: Vec<PendingFile>,
+    /// The turn changed files the author still has to review.
+    #[serde(default)]
+    pub(super) review: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) reconciliation: Option<super::ScopeReconciliation>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -106,13 +109,16 @@ impl OpenTurn {
             interrupted: false,
             recovered: false,
             pending: Vec::new(),
+            review: false,
             reconciliation: None,
             unrecoverable: None,
         }
     }
 }
 
-fn open_dir(project_id: &str) -> Result<PathBuf, String> {
+pub(super) const MISSING: &str = "the turn is no longer on record";
+
+pub(super) fn open_dir(project_id: &str) -> Result<PathBuf, String> {
     Ok(store::store_dir(project_id)?.join(OPEN))
 }
 
@@ -161,28 +167,34 @@ pub(super) fn write(project_id: &str, record: &OpenTurn) -> Result<(), String> {
     write_unlocked(project_id, record)
 }
 
-/// Reads the record, lets `change` edit it and writes it back. Nothing happens
-/// when the turn is no longer on record.
+/// Reads the record, lets `change` edit it and writes it back. The caller only
+/// learns the result once the record is on disk, so a turn is never treated as
+/// recorded when the write failed.
 pub(super) fn update<R>(
     project_id: &str,
     snapshot_id: &str,
     change: impl FnOnce(&mut OpenTurn) -> R,
-) -> Option<R> {
+) -> Result<R, String> {
     let _guard = guard();
-    let mut record = read_unlocked(project_id, snapshot_id)?;
+    let mut record = read_unlocked(project_id, snapshot_id).ok_or(MISSING)?;
     let result = change(&mut record);
-    let _ = write_unlocked(project_id, &record);
-    Some(result)
+    write_unlocked(project_id, &record)?;
+    Ok(result)
 }
 
-pub(super) fn remove(project_id: &str, snapshot_id: &str) {
+/// Takes the turn off record. A record that is already gone counts as removed.
+pub(super) fn remove(project_id: &str, snapshot_id: &str) -> Result<(), String> {
     let _guard = guard();
-    if let Ok(path) = record_path(project_id, snapshot_id) {
-        let _ = std::fs::remove_file(path);
+    let path = record_path(project_id, snapshot_id)?;
+    match std::fs::remove_file(path) {
+        Ok(()) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(format!("could not remove the turn record: {error}")),
     }
     if let Ok(folder) = content_dir(project_id, snapshot_id) {
         let _ = std::fs::remove_dir_all(folder);
     }
+    Ok(())
 }
 
 fn is_record_name(name: &str) -> bool {
@@ -344,7 +356,9 @@ pub(super) fn observe(
     if seen.is_empty() {
         return;
     }
-    update(project_id, snapshot_id, |record| {
+    // An observation that could not be saved leaves the file less attributable,
+    // never more, so the failure needs no handling here.
+    let _ = update(project_id, snapshot_id, |record| {
         for (path, mut observed) in seen {
             // A file Simpleafy wrote during the turn stays the author's: a
             // later observation must not make it look like the turn's own edit.

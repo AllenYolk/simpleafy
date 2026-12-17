@@ -10,6 +10,7 @@ mod tests;
 
 pub(crate) use recovery::{
     has_unsettled_turn, quarantine_interrupted_turns, recover_all, recover_project,
+    sync_quarantined,
 };
 pub(crate) use scope::{
     format_reversion_notice, reconcile_scope, still_reverted, validate_scope, ResolvedScope,
@@ -357,7 +358,7 @@ impl BeginTicket {
         } = std::mem::replace(&mut *state, TicketState::Abandoned)
         {
             close_turn(&project_id, &snapshot_id);
-            open::remove(&project_id, &snapshot_id);
+            let _ = open::remove(&project_id, &snapshot_id);
         }
     }
 }
@@ -709,7 +710,7 @@ fn take_before(
     }
     if !ticket.open(project_id, &snapshot.id) {
         store.remove_snapshot(&snapshot.id);
-        open::remove(project_id, &snapshot.id);
+        let _ = open::remove(project_id, &snapshot.id);
         return Err(TurnUnavailable::Timeout);
     }
     Ok(snapshot.id)
@@ -775,7 +776,11 @@ pub(crate) fn finish_with(
 /// compared; a scoped turn stays on record until its reconciliation has run.
 fn settle_unscoped_turn(project_id: &str, snapshot_id: &str) {
     if open::read(project_id, snapshot_id).is_some_and(|record| record.scope.is_none()) {
-        open::remove(project_id, snapshot_id);
+        if let Err(error) = open::remove(project_id, snapshot_id) {
+            log(format!(
+                "Could not clear the record of a finished turn: {error}"
+            ));
+        }
     }
 }
 

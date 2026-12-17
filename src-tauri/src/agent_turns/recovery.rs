@@ -44,6 +44,10 @@ pub struct InterruptedTurn {
     pub scope_reconciliation: Option<ScopeReconciliation>,
     pub pending: Vec<PendingFileView>,
     pub unrecoverable: Option<String>,
+    /// The turn's changes still have to be reviewed before it can settle.
+    pub review: bool,
+    /// Cloud sync stays paused for the project until the turn is settled.
+    pub sync_paused: bool,
 }
 
 #[derive(Clone, Serialize)]
@@ -61,9 +65,18 @@ enum Prepared {
     Unavailable(String),
     Ready {
         scope: Option<ResolvedScope>,
-        protect: BTreeSet<String>,
-        changed: Vec<(String, TurnChangeKind)>,
+        compared: Compared,
     },
+}
+
+/// What the comparison of the project with the turn's snapshot found.
+struct Compared {
+    /// Files the recovery must not touch on its own.
+    protect: BTreeSet<String>,
+    /// Every file the turn changed.
+    changed: Vec<(String, TurnChangeKind)>,
+    /// Files the comparison could not read or keep.
+    skipped: Vec<String>,
 }
 
 fn limits() -> Limits {
@@ -93,16 +106,18 @@ fn lock_for(project_id: &str) -> RecoveryLock {
 }
 
 /// Marks every turn an earlier process left open as interrupted and keeps its
-/// project out of cloud sync until the turn is settled. Runs before anything
-/// can sync, so an unreconciled turn is never uploaded.
+/// project out of cloud sync until the turn has been recovered. Runs before
+/// anything can sync, so an unreconciled turn is never uploaded.
 pub(crate) fn quarantine_interrupted_turns() -> Vec<String> {
     let projects = open::projects();
     for project in &projects {
         for record in open::list(project) {
             if !record.interrupted {
-                open::update(project, &record.snapshot_id, |record| {
+                if let Err(error) = open::update(project, &record.snapshot_id, |record| {
                     record.interrupted = true
-                });
+                }) {
+                    log(format!("Could not mark an interrupted turn: {error}"));
+                }
             }
         }
         crate::cloud::gate::mark_reconcile_blocked(project);
@@ -118,10 +133,48 @@ pub(crate) fn has_unsettled_turn(project_id: &str) -> bool {
         .any(|record| record.interrupted)
 }
 
-fn settle(project_id: &str, snapshot_id: &str) {
-    open::remove(project_id, snapshot_id);
-    if !has_unsettled_turn(project_id) {
+/// Whether an interrupted turn still has edits that must not reach cloud sync:
+/// nothing is known about it yet, it could not be reconciled, or it left files
+/// the author has to resolve. A turn that only waits for its review card has
+/// nothing left to revert, the way an in-scope turn never pauses sync.
+fn needs_quarantine(record: &OpenTurn) -> bool {
+    !record.recovered || record.unrecoverable.is_some() || !record.pending.is_empty()
+}
+
+/// Whether cloud sync has to stay paused for the project until an interrupted
+/// turn is settled.
+pub(crate) fn sync_quarantined(project_id: &str) -> bool {
+    open::list(project_id)
+        .iter()
+        .any(|record| record.interrupted && needs_quarantine(record))
+}
+
+fn release_quarantine(project_id: &str) {
+    if !sync_quarantined(project_id) {
         crate::cloud::gate::clear_reconcile_blocked(project_id);
+    }
+}
+
+fn settle(project_id: &str, snapshot_id: &str) -> Result<(), String> {
+    open::remove(project_id, snapshot_id)?;
+    release_quarantine(project_id);
+    Ok(())
+}
+
+/// Saves the recovery state of a turn. A failed write leaves the turn to be
+/// recovered again rather than acknowledging a state that is not on disk.
+fn saved(project_id: &str, snapshot_id: &str, change: impl FnOnce(&mut OpenTurn)) -> bool {
+    match open::update(project_id, snapshot_id, change) {
+        Ok(()) => {
+            release_quarantine(project_id);
+            true
+        }
+        Err(error) => {
+            log(format!(
+                "Could not save the state of an interrupted turn: {error}"
+            ));
+            false
+        }
     }
 }
 
@@ -183,10 +236,6 @@ fn rehydrate_scope(
     })
 }
 
-/// The files the recovery must not touch on its own, with every file the turn
-/// changed.
-type Protected = (BTreeSet<String>, Vec<(String, TurnChangeKind)>);
-
 /// Flags every change that cannot be attributed to the turn alone, so neither
 /// the reconciliation nor the review card ever reverts it on its own.
 fn flag_unattributable(
@@ -195,7 +244,7 @@ fn flag_unattributable(
     record: &OpenTurn,
     root: &Path,
     everything: bool,
-) -> Option<Protected> {
+) -> Option<Compared> {
     let store = lock_store(project_id).ok()??;
     let mut snapshot = store.load_snapshot(snapshot_id)?;
     let finish = snapshot.finish.as_mut()?;
@@ -211,8 +260,17 @@ fn flag_unattributable(
             protect.insert(change.path.clone());
         }
     }
+    let skipped = finish
+        .skipped
+        .iter()
+        .map(|file| file.path.clone())
+        .collect();
     store.save_snapshot(&snapshot).ok()?;
-    Some((protect, changed))
+    Some(Compared {
+        protect,
+        changed,
+        skipped,
+    })
 }
 
 fn unavailable_message(reason: TurnUnavailable) -> String {
@@ -245,20 +303,16 @@ fn prepare(project_id: &str, record: &OpenTurn) -> Prepared {
     let everything = record.scope.is_some() && scope.is_none();
     match compare_turn(project_id, snapshot_id, None, &limits()) {
         Ok(changes) => {
-            // A scoped turn whose comparison failed in the earlier process was
-            // never reconciled, and nothing here can reconcile it either.
-            if let (Some(_), Some(reason)) = (&record.scope, changes.unavailable) {
+            // A turn whose comparison failed in the earlier process was never
+            // reconciled, and nothing here can reconcile it either.
+            if let Some(reason) = changes.unavailable {
                 return Prepared::Unavailable(unavailable_message(reason));
             }
         }
         Err(reason) => return Prepared::Unavailable(unavailable_message(reason)),
     }
     match flag_unattributable(project_id, snapshot_id, record, &location.root, everything) {
-        Some((protect, changed)) => Prepared::Ready {
-            scope,
-            protect,
-            changed,
-        },
+        Some(compared) => Prepared::Ready { scope, compared },
         None => Prepared::Unavailable("The interrupted turn could not be reviewed.".into()),
     }
 }
@@ -268,9 +322,9 @@ async fn recover_turn<R: tauri::Runtime>(
     state: &crate::state::AppState,
     project_id: &str,
     record: &OpenTurn,
-) {
+) -> bool {
     if record.recovered {
-        return;
+        return false;
     }
     crate::cloud::gate::mark_reconcile_blocked(project_id);
     let project = project_id.to_owned();
@@ -279,23 +333,24 @@ async fn recover_turn<R: tauri::Runtime>(
     let prepared = blocking(move || prepare(&project, &owned))
         .await
         .unwrap_or_else(Prepared::Unavailable);
-    let (scope, protect, changed) = match prepared {
-        Prepared::Skip => return,
+    let (scope, compared) = match prepared {
+        Prepared::Skip => return false,
         Prepared::Unavailable(message) => {
-            open::update(project_id, &snapshot_id, |record| {
+            return saved(project_id, &snapshot_id, |record| {
                 record.recovered = true;
                 record.unrecoverable = Some(message);
             });
-            return;
         }
-        Prepared::Ready {
-            scope,
-            protect,
-            changed,
-        } => (scope, protect, changed),
+        Prepared::Ready { scope, compared } => (scope, compared),
     };
-    let mut pending: BTreeSet<String> = protect.clone();
+    let Compared {
+        protect,
+        changed,
+        skipped,
+    } = compared;
+    let mut pending: BTreeSet<String> = protect;
     let mut reconciliation = None;
+    let mut scope_failed = false;
     if let Some(scope) = scope {
         match super::scope::reconcile_scope_keeping_record(
             app,
@@ -316,7 +371,42 @@ async fn recover_turn<R: tauri::Runtime>(
                 log(format!("Could not reconcile an interrupted turn: {error}"));
                 // Nothing is known about what was reverted: ask about every file.
                 pending.extend(changed.iter().map(|(path, _)| path.clone()));
+                scope_failed = true;
             }
+        }
+    } else {
+        // Without a scope nothing is reverted, so the files the comparison
+        // could not read or keep are the only ones to ask about.
+        pending.extend(skipped);
+    }
+    // The normal path restores the frozen bibliography after the scope pass;
+    // here that pass has to run before the turn can be called reconciled.
+    if !scope_failed {
+        let project = project_id.to_owned();
+        let frozen = blocking(move || crate::citation::bibliography_frozen(&project)).await;
+        let restored = match frozen {
+            Ok(Ok(true)) => {
+                super::reconcile_frozen_bibliography(
+                    app,
+                    state,
+                    project_id.to_owned(),
+                    snapshot_id.clone(),
+                )
+                .await
+            }
+            Ok(Ok(false)) => Ok(Vec::new()),
+            Ok(Err(error)) | Err(error) => Err(error),
+        };
+        if let Err(error) = restored {
+            log(format!(
+                "Could not restore the frozen bibliography of an interrupted turn: {error}"
+            ));
+            pending.extend(
+                changed
+                    .iter()
+                    .filter(|(path, _)| path.to_ascii_lowercase().ends_with(".bib"))
+                    .map(|(path, _)| path.clone()),
+            );
         }
     }
     let files: Vec<open::PendingFile> = pending
@@ -329,15 +419,25 @@ async fn recover_turn<R: tauri::Runtime>(
                 .map(|(_, change)| *change),
         })
         .collect();
-    if files.is_empty() {
-        settle(project_id, &snapshot_id);
-        return;
+    let review = !changed.is_empty();
+    if files.is_empty() && !review {
+        // The turn changed nothing the author could review.
+        return match settle(project_id, &snapshot_id) {
+            Ok(()) => true,
+            Err(error) => {
+                log(format!(
+                    "Could not clear the record of an interrupted turn: {error}"
+                ));
+                false
+            }
+        };
     }
-    open::update(project_id, &snapshot_id, |record| {
+    saved(project_id, &snapshot_id, |record| {
         record.recovered = true;
+        record.review = review;
         record.pending = files;
         record.reconciliation = reconciliation;
-    });
+    })
 }
 
 fn log(message: String) {
@@ -357,14 +457,17 @@ pub(crate) async fn recover_project<R: tauri::Runtime>(
         .into_iter()
         .filter(|record| record.interrupted)
         .collect();
+    let mut recovered = false;
     for record in &records {
-        recover_turn(app, state, project_id, record).await;
+        recovered |= recover_turn(app, state, project_id, record).await;
     }
     let project = project_id.to_owned();
     let views = blocking(move || interrupted_turns(&project))
         .await
         .unwrap_or_default();
-    if !views.is_empty() {
+    // Only a pass that recovered a turn notifies the panel. A listing that
+    // announced itself would have the panel list again, without end.
+    if recovered && !views.is_empty() {
         use tauri::Emitter as _;
         let _ = app.emit(RECOVERY_EVENT, project_id);
     }
@@ -407,7 +510,9 @@ fn restore_sides(
     let before = read(&change.before)?;
     let observed = record.observed.get(&change.path);
     let turn_after = match observed {
-        Some(observed) if observed.kept => {
+        // Content Simpleafy itself wrote holds the author's edits as well, so
+        // it cannot stand for the turn's own.
+        Some(observed) if observed.kept && !observed.app_write => {
             let sha = observed.sha256.as_deref()?;
             let bytes = open::read_content(project_id, &record.snapshot_id, sha, observed.size)?;
             preview_text(Some(bytes)).ok().flatten()?
@@ -512,6 +617,8 @@ fn interrupted_turns(project_id: &str) -> Vec<InterruptedTurn> {
                 scope_reconciliation: record.reconciliation.clone(),
                 pending,
                 unrecoverable: record.unrecoverable.clone(),
+                review: record.review,
+                sync_paused: needs_quarantine(&record),
             }
         })
         .collect()
@@ -574,20 +681,32 @@ fn restore_file(
 }
 
 fn resolve_pending(project_id: &str, snapshot_id: &str, path: &str) -> Result<bool, String> {
-    let settled = open::update(project_id, snapshot_id, |record| {
+    let waiting = open::update(project_id, snapshot_id, |record| {
         record.pending.retain(|file| file.path != path);
         record.pending.is_empty()
     })
-    .ok_or(EXPIRED)?;
-    if settled {
-        settle(project_id, snapshot_id);
+    .map_err(|error| {
+        if error == open::MISSING {
+            EXPIRED.to_owned()
+        } else {
+            error
+        }
+    })?;
+    if !waiting {
+        return Ok(false);
     }
-    Ok(settled)
+    if open::read(project_id, snapshot_id).is_some_and(|record| record.review) {
+        // Every file is resolved, and the turn's changes still have to be reviewed.
+        release_quarantine(project_id);
+        return Ok(false);
+    }
+    settle(project_id, snapshot_id)?;
+    Ok(true)
 }
 
-/// Marks one file of an interrupted turn as the author's to keep, or dismisses
-/// a turn that could not be reconciled at all. Returns whether the turn has
-/// settled.
+/// Marks one file of an interrupted turn as the author's to keep, or closes a
+/// turn the author has reviewed or that could not be reconciled at all.
+/// Returns whether the turn has settled.
 pub(crate) fn settle_interrupted_file(
     project_id: &str,
     snapshot_id: &str,
@@ -599,8 +718,8 @@ pub(crate) fn settle_interrupted_file(
     }
     match path {
         Some(path) => resolve_pending(project_id, snapshot_id, path),
-        None if record.pending.is_empty() && record.unrecoverable.is_some() => {
-            settle(project_id, snapshot_id);
+        None if record.pending.is_empty() && (record.unrecoverable.is_some() || record.review) => {
+            settle(project_id, snapshot_id)?;
             Ok(true)
         }
         None => Err("This turn still has files to resolve.".into()),

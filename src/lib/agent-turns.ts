@@ -50,6 +50,10 @@ export interface InterruptedTurn {
   changes: TurnChanges;
   pending: PendingFile[];
   unrecoverable?: string;
+  /** The turn's changes still have to be reviewed before it can settle. */
+  review: boolean;
+  /** Cloud sync stays paused for the project until the turn is settled. */
+  syncPaused: boolean;
 }
 export interface RestoreOutcome {
   settled: boolean;
@@ -240,6 +244,8 @@ export function interruptedTurnsFrom(value: unknown): InterruptedTurn[] {
         ? row.pending.map(pendingFileFrom).filter((file): file is PendingFile => file !== null)
         : [],
       ...(typeof row.unrecoverable === "string" && row.unrecoverable ? { unrecoverable: row.unrecoverable } : {}),
+      review: row.review === true,
+      syncPaused: row.syncPaused === true,
     }];
   });
 }

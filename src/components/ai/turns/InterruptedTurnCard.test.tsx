@@ -40,6 +40,8 @@ function turn(overrides: Partial<InterruptedTurn> = {}): InterruptedTurn {
       unavailable: null,
     },
     pending: [],
+    review: false,
+    syncPaused: true,
     ...overrides,
   };
 }
@@ -144,6 +146,48 @@ describe("InterruptedTurnCard", () => {
       />,
     );
     expect(screen.getByTestId("review-card")).toHaveAttribute("data-files", "1");
+  });
+
+  it("shows the review card and Done for a turn that only waits for review", async () => {
+    vi.mocked(agentTurnRecoverSettle).mockResolvedValue(true);
+    render(
+      <InterruptedTurnCard
+        projectId="paper"
+        turn={turn({
+          review: true,
+          syncPaused: false,
+          changes: {
+            snapshotId: "snap-1",
+            files: [
+              {
+                index: 0,
+                path: "main.tex",
+                change: "modified",
+                beforeSize: 1,
+                afterSize: 2,
+                added: 1,
+                removed: 0,
+                alsoEditedHere: false,
+                build: false,
+              },
+            ],
+            moreFiles: 0,
+            skipped: [],
+            overlapped: false,
+            unavailable: null,
+          },
+        })}
+        onResolved={onResolved}
+      />,
+    );
+    expect(screen.getByTestId("review-card")).toHaveAttribute("data-files", "1");
+    expect(screen.getByText(/Review them before starting the next turn/)).toBeInTheDocument();
+    expect(screen.queryByText(/cloud sync stays paused/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(agentTurnRecoverSettle).toHaveBeenCalledWith("paper", "snap-1", null));
+    expect(onResolved).toHaveBeenCalled();
   });
 
   it("dismisses a turn it could not reconcile at all", async () => {

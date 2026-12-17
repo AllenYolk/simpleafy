@@ -120,6 +120,8 @@ describe("interruptedTurnsFrom", () => {
         scopeReconciliation: { revertedFiles: 1, revertedUnits: 0, reverted: [], unresolved: ["main.tex"] },
         pending: [{ path: "main.tex", change: "modified", restorable: true }],
         unrecoverable: null,
+        review: true,
+        syncPaused: true,
       },
     ]);
     expect(parsed).toHaveLength(1);
@@ -127,6 +129,8 @@ describe("interruptedTurnsFrom", () => {
     expect(parsed[0].pending).toEqual([{ path: "main.tex", change: "modified", restorable: true }]);
     expect(parsed[0].changes.scopeReconciliation?.unresolved).toEqual(["main.tex"]);
     expect(parsed[0].unrecoverable).toBeUndefined();
+    expect(parsed[0].review).toBe(true);
+    expect(parsed[0].syncPaused).toBe(true);
   });
 
   it("drops malformed rows and keeps the safe defaults", () => {
@@ -151,5 +155,7 @@ describe("interruptedTurnsFrom", () => {
       { path: "huge.tex", change: null, restorable: false },
     ]);
     expect(parsed[0].unrecoverable).toBe("The interrupted turn could not be compared with the project.");
+    expect(parsed[0].review).toBe(false);
+    expect(parsed[0].syncPaused).toBe(false);
   });
 });

@@ -2056,9 +2056,10 @@ pub async fn cloud_sync_now(
 pub async fn cloud_project_set_mode(local_id: String, mode: String) -> Result<(), String> {
     let paused = match mode.as_str() {
         "sync" => {
-            // An interrupted turn keeps its project out of sync until it is
-            // settled, so resuming sync cannot lift that quarantine early.
-            if crate::agent_turns::has_unsettled_turn(&local_id) {
+            // An interrupted turn with edits that must not be uploaded keeps
+            // its project out of sync until it is settled, so resuming sync
+            // cannot lift that quarantine early.
+            if crate::agent_turns::sync_quarantined(&local_id) {
                 return Err(AppError::new("cloud.server")
                     .detail("An interrupted turn is waiting to be resolved in this project. Resolve it before resuming sync.")
                     .into());
