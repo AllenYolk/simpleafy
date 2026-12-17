@@ -28,6 +28,7 @@ import { usePreflightStore } from "@/store/preflight";
 import { useFilesStore } from "@/store/files";
 import { useCompileStore } from "@/store/compile";
 import { useSettingsStore } from "@/store/settings";
+import { useAiEnabled } from "@/store/ai-gate";
 import {
   CHECK_IDS,
   detectSubmissionProfile,
@@ -82,6 +83,7 @@ const bySeverity = (f: Finding[]) => SEV_ORDER.flatMap((sev) => f.filter((x) => 
 export function PreflightPanel() {
   const { t } = useTranslation(["common", "preflight"]);
   const tp = t as unknown as PreflightTranslate;
+  const aiEnabled = useAiEnabled();
   const report = usePreflightStore((s) => s.report);
   const running = usePreflightStore((s) => s.running);
   const error = usePreflightStore((s) => s.error);
@@ -356,7 +358,7 @@ export function PreflightPanel() {
           <p className="px-1 text-xs text-red-500">{t(($) => $.preflight.panel.failed, { error })}</p>
         )}
 
-        <ConsistencyCard />
+        {aiEnabled && <ConsistencyCard />}
 
       </div>
     </div>
@@ -366,6 +368,7 @@ export function PreflightPanel() {
 const CheckResults = memo(function CheckResults({ id, report, hasVerification }: { id: CheckId; report: PreflightReport; hasVerification: boolean }) {
   const { t } = useTranslation(["common", "preflight"]);
   const tp = t as unknown as PreflightTranslate;
+  const aiEnabled = useAiEnabled();
   const coverage = report.coverage[id];
   const { findings, fixable, oneClick, src, out } = useMemo(() => {
     const shown = Object.fromEntries(CHECK_IDS.map((check) => [check, check === id])) as Flags;
@@ -428,7 +431,7 @@ const CheckResults = memo(function CheckResults({ id, report, hasVerification }:
         </button>
       )}
 
-      {fixable.length > 1 && (
+      {aiEnabled && fixable.length > 1 && (
         <button
           type="button"
           onClick={() => void askAiAboutFindings(fixable)}

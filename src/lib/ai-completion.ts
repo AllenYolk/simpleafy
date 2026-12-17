@@ -13,6 +13,7 @@ import { getConfigCached } from "@/lib/config-cache";
 import { logWarning } from "@/lib/log";
 import type { AppConfig, DocumentEngineDescriptor } from "@/lib/tauri";
 import { notifyError } from "@/lib/toast";
+import { aiEnabled } from "@/store/ai-gate";
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
 
@@ -62,6 +63,7 @@ function unfenced(text: string): string {
 
 export async function requestAiCompletion({ before, after, signal, onText }: GhostRequest): Promise<void> {
   try {
+    if (!aiEnabled()) return;
     const config = await getConfigCached();
     if (signal.aborted || !hasConfiguredProvider(config)) return;
     const files = useFilesStore.getState();
@@ -100,13 +102,14 @@ export async function requestAiCompletion({ before, after, signal, onText }: Gho
 }
 
 export function warmAiCompletion(): void {
+  if (!aiEnabled()) return;
   void getConfigCached()
     .then((config) => (hasConfiguredProvider(config) ? warmAgentConnection(chosenModel(config)) : undefined))
     .catch((error: unknown) => logWarning("warm ai completion", error));
 }
 
 export function aiCompletionActive(): boolean {
-  return true;
+  return aiEnabled();
 }
 
 export const aiCompletionExtension = requestedGhostCompletion(requestAiCompletion, {

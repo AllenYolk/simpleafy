@@ -36,6 +36,9 @@ pub async fn acp_catalog(
     runtime: State<'_, Arc<AcpRuntime>>,
     probe: Option<bool>,
 ) -> Result<Vec<AgentStatus>, String> {
+    if probe.unwrap_or(false) {
+        crate::ai_gate::require_ai()?;
+    }
     runtime.catalog(probe.unwrap_or(false)).await
 }
 
@@ -44,6 +47,7 @@ pub async fn acp_registry_search(
     runtime: State<'_, Arc<AcpRuntime>>,
     query: String,
 ) -> Result<Vec<RegistryEntry>, String> {
+    crate::ai_gate::require_ai()?;
     runtime.registry_search(&query).await
 }
 
@@ -69,6 +73,7 @@ pub async fn acp_install(
     runtime: State<'_, Arc<AcpRuntime>>,
     agent_id: String,
 ) -> Result<AgentStatus, String> {
+    crate::ai_gate::require_ai()?;
     runtime.install(&agent_id).await
 }
 
@@ -84,6 +89,7 @@ pub async fn acp_start(
     project_id: String,
     agent_id: String,
 ) -> Result<SessionSnapshot, String> {
+    crate::ai_gate::require_ai()?;
     let owner = caller_label(&webview)?;
     let _startup = runtime.begin_startup()?;
     let generation = runtime.owner_generation(owner.as_str());
@@ -129,6 +135,7 @@ pub async fn acp_reconnect(
     project_id: String,
     session_id: String,
 ) -> Result<SessionSnapshot, String> {
+    crate::ai_gate::require_ai()?;
     let owner = caller_label(&webview)?;
     let _startup = runtime.begin_startup()?;
     let generation = runtime.owner_generation(owner.as_str());
@@ -163,6 +170,7 @@ pub async fn acp_prompt(
     session_id: String,
     input: PromptInput,
 ) -> Result<SessionSnapshot, super::PromptFailure> {
+    crate::ai_gate::require_ai()?;
     owned(&webview, &runtime, &project_id, &session_id).await?;
     let skill = match input.skill_id.clone().filter(|id| !id.trim().is_empty()) {
         Some(skill_id) => {
@@ -211,6 +219,7 @@ pub async fn acp_authenticate(
     method_id: String,
     api_key: Option<String>,
 ) -> Result<SessionSnapshot, String> {
+    crate::ai_gate::require_ai()?;
     let api_key = api_key.map(Zeroizing::new);
     owned(&webview, &runtime, &project_id, &session_id).await?;
     runtime.authenticate(&session_id, &method_id, api_key).await
@@ -224,6 +233,7 @@ pub async fn acp_set_model(
     session_id: String,
     model_id: String,
 ) -> Result<SessionSnapshot, String> {
+    crate::ai_gate::require_ai()?;
     owned(&webview, &runtime, &project_id, &session_id).await?;
     runtime.set_model(&session_id, &model_id).await
 }
@@ -237,6 +247,7 @@ pub async fn acp_permission(
     permission_id: String,
     option_id: Option<String>,
 ) -> Result<(), String> {
+    crate::ai_gate::require_ai()?;
     owned(&webview, &runtime, &project_id, &session_id).await?;
     runtime
         .resolve_permission(&session_id, &permission_id, option_id)
@@ -302,6 +313,7 @@ pub async fn acp_check_agent(
     agent_id: String,
     path: Option<String>,
 ) -> Result<AgentCheck, String> {
+    crate::ai_gate::require_ai()?;
     let owner = caller_label(&webview)?;
     super::setup::require_project_window(owner.as_str())?;
     runtime
@@ -499,6 +511,7 @@ pub async fn acp_buffer_reply(
     request_id: String,
     content: Option<String>,
 ) -> Result<(), String> {
+    crate::ai_gate::require_ai()?;
     let window = caller_label(&webview)?;
     buffers.reply(window.as_str(), &request_id, content)
 }
@@ -512,6 +525,7 @@ pub async fn acp_set_config_option(
     config_id: String,
     value: ConfigValue,
 ) -> Result<SessionSnapshot, String> {
+    crate::ai_gate::require_ai()?;
     owned(&webview, &runtime, &project_id, &session_id).await?;
     runtime
         .set_config_option(&session_id, &config_id, value)
@@ -526,6 +540,7 @@ pub async fn acp_set_mode(
     session_id: String,
     mode_id: String,
 ) -> Result<SessionSnapshot, String> {
+    crate::ai_gate::require_ai()?;
     let record = owned(&webview, &runtime, &project_id, &session_id).await?;
     if record.controls.offers_full_access(&mode_id) {
         use tauri_plugin_dialog::{
@@ -579,6 +594,7 @@ pub async fn acp_refresh_plan_usage(
     project_id: String,
     session_id: String,
 ) -> Result<SessionSnapshot, String> {
+    crate::ai_gate::require_ai()?;
     owned(&webview, &runtime, &project_id, &session_id).await?;
     runtime.refresh_plan_usage(&session_id).await
 }
@@ -592,6 +608,7 @@ pub async fn acp_sign_in_command(
     session_id: Option<String>,
     method_id: String,
 ) -> Result<TerminalSignIn, String> {
+    crate::ai_gate::require_ai()?;
     caller_label(&webview)?;
     if let Some(project_id) = &project_id {
         crate::paths::project_dir(project_id)?;
@@ -613,6 +630,7 @@ pub async fn acp_logout(
     project_id: String,
     session_id: String,
 ) -> Result<SessionSnapshot, String> {
+    crate::ai_gate::require_ai()?;
     owned(&webview, &runtime, &project_id, &session_id).await?;
     runtime.logout(&session_id).await
 }
@@ -627,6 +645,7 @@ pub async fn acp_elicitation_respond(
     action: String,
     content: Option<serde_json::Map<String, serde_json::Value>>,
 ) -> Result<(), String> {
+    crate::ai_gate::require_ai()?;
     owned(&webview, &runtime, &project_id, &session_id).await?;
     runtime
         .respond_elicitation(&session_id, &elicitation_id, &action, content)
@@ -641,6 +660,7 @@ pub async fn acp_steer(
     session_id: String,
     text: String,
 ) -> Result<SteerOutcome, String> {
+    crate::ai_gate::require_ai()?;
     owned(&webview, &runtime, &project_id, &session_id).await?;
     runtime.steer(&session_id, text).await
 }
@@ -666,6 +686,9 @@ pub async fn acp_session_delete(
     session_id: String,
     from_agent: bool,
 ) -> Result<DeleteOutcome, String> {
+    if from_agent {
+        crate::ai_gate::require_ai()?;
+    }
     let owner = caller_label(&webview)?;
     let record = check_project(&runtime, &session_id, &project_id)?;
     if record.task_id.is_some() {
@@ -687,6 +710,7 @@ pub async fn acp_agent_sessions(
     agent_id: String,
     cursor: Option<String>,
 ) -> Result<AgentSessionPage, String> {
+    crate::ai_gate::require_ai()?;
     caller_label(&webview)?;
     crate::paths::project_dir(&project_id)?;
     runtime.agent_sessions(&project_id, &agent_id, cursor).await
@@ -700,6 +724,7 @@ pub async fn acp_session_import(
     agent_id: String,
     native_session_ids: Vec<String>,
 ) -> Result<Vec<SessionRecord>, String> {
+    crate::ai_gate::require_ai()?;
     caller_label(&webview)?;
     crate::paths::project_dir(&project_id)?;
     runtime
@@ -714,6 +739,7 @@ pub async fn acp_fork(
     project_id: String,
     session_id: String,
 ) -> Result<SessionSnapshot, String> {
+    crate::ai_gate::require_ai()?;
     let owner = caller_label(&webview)?;
     let record = check_project(&runtime, &session_id, &project_id)?;
     runtime.assert_owner(&session_id, owner.as_str()).await?;

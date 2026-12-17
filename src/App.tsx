@@ -60,6 +60,7 @@ import { isCompileCheckpointCurrent, useCompileStore } from "@/store/compile";
 import { useProjectAnalysisStore } from "@/store/project-analysis";
 import { usePreflightStore } from "@/store/preflight";
 import { editorLetterSpacingValue, editorLineHeightValue, useSettingsStore, type ViewMode } from "@/store/settings";
+import { useAiEnabled } from "@/store/ai-gate";
 import { editorCjkFontStack, fontFamilyName, fontFamilyStack, quotedFontFamily } from "@/lib/font-families";
 import { applyAppTypography } from "@/lib/app-typography";
 import { matchesShortcut, useShortcutStore } from "@/store/shortcuts";
@@ -400,6 +401,7 @@ function AppContent() {
   const activeEditorColorKey = useEditorColorKey();
   const terminalOpen = useSettingsStore((s) => s.terminalOpen);
   const assistantOpen = useSettingsStore((s) => s.assistantOpen);
+  const aiEnabled = useAiEnabled();
   const workspaceHidden = useSettingsStore((s) => s.workspaceHidden);
   const zen = useZenStore((s) => s.active);
   const zenProjectId = useZenStore((s) => s.projectId);
@@ -415,9 +417,18 @@ function AppContent() {
   const paneLayout = usePaneLayoutStore((s) => s.layout);
   const paneEpoch = usePaneLayoutStore((s) => s.epoch);
   const paneRootElement = useRef<HTMLDivElement>(null);
+  // With AI off the agent panel has no way in, so a layout that hides the
+  // workspace to show only the panel would leave an empty window.
+  const assistantShown = assistantOpen && aiEnabled;
   const shownPanes = useMemo(
-    () => paneVisibility({ viewMode, showTree, assistantOpen, workspaceHidden, terminalOpen }),
-    [assistantOpen, showTree, terminalOpen, viewMode, workspaceHidden],
+    () => paneVisibility({
+      viewMode,
+      showTree,
+      assistantOpen: assistantShown,
+      workspaceHidden: workspaceHidden && assistantShown,
+      terminalOpen,
+    }),
+    [assistantShown, showTree, terminalOpen, viewMode, workspaceHidden],
   );
   const separatorHitArea = useSeparatorHitArea(0.375);
 
@@ -501,7 +512,7 @@ function AppContent() {
     if (!native) return;
     void import("@/lib/ai-tools").then((m) => m.initAiPdfCaptureFlag());
   }, [native]);
-  useTauriSubscription(native ? loadMcpBridge : null, "start the MCP bridge");
+  useTauriSubscription(native && aiEnabled ? loadMcpBridge : null, "start the MCP bridge");
   useTauriSubscription(
     native ? loadStuckWindowRestore : null,
     "reopen the work after a stuck window reload",

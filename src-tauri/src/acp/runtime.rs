@@ -2570,6 +2570,47 @@ impl AcpRuntime {
             .rebind_project_path(project_id, &root.to_string_lossy(), fresh_agent_sessions)
     }
 
+    /// Stops every agent this runtime started, for the Disable AI switch: a
+    /// running turn is cancelled the way the Stop button cancels it, so its
+    /// scope is reconciled and the turn is reported as cancelled, and the
+    /// one-shot clients behind the writing tools are shut down. Returns how
+    /// many turns were running.
+    pub async fn stop_all_sessions(self: &Arc<Self>) -> usize {
+        let starts: Vec<_> = self
+            .pending_starts
+            .lock()
+            .map(|starts| starts.clone())
+            .unwrap_or_default();
+        for start in &starts {
+            start.cancelled.send_replace(true);
+            if let Ok(session) = self.get_live(&start.record_id).await {
+                session.client.request_stop();
+            }
+        }
+        let ids: Vec<_> = self.live.lock().await.keys().cloned().collect();
+        let mut running = 0;
+        for id in ids {
+            if self.record(&id).is_ok_and(|record| {
+                matches!(
+                    record.status,
+                    SessionStatus::Running | SessionStatus::Cancelling
+                )
+            }) {
+                running += 1;
+            }
+            let _ = self.close(&id).await;
+        }
+        if let Ok(transient) = self.transient.lock() {
+            for client in transient.iter().filter_map(Weak::upgrade) {
+                client.request_stop();
+            }
+        }
+        if let Ok(mut idle) = self.idle_transient.lock() {
+            idle.take();
+        }
+        running
+    }
+
     pub async fn shutdown_all(self: &Arc<Self>) {
         if let Ok(mut state) = self.startup.lock() {
             state.stopping = true;

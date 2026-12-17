@@ -739,6 +739,8 @@ export interface AppConfig {
     ai_starter_personas_seeded: boolean;
     ai_saved_instructions?: SavedInstruction[];
     ai_saved_instruction_uses?: Record<string, number>;
+    /** The Disable AI switch. Only the backend's `set_ai_disabled` writes it. */
+    ai_disabled?: boolean;
     ai_model_probes?: Record<string, ModelProbe>;
     ai_model_lists_refreshed_at?: Record<string, number>;
     citation_verification_online?: boolean;

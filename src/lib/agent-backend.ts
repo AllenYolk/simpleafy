@@ -5,6 +5,11 @@ import type {
   EffortLevel,
   WebToggle,
 } from "@simpleafy/ai-core";
+import { aiDisabledMessage, aiEnabled, requireAiEnabled } from "@/store/ai-gate";
+
+function aiDisabledError(): Error {
+  return new Error(aiDisabledMessage());
+}
 
 export type AgentContentPart =
   | { type: "text"; text: string }
@@ -167,13 +172,14 @@ function withAbort<T>(work: Promise<T>, signal?: AbortSignal): Promise<T> {
 }
 
 export const warmAgentConnection = (providerOverride?: ProviderOverride) =>
-  invoke<void>("agent_warm", { providerOverride: providerOverride ?? null });
+  aiEnabled() ? invoke<void>("agent_warm", { providerOverride: providerOverride ?? null }) : Promise.reject(aiDisabledError());
 
 export async function completeViaBackend(
   request: AgentCompletionRequest,
   signal?: AbortSignal,
   providerOverride?: ProviderOverride,
 ): Promise<AgentCompletionResponse> {
+  requireAiEnabled();
   return invokeRun<AgentCompletionResponse>("agent_complete", {
     args: { request, providerOverride: providerOverride ?? null },
     signal,
@@ -198,6 +204,7 @@ export async function streamViaBackend(
   signal?: AbortSignal,
   providerOverride?: ProviderOverride,
 ): Promise<void> {
+  requireAiEnabled();
   const channel = new Channel<AgentEvent>();
   const drain = channelDrain();
   let failure: AgentStreamError | null = null;

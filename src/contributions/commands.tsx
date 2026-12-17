@@ -1,4 +1,5 @@
 import { useSharedBibliographyStore } from "@/features/shared-bibliography";
+import { aiEnabled } from "@/store/ai-gate";
 import { useReferencesStore } from "@/store/references";
 import {
   AlignLeft,
@@ -323,7 +324,7 @@ export function registerOmnibarCommands() {
       `${i18n.t(($) => $.shell.commands.generateFigure.keywords)} ${ENGLISH_KEYWORDS.generateFigure}`,
     icon: () => <Sparkles className="size-4" />,
     order: 30,
-    when: (ctx) => !!ctx.projectId && supportsFigureTools(engine(), engineLoaded()),
+    when: (ctx) => !!ctx.projectId && supportsFigureTools(engine(), engineLoaded()) && aiEnabled(),
     run: () => {
       useSettingsStore.getState().setAssistantOpen(true);
       handoffToAssistant("Draw a figure of ");
@@ -493,7 +494,7 @@ export function registerPaletteCommands() {
     keywords: () => i18n.t(($) => $.shell.commands.scope.setSelection.keywords),
     icon: () => <TextSelect className="size-4" strokeWidth={1.75} />,
     order: 10,
-    when: (ctx) => !!ctx.projectId,
+    when: (ctx) => !!ctx.projectId && aiEnabled(),
     disabled: (ctx) => scopeUnavailableReason(ctx, "selection"),
     run: (ctx) => applyProjectScope(ctx, "selection"),
   });
@@ -504,7 +505,7 @@ export function registerPaletteCommands() {
     keywords: () => i18n.t(($) => $.shell.commands.scope.setSection.keywords),
     icon: () => <Pilcrow className="size-4" strokeWidth={1.75} />,
     order: 11,
-    when: (ctx) => !!ctx.projectId,
+    when: (ctx) => !!ctx.projectId && aiEnabled(),
     disabled: (ctx) => scopeUnavailableReason(ctx, "section"),
     run: (ctx) => applyProjectScope(ctx, "section"),
   });
@@ -515,7 +516,7 @@ export function registerPaletteCommands() {
     keywords: () => i18n.t(($) => $.shell.commands.scope.setFile.keywords),
     icon: () => <FileText className="size-4" strokeWidth={1.75} />,
     order: 12,
-    when: (ctx) => !!ctx.projectId,
+    when: (ctx) => !!ctx.projectId && aiEnabled(),
     disabled: (ctx) => scopeUnavailableReason(ctx, "file"),
     run: (ctx) => applyProjectScope(ctx, "file"),
   });
@@ -526,7 +527,7 @@ export function registerPaletteCommands() {
     keywords: () => i18n.t(($) => $.shell.commands.scope.setProject.keywords),
     icon: () => <Folder className="size-4" strokeWidth={1.75} />,
     order: 13,
-    when: (ctx) => !!ctx.projectId,
+    when: (ctx) => !!ctx.projectId && aiEnabled(),
     run: (ctx) => applyProjectScope(ctx, "project"),
   });
   palette({
@@ -536,7 +537,7 @@ export function registerPaletteCommands() {
     keywords: () => i18n.t(($) => $.shell.commands.scope.revealActive.keywords),
     icon: () => <Crosshair className="size-4" strokeWidth={1.75} />,
     order: 14,
-    when: (ctx) => !!ctx.projectId && activeProjectEditScope(ctx.projectId) !== undefined,
+    when: (ctx) => !!ctx.projectId && activeProjectEditScope(ctx.projectId) !== undefined && aiEnabled(),
     run: (ctx) => {
       if (!ctx.projectId) return;
       const scope = activeProjectEditScope(ctx.projectId);
@@ -692,7 +693,7 @@ export function registerPaletteCommands() {
     keywords: () => i18n.t(($) => $.shell.commands.checks.runConsistency.keywords),
     icon: () => <ScanSearch className="size-4" strokeWidth={1.75} />,
     order: 33,
-    when: (ctx) => !!ctx.projectId,
+    when: (ctx) => !!ctx.projectId && aiEnabled(),
     disabled: () =>
       usePreflightStore.getState().consistencyRunning
         ? i18n.t(($) => $.shell.commands.checks.unavailable.consistencyRunning)
@@ -711,7 +712,7 @@ export function registerPaletteCommands() {
     keywords: () => i18n.t(($) => $.shell.commands.checks.cancelConsistency.keywords),
     icon: () => <Square className="size-4" strokeWidth={1.75} />,
     order: 34,
-    when: (ctx) => !!ctx.projectId && usePreflightStore.getState().consistencyRunning,
+    when: (ctx) => !!ctx.projectId && usePreflightStore.getState().consistencyRunning && aiEnabled(),
     run: () => usePreflightStore.getState().cancelConsistencyCheck(),
   });
 
@@ -724,7 +725,7 @@ export function registerPaletteCommands() {
     icon: () => <PenLine className="size-4" strokeWidth={1.75} />,
     keys: () => builtInKey("askAiEditSelection"),
     order: 40,
-    when: (ctx) => !!ctx.projectId,
+    when: (ctx) => !!ctx.projectId && aiEnabled(),
     disabled: rewriteSelectionDisabled,
     run: () => {
       const view = getEditorView();
@@ -740,7 +741,7 @@ export function registerPaletteCommands() {
     icon: () => <MessageSquareText className="size-4" strokeWidth={1.75} />,
     keys: () => builtInKey("sentenceSuggestions"),
     order: 41,
-    when: (ctx) => !!ctx.projectId,
+    when: (ctx) => !!ctx.projectId && aiEnabled(),
     disabled: sentenceTrackDisabled,
     run: () => {
       const view = getEditorView();
@@ -755,7 +756,7 @@ export function registerPaletteCommands() {
     keywords: () => i18n.t(($) => $.shell.commands.writingAi.annotateSentence.keywords),
     icon: () => <MessageSquareQuote className="size-4" strokeWidth={1.75} />,
     order: 42,
-    when: (ctx) => !!ctx.projectId,
+    when: (ctx) => !!ctx.projectId && aiEnabled(),
     disabled: sentenceTrackDisabled,
     run: () => {
       const view = getEditorView();
@@ -770,7 +771,7 @@ export function registerPaletteCommands() {
     keywords: () => i18n.t(($) => $.shell.commands.writingAi.toggleAgent.keywords),
     icon: () => <PanelRight className="size-4" strokeWidth={1.75} />,
     order: 43,
-    when: (ctx) => !!ctx.projectId,
+    when: (ctx) => !!ctx.projectId && aiEnabled(),
     run: () => {
       const settings = useSettingsStore.getState();
       settings.setAssistantOpen(!settings.assistantOpen);

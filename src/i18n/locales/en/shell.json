@@ -1084,6 +1084,20 @@
       "viewSource": "View source"
     },
     "general": {
+      "ai": {
+        "label": "Disable AI",
+        "description": "Turns off every AI feature: the agent panel, selection rewrite, sentence suggestions, completions as you type, the consistency check, skill sharing and the MCP server for agents. No text is sent to a model.",
+        "failed": "The AI setting could not be saved: {{error}}",
+        "off": "AI is off.",
+        "on": "AI is on.",
+        "stoppedTurns_one": "Stopped {{count}} running agent turn.",
+        "stoppedTurns_other": "Stopped {{count}} running agent turns.",
+        "stoppedRequests_one": "Cancelled {{count}} model request.",
+        "stoppedRequests_other": "Cancelled {{count}} model requests.",
+        "droppedQueued_one": "Dropped {{count}} queued request.",
+        "droppedQueued_other": "Dropped {{count}} queued requests.",
+        "mcpStopped": "The MCP server for agents stopped."
+      },
       "dialect": {
         "ariaLabel": "Proofreading English dialect",
         "description": "Apply the selected spelling, grammar, and regional conventions.",

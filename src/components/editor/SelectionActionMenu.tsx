@@ -17,6 +17,7 @@ import { recordSavedInstructionUse } from "@/features/saved-instructions";
 import { pickedInstructions, rankSavedInstructions } from "@/lib/saved-instructions";
 import { logError } from "@/lib/log";
 import { useInlineEditStore } from "@/store/inlineEdit";
+import { useAiEnabled } from "@/store/ai-gate";
 import { useFilesStore } from "@/store/files";
 import { captureEditScope, EditScopeUnavailableError } from "@/lib/capture-edit-scope";
 import { toast } from "@/lib/toast";
@@ -99,6 +100,7 @@ function selectionPrompt(request: string, standing: readonly string[], text: str
 
 export function SelectionActionMenu() {
   const { t } = useTranslation(["common", "editor"]);
+  const aiEnabled = useAiEnabled();
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const [text, setText] = useState("");
   const [expanded, setExpanded] = useState(false);
@@ -182,7 +184,7 @@ export function SelectionActionMenu() {
     if (expanded) instructionRef.current?.focus({ preventScroll: true });
   }, [expanded]);
 
-  if (!anchor) return null;
+  if (!anchor || !aiEnabled) return null;
   const pos = placeAboveSelection(anchor, anchor.bounds, box ?? EMPTY_BOX, MENU_GAP);
 
   const close = () => {

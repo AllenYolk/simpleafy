@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { askAiAboutFinding } from "@/features/ask-ai-preflight";
 import { fixWritingFindings, ignoreWritingFindingAndRerun } from "@/features/writing-actions";
 import { useFilesStore } from "@/store/files";
+import { useAiEnabled } from "@/store/ai-gate";
 import { cn } from "@/lib/utils";
 import { renderDetail, renderMessage, type PreflightTranslate } from "./message";
 
@@ -19,6 +20,7 @@ const SEV: Record<Severity, { icon: typeof Info; color: string }> = {
 export const FindingRow = memo(function FindingRow({ finding, children }: { finding: Finding; children?: ReactNode }) {
   const { t } = useTranslation(["common", "preflight"]);
   const tp = t as unknown as PreflightTranslate;
+  const aiEnabled = useAiEnabled();
   const [open, setOpen] = useState(false);
   const citations = standardChips(finding.standards);
   const sev = SEV[finding.severity];
@@ -100,7 +102,7 @@ export const FindingRow = memo(function FindingRow({ finding, children }: { find
                 <EyeOff aria-hidden /> {t(($) => $.preflight.finding.ignore)}
               </Button>
             )}
-            {finding.lens !== "writing" && (
+            {aiEnabled && finding.lens !== "writing" && (
               <button type="button"
                 onClick={() => void askAiAboutFinding(finding)}
                 className="inline-flex items-center gap-1.5 rounded border border-input px-2 py-1 text-xs text-primary hover:bg-accent"

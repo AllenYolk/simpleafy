@@ -46,6 +46,8 @@ The standalone server can read the project, compile and run checks. Try asking t
 
 ## Connect to the desktop app
 
+The app's MCP server is part of [Writing with AI](AICopilot.md#turn-ai-off): while **Disable AI** is on, the server does not start and external clients cannot reach the app. The terminal command above keeps working.
+
 1. Open the project. In **Settings → Integrations → Simpleafy MCP**, turn on **Enable MCP server**.
 2. Choose **Read-only** for reading and compiling, or select an approval policy for edits.
 3. Under **Connect your apps**, copy the connection settings into the client's HTTP server configuration. The snippet includes the local URL and the full bearer token, even when the screen masks it. Keep it out of shared project files.

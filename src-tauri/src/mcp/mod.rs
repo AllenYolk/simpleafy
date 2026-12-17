@@ -69,13 +69,18 @@ fn configured_start_candidate(
     (enabled && running_port.is_none()).then_some(configured_port)
 }
 
+/// The server exists to serve agents, so it only runs while AI is on.
+fn start_allowed(enabled_in_config: bool) -> bool {
+    enabled_in_config && crate::ai_gate::ai_enabled()
+}
+
 pub async fn start_configured(app: AppHandle, _preferred_port: u16) -> Result<u16, String> {
     let state = app.state::<McpState>();
     let _control = state.control.lock().await;
     let latest = crate::config::read_config()?;
     let running_port = *state.bound_port.lock().await;
-    let Some(preferred_port) =
-        configured_start_candidate(latest.mcp_enabled, latest.mcp_port, running_port)
+    let enabled = start_allowed(latest.mcp_enabled);
+    let Some(preferred_port) = configured_start_candidate(enabled, latest.mcp_port, running_port)
     else {
         return Ok(running_port.unwrap_or(latest.mcp_port));
     };
@@ -85,6 +90,20 @@ pub async fn start_configured(app: AppHandle, _preferred_port: u16) -> Result<u1
         Ok(())
     })?;
     Ok(port)
+}
+
+/// Stops the built-in server without touching the user's setting, for the
+/// Disable AI switch. Returns whether a server was serving agents.
+pub(crate) async fn stop_for_disabled_ai(app: &AppHandle) -> bool {
+    let state = app.state::<McpState>();
+    let _control = state.control.lock().await;
+    let running = state.bound_port.lock().await.is_some();
+    if running {
+        if let Err(error) = server::stop(app).await {
+            eprintln!("ai: could not stop the MCP server: {error}");
+        }
+    }
+    running
 }
 
 fn require_bridge_webview<R: tauri::Runtime>(webview: &tauri::Webview<R>) -> Result<(), String> {
@@ -218,6 +237,9 @@ pub async fn mcp_status(app: AppHandle) -> Result<McpStatus, String> {
 
 #[tauri::command]
 pub async fn mcp_set_enabled(app: AppHandle, enabled: bool) -> Result<McpStatus, String> {
+    if enabled {
+        crate::ai_gate::require_ai()?;
+    }
     let state = app.state::<McpState>();
     let control = state.control.lock().await;
     if !enabled {
@@ -269,6 +291,7 @@ fn finish_disable(
 
 #[tauri::command]
 pub async fn mcp_restart_server(app: AppHandle) -> Result<McpStatus, String> {
+    crate::ai_gate::require_ai()?;
     let state = app.state::<McpState>();
     let control = state.control.lock().await;
     let preferred_port = crate::config::read_config()?.mcp_port;
@@ -381,7 +404,9 @@ pub async fn mcp_regenerate_token(app: AppHandle) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{configured_start_candidate, finish_disable, require_bridge_webview};
+    use super::{
+        configured_start_candidate, finish_disable, require_bridge_webview, start_allowed,
+    };
     use std::sync::atomic::{AtomicBool, Ordering};
 
     #[test]
@@ -408,6 +433,47 @@ mod tests {
         assert!(require_bridge_webview(main.as_ref()).is_ok());
         assert!(require_bridge_webview(preview.as_ref()).is_err());
         assert!(require_bridge_webview(&child).is_err());
+    }
+
+    struct DataDirGuard;
+
+    impl Drop for DataDirGuard {
+        fn drop(&mut self) {
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
+        }
+    }
+
+    #[test]
+    fn the_server_does_not_start_while_ai_is_off() {
+        let _env_guard = crate::paths::data_dir_env_lock();
+        let dir = tempfile::tempdir().unwrap();
+        std::env::set_var("SIMPLEAFY_DATA_DIR", dir.path());
+        let _guard = DataDirGuard;
+        crate::config::update_config(|config| {
+            config.mcp_enabled = true;
+            config.ai_disabled = true;
+            Ok(())
+        })
+        .unwrap();
+
+        assert!(!start_allowed(true));
+        assert_eq!(
+            configured_start_candidate(start_allowed(true), 0, None),
+            None
+        );
+
+        crate::config::update_config(|config| {
+            config.ai_disabled = false;
+            Ok(())
+        })
+        .unwrap();
+
+        assert!(start_allowed(true));
+        assert_eq!(
+            configured_start_candidate(start_allowed(true), 0, None),
+            Some(0)
+        );
+        assert!(!start_allowed(false));
     }
 
     #[test]

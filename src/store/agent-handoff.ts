@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { ComposerContextItem } from "@/lib/composer-context";
 import { E2E_HOOKS } from "@/lib/e2e-flags";
 import type { EditScope } from "@/lib/edit-scope";
+import { aiEnabled } from "@/store/ai-gate";
 
 export type HandoffTarget = "acp";
 
@@ -34,6 +35,7 @@ export const useAgentHandoffStore = create<AgentHandoffState>((set, get) => ({
   pendingScope: undefined,
   target: "acp",
   handoff: (prompt, opts) => {
+    if (!aiEnabled()) return;
     set({
       pendingPrompt: prompt,
       autoSend: opts?.autoSend ?? true,

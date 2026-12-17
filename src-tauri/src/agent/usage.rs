@@ -332,6 +332,7 @@ pub async fn agent_provider_credit(
     state: State<'_, super::AgentState>,
     provider_id: String,
 ) -> Result<Option<ProviderCredit>, String> {
+    crate::ai_gate::require_ai()?;
     type Parse = fn(&Value) -> Option<ProviderCredit>;
     let (path, name, parse): (&str, &str, Parse) = match provider_id.as_str() {
         "openrouter" => ("/key", "OpenRouter", parse_openrouter_key),

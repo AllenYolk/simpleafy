@@ -1,5 +1,6 @@
 import { isEditorMutationLocked, registerEditorMutationOwner } from "@/lib/editor-mutation-lease";
 import { aiCompletionExtension } from "@/lib/ai-completion";
+import { aiEnabled } from "@/store/ai-gate";
 import { functionKeyTextInput } from "@/lib/function-key-text";
 import { activeFileReadOnly, useActiveFileReadOnly } from "@/lib/read-only-files";
 import { useEffect } from "react";
@@ -299,8 +300,9 @@ const EXTRA_KEYMAP: KeyBinding[] = [
   ...latexListKeymap,
   ...latexStructureKeymap,
   { key: builtInKey("italic"), run: (_view) => engineWrapsItalic() },
-  { key: builtInKey("askAiEditSelection"), run: (v): boolean => { toggleInlineEdit(v); return true; } },
-  { key: builtInKey("sentenceSuggestions"), run: (v): boolean => { toggleSentenceSuggestions(v); return true; } },
+  // With AI off the shortcut falls through, so it cannot swallow the key.
+  { key: builtInKey("askAiEditSelection"), run: (v): boolean => { if (!aiEnabled()) return false; toggleInlineEdit(v); return true; } },
+  { key: builtInKey("sentenceSuggestions"), run: (v): boolean => { if (!aiEnabled()) return false; toggleSentenceSuggestions(v); return true; } },
   { key: builtInKey("addComment"), run: () => false },
 ];
 

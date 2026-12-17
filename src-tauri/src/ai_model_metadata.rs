@@ -486,6 +486,7 @@ pub async fn agent_refresh_model_metadata(
     state: State<'_, crate::agent::AgentState>,
     force: Option<bool>,
 ) -> Result<MetadataStatus, String> {
+    crate::ai_gate::require_ai()?;
     let client = state.client()?;
     let service = tauri::async_runtime::spawn_blocking(service)
         .await

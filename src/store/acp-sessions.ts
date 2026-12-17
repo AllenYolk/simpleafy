@@ -20,6 +20,7 @@ import {
 import {
   hasPreSessionSelection, planPreSessionActions, type AcpPreSessionSelection,
 } from "@/components/ai/acp/acp-controls";
+import { aiEnabled, requireAiEnabled, useAiGateStore } from "@/store/ai-gate";
 
 export type AcpCatalogStatus = "idle" | "loading" | "ready" | "error";
 export interface AcpComposerSkill { id: string; name: string }
@@ -474,6 +475,7 @@ export const useAcpSessionsStore = create<AcpState>((set, get) => ({
     ? state
     : ({ sessionErrors: { ...state.sessionErrors, [sessionId]: message } })),
   refreshCatalog: async (probe = false) => {
+    if (!aiEnabled()) return false;
     const request = ++catalogRequest;
     set((state) => (state.catalogStatus === "loading" && state.catalogError === null
       ? state
@@ -529,6 +531,7 @@ export const useAcpSessionsStore = create<AcpState>((set, get) => ({
     get().setComposer(projectId, { preSessionControls: rest });
   },
   start: (projectId, agentId) => singleStart(projectId, agentId, async () => {
+    requireAiEnabled();
     const project = acpSlotProject(projectId);
     set((state) => ({ starting: { ...state.starting, [projectId]: true } }));
     try {
@@ -690,6 +693,7 @@ export const useAcpSessionsStore = create<AcpState>((set, get) => ({
     drafts.clearContext(composerId);
   },
   sendPrompt: async (slot, sessionId, draft, gatedBy = []) => {
+    requireAiEnabled();
     const projectId = acpSlotProject(slot);
     const required = new Set([...gatedBy, ...gatedSlots(sessionId)]);
     const adjust = (delta: number) => set((state) => {
@@ -820,6 +824,7 @@ export const useAcpSessionsStore = create<AcpState>((set, get) => ({
     }
   },
   startWithPrompt: async (projectId, agentId, draft) => {
+    requireAiEnabled();
     await get().start(projectId, agentId);
     const id = get().activeByProject[projectId];
     if (!id) return;
@@ -827,6 +832,7 @@ export const useAcpSessionsStore = create<AcpState>((set, get) => ({
     if (get().sessions[id]?.status === "ready") await get().dispatchQueued(projectId, id);
   },
   dispatchQueued: async (projectId, sessionId) => {
+    if (!aiEnabled()) return;
     const head = get().queues[sessionId]?.[0];
     if (!head || head.sending || head.failed) return;
     if (get().sessions[sessionId]?.status !== "ready") return;
@@ -858,6 +864,7 @@ export const useAcpSessionsStore = create<AcpState>((set, get) => ({
     }
   },
   steerQueued: async (projectId, sessionId, id) => {
+    if (!aiEnabled()) return;
     const item = get().queues[sessionId]?.find((entry) => entry.id === id);
     const session = get().sessions[sessionId];
     if (!item || item.sending || item.failed || session?.status !== "running" || !session.capabilities.steering) return;
@@ -920,6 +927,19 @@ export const useAcpSessionsStore = create<AcpState>((set, get) => ({
     if (idle) await acpDisconnect(acpSlotProject(slot), id).catch(() => {});
   },
 }));
+
+/** How many prompts are waiting for an agent, for the report the switch shows. */
+export function queuedPromptCount(): number {
+  return Object.values(useAcpSessionsStore.getState().queues).reduce((total, queue) => total + queue.length, 0);
+}
+
+// Turning AI off drops what was waiting: a queued prompt must not go out when
+// the switch comes back on.
+useAiGateStore.subscribe((state, previous) => {
+  if (!state.disabled || previous.disabled) return;
+  if (Object.keys(useAcpSessionsStore.getState().queues).length === 0) return;
+  useAcpSessionsStore.setState({ queues: {} });
+});
 
 registerAttachmentHolder(() => {
   const refs = new Set<string>();

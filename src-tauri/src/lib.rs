@@ -2,6 +2,7 @@ mod acp;
 mod agent;
 mod agent_exec;
 mod agent_turns;
+mod ai_gate;
 mod ai_model_metadata;
 mod ai_model_registry;
 mod app_error;
@@ -565,6 +566,7 @@ pub fn run() {
             agent::agent_cancel,
             agent::agent_cancel_all,
             agent::agent_stream,
+            ai_gate::set_ai_disabled,
             agent::limits::agent_limits_get,
             agent::limits::agent_limits_set,
             agent::agent_list_models,

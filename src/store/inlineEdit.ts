@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { SentenceTrackMode, SentenceTrackResult } from "@/lib/ai-sentence";
 import { useTurnTimelineStore, type WritingTimelineStatus } from "@/store/turn-timeline";
+import { useAiGateStore } from "@/store/ai-gate";
 
 export type Phase = "idle" | "prompting" | "streaming" | "reviewing" | "error" | "withdrawn";
 export type SessionMode = "rewrite" | "sentence";
@@ -239,3 +240,10 @@ export const useInlineEditStore = create<InlineEditState>((set) => ({
     set({ session: null });
   },
 }));
+
+// Turning AI off closes an open rewrite or sentence panel, so the editor is
+// left clean and nothing waits to be sent when the switch comes back on.
+useAiGateStore.subscribe((state, previous) => {
+  if (!state.disabled || previous.disabled) return;
+  if (useInlineEditStore.getState().session) useInlineEditStore.getState().reset();
+});

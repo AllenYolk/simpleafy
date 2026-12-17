@@ -4,6 +4,7 @@ import { registerRailTab } from "@simpleafy/registry";
 import { i18n } from "@/i18n";
 import { useGitStatusStore } from "@/store/git-status";
 import { useMcpActivityStore } from "@/store/mcp-activity";
+import { aiEnabled } from "@/store/ai-gate";
 import { SourceControl } from "@/components/layout/SourceControl";
 import { PreflightPanel } from "@/components/preflight/PreflightPanel";
 import { McpActivityPanel } from "@/components/layout/McpActivityPanel";
@@ -63,7 +64,7 @@ export function registerRailTabs() {
     icon: Plug,
     section: "assist",
     order: 65,
-    when: (ctx) => !!ctx.mcpEnabled,
+    when: (ctx) => !!ctx.mcpEnabled && aiEnabled(),
     useBadge: () => useMcpActivityStore((s) => s.unread),
     panel: McpActivityPanel,
   });

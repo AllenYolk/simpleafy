@@ -12,6 +12,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { railSections, railTabIds, railTabLabel, type AppContext, type RailTabContribution } from "@simpleafy/registry";
 import { useSettingsStore, type RailTab } from "@/store/settings";
+import { useAiEnabled } from "@/store/ai-gate";
 import { useFilesStore } from "@/store/files";
 import { useTerminalsStore } from "@/store/terminals";
 import { useMcpActivityStore } from "@/store/mcp-activity";
@@ -135,11 +136,12 @@ export function SidebarViews() {
   const showTree = useSettingsStore((s) => s.showTree);
   const toggleTree = useSettingsStore((s) => s.toggleTree);
   const mcpEnabled = useMcpActivityStore((s) => s.serverRunning);
+  const aiEnabled = useAiEnabled();
   const { theme } = useTheme();
 
   useEffect(() => {
-    if (!mcpEnabled && railTab === "mcp") setRailTab("files");
-  }, [mcpEnabled, railTab, setRailTab]);
+    if ((!mcpEnabled || !aiEnabled) && railTab === "mcp") setRailTab("files");
+  }, [aiEnabled, mcpEnabled, railTab, setRailTab]);
 
   const select = (tab: RailTab) => {
     setRailTab(tab);
@@ -229,6 +231,7 @@ export function WorkspaceDockControls({ onExportZip, onFork, children, overflow 
   const showTerminalActivity = terminalActivity && !terminalOpen;
   const assistantOpen = useSettingsStore((s) => s.assistantOpen);
   const setAssistantOpen = useSettingsStore((s) => s.setAssistantOpen);
+  const aiEnabled = useAiEnabled();
   const setSettingsOpen = useSettingsStore((s) => s.setSettingsOpen);
   const terminalKey = useShortcutKey("toggleTerminal");
   const settingsKey = useShortcutKey("openSettings");
@@ -273,6 +276,7 @@ export function WorkspaceDockControls({ onExportZip, onFork, children, overflow 
         </Button>
       </Tooltip>
       </ToolbarAction>
+      {aiEnabled && (
       <ToolbarAction name="assistant">
       <Tooltip label={assistantLabel} side="bottom">
         <Button
@@ -289,6 +293,7 @@ export function WorkspaceDockControls({ onExportZip, onFork, children, overflow 
         </Button>
       </Tooltip>
       </ToolbarAction>
+      )}
       <ToolbarAction name="settings" order={TOOLBAR_OVERFLOW.settings} hidden={hideSettings}>
         <Tooltip label={settingsLabel} keys={settingsKey} side="bottom">
           <Button type="button" variant="ghost" size="icon" className={dockBtn(false)}

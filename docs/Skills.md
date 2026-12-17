@@ -24,7 +24,7 @@ When you send the message, the agent receives the instructions, the skill folder
 
 ## Choose which skills appear
 
-Open **Settings → CLI Agents → Skills**. Choose **All projects** to change the default on this Mac. Choose **This project** to override it for the open paper. **Reset** removes a project override.
+While **Disable AI** is on, Simpleafy stops sharing skills with agents and removes the links it made; turning it back on restores them. Open **Settings → CLI Agents → Skills**. Choose **All projects** to change the default on this Mac. Choose **This project** to override it for the open paper. **Reset** removes a project override.
 
 If a skill is missing from the `/` menu, check its switch for this project. If it says **Invalid**, open the card, correct the problem in `SKILL.md` and validate it again.
 

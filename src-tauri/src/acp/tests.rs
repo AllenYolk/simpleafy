@@ -2093,6 +2093,43 @@ fn sandboxed_task_launches_keep_the_sandbox_environment() {
         .all(|(_, value)| value.as_deref() != Some("/should/not/reach/the/sandbox")));
 }
 
+#[cfg(unix)]
+#[tokio::test]
+async fn stopping_every_session_cancels_the_running_turn_and_closes_the_agent() {
+    let (temp, runtime, snapshot) = runtime(vec!["child.pid".into()]).await;
+    let pid_path = temp.path().join("child.pid");
+    let id = snapshot.session.id;
+    let (task, pid) = hanging_turn(&runtime, &pid_path, &id, "hang").await;
+
+    let stopped = runtime.stop_all_sessions().await;
+
+    assert_eq!(stopped, 1);
+    let _ = tokio::time::timeout(Duration::from_secs(5), task).await;
+    // The turn ended the way a cancelled turn ends, and the agent is gone.
+    let events = runtime.events(&id, 0, 500).unwrap().events;
+    assert!(events
+        .iter()
+        .any(|event| event.kind == "turn_complete" && event.data["stopReason"] == "cancelled"));
+    assert!(runtime.assert_owner(&id, "fixture-window").await.is_err());
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while unsafe { libc::kill(pid, 0) } == 0 {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn stopping_every_session_closes_an_idle_agent_and_reports_no_turn() {
+    let (_temp, runtime, snapshot) = runtime(vec!["child.pid".into()]).await;
+    let id = snapshot.session.id;
+
+    assert_eq!(runtime.stop_all_sessions().await, 0);
+
+    assert!(runtime.assert_owner(&id, "fixture-window").await.is_err());
+}
+
 mod controls;
 mod lifecycle;
 mod live_turns;

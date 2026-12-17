@@ -2,6 +2,10 @@
 
 For a sentence or paragraph, use Writing AI to compare suggestions in the editor. For work across files, open the agent panel. A CLI agent can change files on disk as it works.
 
+## Turn AI off
+
+**Settings → General → Disable AI** turns off everything on this page at once: selection rewrite, sentence suggestions, completions as you type, the consistency check, the agent panel, skill sharing with agents and the built-in MCP server. Simpleafy sends no text to a model and starts no agent while it is off, and a turn that is already running stops. The setting is saved on this Mac and is not synced. Turn it back on to restore every feature as it was. Citation lookups and local search keep working.
+
 ## Rewrite a selection
 
 1. Open **Settings → Writing AI → Providers and keys**. Save a provider key or connect Ollama, then choose a [default writing model](ai-model-catalog.md).

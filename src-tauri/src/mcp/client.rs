@@ -3033,6 +3033,7 @@ pub async fn mcp_agent_tools_list<R: tauri::Runtime>(
     webview: tauri::Webview<R>,
     state: tauri::State<'_, McpClientState>,
 ) -> Result<Vec<McpAgentServer>, String> {
+    crate::ai_gate::require_ai()?;
     validate_command_webview(webview.label(), webview.window().label())?;
     let mut servers = AppConfigRepository
         .load()?
@@ -3077,6 +3078,7 @@ pub async fn mcp_agent_tool_authorize<R: tauri::Runtime>(
     arguments: serde_json::Value,
     run_id: String,
 ) -> Result<String, String> {
+    crate::ai_gate::require_ai()?;
     validate_command_webview(webview.label(), webview.window().label())?;
     let (server, _) =
         validate_agent_tool_request(&project_id, &server, &tool_handle, &arguments, &run_id)?;
@@ -3112,6 +3114,7 @@ pub async fn mcp_agent_tool_call<R: tauri::Runtime>(
     run_id: String,
     approval_token: String,
 ) -> Result<serde_json::Value, String> {
+    crate::ai_gate::require_ai()?;
     validate_command_webview(webview.label(), webview.window().label())?;
     if approval_token.is_empty() {
         return Err("MCP tool approval is required.".to_string());
@@ -3202,6 +3205,7 @@ pub async fn mcp_server_validate<R: tauri::Runtime>(
     state: tauri::State<'_, McpClientState>,
     name: String,
 ) -> Result<McpServerValidation, String> {
+    crate::ai_gate::require_ai()?;
     validate_command_webview(webview.label(), webview.window().label())?;
     let name = normalize_server_name(&name)?;
     let config = AppConfigRepository.load()?;

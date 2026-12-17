@@ -6,6 +6,7 @@ import type { ComposerContextItem } from "@/lib/composer-context";
 import { hasConfiguredProvider } from "@/lib/ai-providers";
 import { getConfig } from "@/lib/tauri";
 import type { EditScope } from "@/lib/edit-scope";
+import { aiEnabled } from "@/store/ai-gate";
 
 /** A connected CLI agent can take a hand-off in an open project. */
 async function cliAssistantReady(): Promise<boolean> {
@@ -18,10 +19,12 @@ async function cliAssistantReady(): Promise<boolean> {
 }
 
 export function revealAssistant() {
+  if (!aiEnabled()) return;
   useSettingsStore.getState().setAssistantOpen(true);
 }
 
 export async function ensureAiProviderOrOpenSettings(): Promise<boolean> {
+  if (!aiEnabled()) return false;
   let configured = false;
   try {
     configured = hasConfiguredProvider(await getConfig());
@@ -41,6 +44,7 @@ export function handoffToAssistant(
   prompt: string,
   opts?: { autoSend?: boolean; images?: string[]; context?: readonly ComposerContextItem[]; scope?: EditScope },
 ) {
+  if (!aiEnabled()) return;
   useAgentHandoffStore.getState().handoff(prompt, {
     autoSend: opts?.autoSend ?? false,
     images: opts?.images,
