@@ -984,6 +984,25 @@ describe("Agent panel tour", () => {
     expect(useTourStore.getState().tours.ai.status).toBe("pending");
   });
 
+  it("stops when the docked panel closes in an install that left the floating flag set", () => {
+    openPanel();
+    useSettingsStore.setState({ chatFloating: true });
+    activate("ai", "ai-timeline");
+    render(<TourGuide />);
+    expect(current().activeTourId).toBe("ai");
+
+    act(() => {
+      useSettingsStore.setState({ assistantOpen: false });
+      for (const node of document.querySelectorAll('[data-tour^="ai-"]')) node.remove();
+    });
+    act(() => {
+      vi.advanceTimersByTime(5_000);
+    });
+
+    expect(current().activeTourId).toBeNull();
+    expect(useTourStore.getState().tours.ai.status).toBe("pending");
+  });
+
   it("ignores a named start while the Agent panel is closed", () => {
     for (const step of tourRegistry.ai.steps) mount("div", { "data-tour": step.target.slice(12, -2) });
     useFilesStore.setState({ projectId: "p1" });

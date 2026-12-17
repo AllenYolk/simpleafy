@@ -1221,9 +1221,9 @@ export function TourGuide() {
   }, [activeTourId, aiEnabled]);
 
   useEffect(() => {
-    if (activeTourId !== "ai" || (projectId && (chatFloating || assistantOpen))) return;
+    if (activeTourId !== "ai" || (projectId && assistantOpen)) return;
     useTourStore.getState().stop();
-  }, [activeTourId, assistantOpen, chatFloating, projectId]);
+  }, [activeTourId, assistantOpen, projectId]);
 
   useEffect(() => {
     if (!activeTourId) return;
