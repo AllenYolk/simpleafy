@@ -38,7 +38,7 @@ Removing a project from cloud storage deletes the remote copy. If you have a loc
 
 - **Overleaf** imports a local copy. To bring in a newer version, [import it again](ProjectLibrary.md#import-a-project).
 - **Zotero** supplies references. **Bibliography** controls [online verification](Citations.md#verify-an-entry).
-- **Simpleafy MCP** connects [external AI clients](mcp.md) to the open project.
+- **Simpleafy MCP** connects [external AI clients](mcp.md) to the open project. The tab is hidden while [Disable AI](AICopilot.md#turn-ai-off) is on.
 - Configure [Writing AI and CLI agents](AICopilot.md) in their own Settings sections.
 
 [User guide](README.md) · [Project library](ProjectLibrary.md)

@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { standardsFor, type Finding } from "@simpleafy/preflight";
 import enPreflight from "@/i18n/locales/en/preflight.json" with { type: "json" };
+import { useAiGateStore } from "@/store/ai-gate";
 import { useFilesStore } from "@/store/files";
 
 const FIXTURE_TITLE = enPreflight.rules["compile-failed"].title;
@@ -31,6 +32,7 @@ describe("FindingRow", () => {
   beforeEach(() => {
     mocks.gotoRange.mockReset();
     mocks.openFile.mockClear();
+    useAiGateStore.setState({ disabled: false, loaded: false });
     useFilesStore.setState({ activePath: "main.tex", openFile: mocks.openFile });
     vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
       callback(0);
@@ -139,5 +141,17 @@ describe("FindingRow", () => {
     render(<FindingRow finding={finding()} />);
     fireEvent.click(screen.getByRole("button", { name: new RegExp(FIXTURE_TITLE) }));
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("offers the AI fix only while AI is on", () => {
+    const first = render(<FindingRow finding={finding()} />);
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(FIXTURE_TITLE) }));
+    expect(screen.getByRole("button", { name: enPreflight.finding.fixWithAi })).toBeInTheDocument();
+    first.unmount();
+
+    useAiGateStore.setState({ disabled: true, loaded: true });
+    render(<FindingRow finding={finding()} />);
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(FIXTURE_TITLE) }));
+    expect(screen.queryByRole("button", { name: enPreflight.finding.fixWithAi })).not.toBeInTheDocument();
   });
 });

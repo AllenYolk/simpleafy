@@ -7,6 +7,7 @@ import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { LATEX_ENGINE, UNKNOWN_ENGINE } from "@/lib/document-engine";
 import type { DocumentEngineDescriptor } from "@/lib/tauri";
 import { keyText } from "@/lib/keyboard";
+import { useAiGateStore } from "@/store/ai-gate";
 import { useFilesStore } from "@/store/files";
 
 const view = vi.hoisted(() => ({
@@ -137,6 +138,7 @@ describe("EditorContextMenu", () => {
     projectIndex.state = { index: {} };
     fileRename.pathReferenceUnderCursor.mockReturnValue(null);
     clipboard.hasSelectedText.mockReturnValue(false);
+    useAiGateStore.setState({ disabled: false, loaded: false });
   });
 
   it("offers only a disabled notice before an engine is loaded", () => {
@@ -144,6 +146,18 @@ describe("EditorContextMenu", () => {
 
     expect(screen.getByText(menu.engineUnavailable)).toBeInTheDocument();
     expect(screen.queryByText(menu.askAi)).not.toBeInTheDocument();
+  });
+
+  it("offers no rewrite and no sentence suggestions while AI is turned off", () => {
+    useAiGateStore.setState({ disabled: true, loaded: true });
+
+    openMenu(LATEX_ENGINE, true);
+
+    expect(screen.queryByText(menu.askAi)).not.toBeInTheDocument();
+    expect(screen.queryByText(menu.sentenceSuggestions)).not.toBeInTheDocument();
+    expect(screen.getByText(toolbar.goToDefinition)).toBeInTheDocument();
+    expect(inlineAi.openInlineEdit).not.toHaveBeenCalled();
+    expect(inlineAi.openSentenceSuggestions).not.toHaveBeenCalled();
   });
 
   it("places the caret at the pointer before opening", () => {

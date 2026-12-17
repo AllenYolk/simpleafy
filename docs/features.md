@@ -35,6 +35,7 @@ Click **Compare** in the banner. Save any passages you need from both versions b
 ## A rewrite or agent request won't start
 
 - **⌘L asks for a selection**. Highlight the passage first. For the sentence at the cursor, use ⌥⌘L.
+- **AI is turned off**. Turn it back on in **Settings → General → Disable AI**; see [Turn AI off](AICopilot.md#turn-ai-off).
 - **No writing model**. Open [Providers and keys](ai-model-catalog.md#connect-a-provider). Check your key or start Ollama and select an installed model.
 - **The agent asks for sign-in**. Finish signing in with the [CLI agent](AICopilot.md#connect-a-cli-agent), then click **Reconnect after sign-in**.
 - **The scoped text changed**. For a queued message, click **Edit** first. Choose the [scope](agent-edit-scope.md#choose-the-text) again to capture the current text and resend.

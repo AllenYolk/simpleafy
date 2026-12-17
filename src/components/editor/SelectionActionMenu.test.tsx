@@ -30,6 +30,7 @@ vi.mock("@/hooks/use-provider-config", () => ({
   useProviderConfig: () => ({ config: providerConfig.current, failed: false }),
 }));
 
+import { useAiGateStore } from "@/store/ai-gate";
 import { useInlineEditStore } from "@/store/inlineEdit";
 import { SelectionActionMenu } from "./SelectionActionMenu";
 
@@ -85,8 +86,18 @@ describe("SelectionActionMenu", () => {
     snippets.fieldSelected = false;
     providerConfig.current = null;
     useInlineEditStore.setState({ picked: [] });
+    useAiGateStore.setState({ disabled: false, loaded: false });
     controller.getEditorView.mockReturnValue(editorView());
     session.openInlineEditWithInstruction.mockReturnValue(true);
+  });
+
+  it("shows no pill while AI is turned off", () => {
+    useAiGateStore.setState({ disabled: true, loaded: true });
+
+    expect(showPill()).toBeNull();
+    expect(screen.queryByText(actions.askAi)).not.toBeInTheDocument();
+    expect(session.openInlineEditWithInstruction).not.toHaveBeenCalled();
+    expect(handoff.handoffToAssistant).not.toHaveBeenCalled();
   });
 
   it("stays hidden until the editor has a non-empty selection", () => {

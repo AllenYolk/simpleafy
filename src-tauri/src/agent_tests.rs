@@ -1,7 +1,7 @@
 use super::{
     acquire_request_slot, begin_request, cancel_all_requests, cancel_request,
     endpoint_override_allowed, finish_request, lock_or_recover, provider_config, run_registered,
-    Abortable, AgentState, AppConfig, CompletionRequest, ProviderConfig,
+    stop_all_agent_work, Abortable, AgentState, AppConfig, CompletionRequest, ProviderConfig,
     MAX_CONCURRENT_AGENT_REQUESTS, MAX_EARLY_CANCELLATIONS,
 };
 use simpleafy_agent::ToolOutput;
@@ -229,6 +229,33 @@ async fn cancelling_registered_work_aborts_it() {
 
     assert!(outcome.is_err());
     assert!(lock_or_recover(&state.requests).active.is_empty());
+}
+
+#[tokio::test]
+async fn stopping_all_agent_work_counts_and_cancels_every_request() {
+    let state = AgentState::default();
+    let exec = crate::agent_exec::AgentExecState::default();
+    let (_, registration) = begin_request(&state, "active").unwrap();
+
+    let stopped = stop_all_agent_work(&state, &exec).await;
+
+    assert_eq!(stopped, 1);
+    assert!(lock_or_recover(&state.requests).active.is_empty());
+    let outcome = tokio::time::timeout(
+        std::time::Duration::from_secs(1),
+        Abortable::new(std::future::pending::<()>(), registration),
+    )
+    .await
+    .unwrap();
+    assert!(outcome.is_err());
+}
+
+#[tokio::test]
+async fn stopping_all_agent_work_reports_nothing_when_no_request_is_running() {
+    let state = AgentState::default();
+    let exec = crate::agent_exec::AgentExecState::default();
+
+    assert_eq!(stop_all_agent_work(&state, &exec).await, 0);
 }
 
 #[tokio::test]

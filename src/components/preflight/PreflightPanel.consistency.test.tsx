@@ -35,6 +35,7 @@ vi.mock("@/features/ask-ai-preflight", () => ({
 
 import { createPreflightLinter, preflightDiagnostics } from "@/components/editor/cm/preflight-linter";
 import { LATEX_ENGINE } from "@/lib/document-engine";
+import { useAiGateStore } from "@/store/ai-gate";
 import { useCompileStore } from "@/store/compile";
 import { useFilesStore } from "@/store/files";
 import { usePreflightStore } from "@/store/preflight";
@@ -50,6 +51,7 @@ let view: EditorView | null = null;
 beforeEach(() => {
   usePreflightStore.getState().reset();
   useCompileStore.getState().reset();
+  useAiGateStore.setState({ disabled: false, loaded: false });
   useSettingsStore.setState({ settingsOpen: false, settingsInitialSection: null });
   tauri.getConfig.mockReset();
   backend.completeViaBackend.mockReset();
@@ -188,5 +190,15 @@ describe("PreflightPanel consistency check", () => {
     // Clearing consistency results removes findings and refreshes editor squiggles.
     fireEvent.click(screen.getByTestId("preflight-consistency-clear"));
     expect(usePreflightStore.getState().consistencyFindings).toEqual([]);
+  });
+
+  it("offers no consistency check while AI is turned off", () => {
+    useAiGateStore.setState({ disabled: true, loaded: true });
+
+    render(<PreflightPanel />);
+
+    expect(screen.queryByTestId("preflight-consistency-card")).toBeNull();
+    expect(screen.queryByTestId("preflight-consistency-run")).toBeNull();
+    expect(backend.completeViaBackend).not.toHaveBeenCalled();
   });
 });

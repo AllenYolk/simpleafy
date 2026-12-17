@@ -58,6 +58,7 @@ import enCommon from "@/i18n/locales/en/common.json" with { type: "json" };
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import enWorkspace from "@/i18n/locales/en/workspace.json" with { type: "json" };
 import { registry } from "@simpleafy/registry";
+import { useAiGateStore } from "@/store/ai-gate";
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
 import { panelExpandSizesKey, panelLayoutKey } from "@/lib/panel-layout";
@@ -95,6 +96,7 @@ beforeEach(() => {
 
 afterEach(() => {
   registry.railTabs.length = 0;
+  useAiGateStore.setState({ disabled: false, loaded: false });
   vi.useRealTimers();
 });
 
@@ -263,6 +265,26 @@ describe("Sidebar", () => {
     >);
     render(<Sidebar />);
     expect(screen.getByTestId("contributed-panel")).toBeInTheDocument();
+  });
+
+  it("shows the files instead of the MCP panel while AI is turned off", () => {
+    registry.railTabs.push({
+      id: "mcp",
+      label: "MCP",
+      icon: () => null,
+      section: "assist",
+      order: 65,
+      panel: () => <div data-testid="mcp-panel" />,
+    });
+    useAiGateStore.setState({ disabled: true, loaded: true });
+    useSettingsStore.setState({ railTab: "mcp" } as unknown as ReturnType<
+      typeof useSettingsStore.getState
+    >);
+
+    render(<Sidebar />);
+
+    expect(screen.queryByTestId("mcp-panel")).not.toBeInTheDocument();
+    expect(screen.getByTestId("file-tree")).toBeInTheDocument();
   });
 });
 

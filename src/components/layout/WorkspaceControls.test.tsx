@@ -9,6 +9,7 @@ import {
   SidebarViews,
   WorkspaceDockControls,
 } from "@/components/layout/WorkspaceControls";
+import { useAiGateStore } from "@/store/ai-gate";
 import { useSettingsStore } from "@/store/settings";
 import { useFilesStore } from "@/store/files";
 import { useGitStatusStore } from "@/store/git-status";
@@ -34,6 +35,7 @@ describe("WorkspaceControls", () => {
       showTree: true,
       railTab: "files",
     });
+    useAiGateStore.setState({ disabled: false, loaded: false });
     useFilesStore.setState({ projectId: "proj-1" });
     useShortcutStore.getState().resetAll();
     localStorage.removeItem("simpleafy.theme");
@@ -185,6 +187,32 @@ describe("WorkspaceControls", () => {
 
     expect(useSettingsStore.getState().railTab).toBe("search");
     expect(useSettingsStore.getState().showTree).toBe(true);
+  });
+
+  it("offers no agent panel button while AI is turned off", () => {
+    useAiGateStore.setState({ disabled: true, loaded: true });
+
+    render(
+      <ThemeProvider>
+        <WorkspaceDockControls />
+      </ThemeProvider>,
+    );
+
+    expect(screen.queryByTestId("rail-assistant-toggle")).toBeNull();
+    expect(screen.getByTestId("rail-terminal-toggle")).toBeVisible();
+  });
+
+  it("leaves the MCP view once AI is turned off", () => {
+    useAiGateStore.setState({ disabled: true, loaded: true });
+    useSettingsStore.setState({ railTab: "mcp" });
+
+    render(
+      <ThemeProvider>
+        <SidebarViews />
+      </ThemeProvider>,
+    );
+
+    expect(useSettingsStore.getState().railTab).toBe("files");
   });
 
   it("counts pending source control changes on its view switcher", () => {

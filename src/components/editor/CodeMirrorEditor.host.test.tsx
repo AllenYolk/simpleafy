@@ -73,9 +73,11 @@ vi.mock("@/lib/proofreading/client", async (importOriginal) => ({
 }));
 
 import { useDictionary } from "@/lib/dictionary";
+import { builtInKey } from "@/lib/built-in-keys";
 import { currentDictionaryLocale } from "@/lib/proofreading/effective-locale";
 import { session } from "@/components/ai/acp/tests/ui-fixtures";
 import { useAcpSessionsStore } from "@/store/acp-sessions";
+import { useAiGateStore } from "@/store/ai-gate";
 import { useFilesStore } from "@/store/files";
 import { useInlineEditStore } from "@/store/inlineEdit";
 import { useIndexStore } from "@/store/project-index";
@@ -115,6 +117,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   useInlineEditStore.getState().reset();
+  useAiGateStore.setState({ disabled: false, loaded: false });
 });
 
 describe("features only the desktop host supplies", () => {
@@ -180,6 +183,20 @@ describe("features only the desktop host supplies", () => {
 
   it("supplies Emacs mode", () => {
     expect(mountProps().host.emacs).toBe(emacsModeExtension);
+  });
+});
+
+describe("the AI keybindings", () => {
+  it("fall through to the editor while AI is turned off", () => {
+    useAiGateStore.setState({ disabled: true, loaded: true });
+    const view = {
+      state: EditorState.create({ doc: "hello", selection: { anchor: 0, head: 5 } }),
+    } as unknown as EditorView;
+    const { extraKeymap } = mountProps();
+
+    expect(binding(extraKeymap, builtInKey("askAiEditSelection"))(view)).toBe(false);
+    expect(binding(extraKeymap, builtInKey("sentenceSuggestions"))(view)).toBe(false);
+    expect(useInlineEditStore.getState().session).toBeNull();
   });
 });
 
