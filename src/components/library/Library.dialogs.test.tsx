@@ -182,13 +182,20 @@ describe("Library states", () => {
     expect(useSettingsStore.getState().newProjectOpen).toBe(true);
   });
 
-  it("offers to open an existing folder next to a new project when the library is empty", () => {
+  it("offers Import and Open folder in the header when the library is empty", () => {
     useFilesStore.setState({ projects: [], projectsLoaded: true });
     render(<Library />);
     expect(
       screen.getByRole("button", { name: new RegExp(enLibrary.start.openFolderTitle) }),
     ).toBeInTheDocument();
-    expect(screen.queryByTestId("open-folder-button")).not.toBeInTheDocument();
+    expect(screen.getByTestId("open-folder-button")).toBeInTheDocument();
+    expect(screen.getByTestId("import-project-button")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: enLibrary.home.openFolder }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: enLibrary.home.import }),
+    ).toBeInTheDocument();
   });
 
   it("keeps an Open folder button beside Import once projects exist, both tinted on keyboard focus", () => {

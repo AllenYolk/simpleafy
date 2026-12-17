@@ -38,6 +38,24 @@ For an existing paper, press ⇧⌘O and choose the folder containing the root f
 | Check anonymity, page limits and files for submission | [Preflight](Preflight.md) · [Export](Export.md) |
 | Run commands or connect an external AI client | [CLI](cli.md) · [MCP](mcp.md) |
 
+## Reset and uninstall
+
+Simpleafy keeps projects, settings and saved credentials outside the app, so moving the app to the Trash leaves them on your Mac.
+
+To start over while keeping the app, open **Settings → Data Storage** and empty the **Recycle Bin**, then use **Reset to defaults** in each settings section you want to clear. Deleting a library project only moves it to the Recycle Bin until you empty it.
+
+To remove Simpleafy completely, quit the app, drag it to the Trash, then delete what it left behind:
+
+| What stays behind | Where | How to remove it |
+| --- | --- | --- |
+| Library projects with their Git history and checkpoints, settings, the app log and encrypted credentials | `~/.simpleafy` | Delete the folder. This cannot be undone. |
+| Cloud sync tokens that Simpleafy saved in the keychain | Keychain Access, service `io.github.allenyolk.simpleafy` | Delete the entries. |
+| Optional TexLab download | `~/Library/Application Support/io.github.allenyolk.simpleafy/language-servers` | Delete the folder. |
+| Optional terminal command | `/usr/local/bin/simpleafy`, or `~/.local/bin/simpleafy` when `/usr/local/bin` is not writable | Choose **Remove** next to **Terminal command** in **Settings → General → System integration** before you delete the app, or delete the file. |
+| Optional Finder Quick Action | `~/Library/Services/Open in Simpleafy.workflow` | Choose **Remove** next to **Finder Quick Actions** in **Settings → General → System integration**, or delete the workflow. |
+
+Folders you opened in place stay where they are. Removing one from the library only disconnects it.
+
 ## Get help
 
 Open **Settings → Help & About → Learn** to return to this guide. See [Troubleshooting](features.md) for missing packages, stale PDFs, unresolved citations and file recovery. The [developer index](developer/README.md) covers builds and architecture.

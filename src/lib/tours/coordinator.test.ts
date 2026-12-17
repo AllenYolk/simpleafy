@@ -7,7 +7,7 @@ import {
 } from "./coordinator";
 
 describe("tour coordinator", () => {
-  const ready = { blockingOverlay: false, targetExists: () => true };
+  const ready = { blockingOverlay: false, targetExists: () => true, aiEnabled: true };
 
   it("selects the pending tour for the current context", () => {
     expect(evaluateTour(defaultPersistedTourState(), "home", ready)).toEqual({
@@ -32,14 +32,28 @@ describe("tour coordinator", () => {
     ).toBe("blocked");
   });
 
-  it("does not select tours from disabled contexts", () => {
+  it("selects the settings and AI tours for their own contexts", () => {
     const state = defaultPersistedTourState();
-    for (const context of ["settings", "ai"] as const) {
-      expect(evaluateTour(state, context, ready)).toEqual({
-        tourId: null,
-        reason: "not-pending",
-      });
-    }
+    expect(evaluateTour(state, "settings", ready)).toEqual({
+      tourId: "settings",
+      reason: "ready",
+    });
+    expect(evaluateTour(state, "ai", ready)).toEqual({ tourId: "ai", reason: "ready" });
+  });
+
+  it("does not select an AI tour while AI is off", () => {
+    const state = defaultPersistedTourState();
+    const aiOff = { ...ready, aiEnabled: false };
+    expect(evaluateTour(state, "ai", aiOff)).toEqual({ tourId: null, reason: "not-pending" });
+    expect(evaluateTour(state, "settings", aiOff)).toEqual({
+      tourId: "settings",
+      reason: "ready",
+    });
+    state.tours.settings.status = "completed";
+    expect(evaluateTour(state, "settings", aiOff)).toEqual({
+      tourId: null,
+      reason: "not-pending",
+    });
   });
 
   it("ignores disabled state", () => {
@@ -52,6 +66,7 @@ describe("tour coordinator", () => {
     const result = evaluateTour(state, "home", {
       blockingOverlay: false,
       targetExists: () => false,
+      aiEnabled: true,
     });
     expect(result.reason).toBe("missing-target");
   });

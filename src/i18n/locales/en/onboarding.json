@@ -71,6 +71,10 @@
     "sourceNavigation": {
       "title": "PDF to source",
       "content": "Click compiled PDF content to jump directly to the corresponding source."
+    },
+    "assistant": {
+      "title": "Write with AI",
+      "content": "Open the Agent panel here to ask a CLI agent to edit a section. Select text and press ⌘L to rewrite it in place. Put the cursor in a sentence and press ⌥⌘L for sentence suggestions. Nothing is sent until you ask."
     }
   },
   "research": {

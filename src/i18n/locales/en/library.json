@@ -237,7 +237,7 @@
     },
     "import": {
       "title": "Import a project",
-      "description": "Continue a manuscript you already have: an archive, a Word or Markdown draft, or a Git repository."
+      "description": "Continue a manuscript you already have: a .zip archive, an arXiv paper, a Git repository or an Overleaf project."
     },
     "template": {
       "title": "Use a template",
@@ -255,7 +255,7 @@
     "arxivDescription": "Simpleafy downloads the paper's LaTeX source and unpacks it as a project.",
     "arxivInputLabel": "arXiv id or paper link",
     "arxivPlaceholder": "arXiv id or https://arxiv.org/abs/…",
-    "arxivHint": "Source files must be available on arXiv. If the paper is only available as a PDF, use the PDF import tool.",
+    "arxivHint": "Source files must be available on arXiv. A paper that arXiv offers only as a PDF cannot be imported.",
     "arxivPaper": "arXiv paper",
     "arxivCardDescription": "Download a paper's LaTeX source by its arXiv id.",
     "importAction": "Import",

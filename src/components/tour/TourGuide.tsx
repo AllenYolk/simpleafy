@@ -20,6 +20,7 @@ import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { KbdShortcut } from "@/components/ui/kbd";
 import { Tooltip } from "@/components/ui/tooltip";
 import { celebrate } from "@/lib/confetti";
+import { openFolderWithPicker } from "@/features/open-folder";
 import { START_TOUR_EVENT, takeUnheardTourStart } from "@/lib/tour";
 import { exitZenMode } from "@/lib/zen-mode";
 import { useZenStore } from "@/store/zen";
@@ -33,6 +34,7 @@ import {
   isTourAvailable,
   resolveTourText,
   stepNeedsReachableTarget,
+  tourNeedsAi,
   tourRegistry,
   type TourContext,
   type TourStepDefinition,
@@ -40,6 +42,7 @@ import {
 import { cn } from "@/lib/utils";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
 import { useTheme } from "@/lib/theme";
+import { useAiEnabled } from "@/store/ai-gate";
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
 import { useTourStore } from "@/store/tours";
@@ -554,11 +557,17 @@ export function autoSkipAction(
   return isFinalStep ? "complete" : "advance";
 }
 
-function Welcome({ onStart }: Readonly<{ onStart: () => void }>) {
-  const { t } = useTranslation(["shell"]);
+function Welcome({
+  onStart,
+  onDismiss,
+  onOpenFolder,
+}: Readonly<{ onStart: () => void; onDismiss: () => void; onOpenFolder: () => void }>) {
+  const { t } = useTranslation(["shell", "library"]);
   const dialogRef = useRef<HTMLDivElement>(null);
   const onStartRef = useRef(onStart);
   onStartRef.current = onStart;
+  const onDismissRef = useRef(onDismiss);
+  onDismissRef.current = onDismiss;
   const { preference, setPreference } = useTheme();
   const sparkles = useMemo(
     () =>
@@ -591,6 +600,8 @@ function Welcome({ onStart }: Readonly<{ onStart: () => void }>) {
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
+        onDismissRef.current();
+        return;
       }
       if (event.key !== "Tab") return;
       const buttons = [...(dialogRef.current?.querySelectorAll<HTMLElement>("button") ?? [])];
@@ -683,10 +694,25 @@ function Welcome({ onStart }: Readonly<{ onStart: () => void }>) {
             className="mx-auto mt-2.5 max-w-[19rem]"
           />
         </div>
-        <Button className="mt-5" aria-keyshortcuts={ariaKeyShortcuts(NEXT_KEY)} onClick={onStart}>
-          {t(($) => $.shell.tour.showMeAround)}
-          <ChordHint />
-        </Button>
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground"
+            aria-keyshortcuts={ariaKeyShortcuts("Escape")}
+            onClick={onDismiss}
+          >
+            {t(($) => $.shell.tour.skip)}
+            <KbdShortcut aria-hidden keys="Escape" size="sm" />
+          </Button>
+          <Button variant="secondary" onClick={onOpenFolder}>
+            {t(($) => $.library.home.openFolder)}
+          </Button>
+          <Button aria-keyshortcuts={ariaKeyShortcuts(NEXT_KEY)} onClick={onStart}>
+            {t(($) => $.shell.tour.showMeAround)}
+            <ChordHint />
+          </Button>
+        </div>
       </div>
     </div>
   );
@@ -809,6 +835,7 @@ export function TourGuide() {
   const settingsOpen = useSettingsStore((state) => state.settingsOpen);
   const assistantOpen = useSettingsStore((state) => state.assistantOpen);
   const chatFloating = useSettingsStore((state) => state.chatFloating);
+  const aiEnabled = useAiEnabled();
   const zenActive = useZenStore((state) => state.active);
   const enabled = useTourStore((state) => state.enabled);
   const tours = useTourStore((state) => state.tours);
@@ -834,7 +861,7 @@ export function TourGuide() {
   const previousSettings = useRef<{ section: string; advanced: boolean } | null>(null);
   const navigationDirection = useRef<"next" | "prev">("next");
   const definition = activeTourId ? tourRegistry[activeTourId] : null;
-  const activeStep = definition?.steps[activeStepIndex];
+  const activeStep: TourStepDefinition | undefined = definition?.steps[activeStepIndex];
   const [quitConfirmOpen, setQuitConfirmOpen] = useState(false);
   const prevTourStatusRef = useRef<Record<string, string> | null>(null);
   useEffect(() => {
@@ -950,6 +977,7 @@ export function TourGuide() {
             (settingsOpen && context !== "settings"),
           targetExists: (target) =>
             isTourTargetReady(target, document.querySelector<HTMLElement>(target)),
+          aiEnabled,
         },
       );
     };
@@ -995,6 +1023,7 @@ export function TourGuide() {
     return stopWaiting;
   }, [
     activeTourId,
+    aiEnabled,
     aiReadinessRevision,
     assistantOpen,
     chatFloating,
@@ -1199,6 +1228,7 @@ export function TourGuide() {
       };
       const id = requestedId ?? contextualId();
       if (!isTourAvailable(id)) return;
+      if (!aiEnabled && tourNeedsAi(id)) return;
       setWelcomeAccepted(true);
       useTourStore.getState().stop();
       exitZenMode();
@@ -1218,7 +1248,12 @@ export function TourGuide() {
       cancelAnimationFrame(replay);
       if (pendingFrame !== null) cancelAnimationFrame(pendingFrame);
     };
-  }, [assistantOpen, chatFloating, projectId, settingsOpen]);
+  }, [aiEnabled, assistantOpen, chatFloating, projectId, settingsOpen]);
+
+  useEffect(() => {
+    if (aiEnabled || !activeTourId || !tourNeedsAi(activeTourId)) return;
+    useTourStore.getState().stop();
+  }, [activeTourId, aiEnabled]);
 
   useEffect(() => {
     if (!activeTourId) return;
@@ -1276,7 +1311,8 @@ export function TourGuide() {
     const tourId = activeTourId;
     const stepIndex = activeStepIndex;
     const target = activeStep.target;
-    if (document.querySelector(target)) return;
+    const hiddenByAiSwitch = !aiEnabled && activeStep.requiresAi === true;
+    if (!hiddenByAiSwitch && document.querySelector(target)) return;
     const isCurrentStep = () => {
       const state = useTourStore.getState();
       return state.activeTourId === tourId && state.activeStepIndex === stepIndex;
@@ -1309,6 +1345,10 @@ export function TourGuide() {
       fallback ??= window.setTimeout(skipMissingTarget, MISSING_TARGET_GRACE_MS);
     };
     observer.observe(document.body, { childList: true, subtree: true });
+    if (hiddenByAiSwitch) {
+      skipMissingTarget();
+      return settle;
+    }
     if (useFilesStore.getState().loading) {
       unsubscribeLoading = useFilesStore.subscribe((state) => {
         if (state.loading) return;
@@ -1320,7 +1360,7 @@ export function TourGuide() {
       armFallback();
     }
     return settle;
-  }, [activeStep, activeStepIndex, activeTourId, definition]);
+  }, [activeStep, activeStepIndex, activeTourId, aiEnabled, definition]);
 
   const aiTourLive =
     enabled && (tours.ai.status === "pending" || activeTourId === "ai");
@@ -1466,20 +1506,25 @@ export function TourGuide() {
           setWelcomeAccepted(true);
           useTourStore.getState().start("home");
         }}
+        onDismiss={() => {
+          setWelcomeAccepted(true);
+          useTourStore.getState().dismiss("home");
+        }}
+        onOpenFolder={() => {
+          setWelcomeAccepted(true);
+          useTourStore.getState().dismiss("home");
+          void openFolderWithPicker();
+        }}
       />
     );
   }
 
   if (!activeTourId || !activeStep) return null;
+  if (!aiEnabled && activeStep.requiresAi === true) return null;
 
   return (
     <>
-      <TourBackdropBlur
-        target={
-          "spotlightTarget" in activeStep
-            ? activeStep.spotlightTarget
-            : activeStep.target
-        }
+      <TourBackdropBlur target={activeStep.spotlightTarget ?? activeStep.target}
         dim={hidesJoyrideOverlay(activeStep, steps[activeStepIndex]?.placement)}
       />
       <Joyride

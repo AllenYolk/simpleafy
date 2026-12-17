@@ -250,6 +250,13 @@ describe("ProjectImportDialog source cards", () => {
     expect(screen.getByTestId("project-import-project")).not.toHaveAttribute("aria-busy");
   });
 
+  it("says a PDF-only paper cannot be imported instead of naming a tool", () => {
+    render(<ProjectImportDialog open initialView="arxiv" onClose={vi.fn()} />);
+
+    expect(screen.getByText(enLibrary.import.arxivHint)).toBeInTheDocument();
+    expect(screen.queryByText(/PDF import tool/)).toBeNull();
+  });
+
   it("opens straight on the arXiv step and goes back to the cards", () => {
     render(<ProjectImportDialog open initialView="arxiv" onClose={vi.fn()} />);
 

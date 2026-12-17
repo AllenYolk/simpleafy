@@ -89,7 +89,7 @@ beforeEach(() => {
 });
 
 describe("Library bookmark filters", () => {
-  it("shows the current product scope and only one import action when empty", () => {
+  it("shows the current product scope and the header import action when empty", () => {
     useFilesStore.setState({ projects: [], projectsLoaded: true });
 
     render(<Library />);
@@ -103,7 +103,8 @@ describe("Library bookmark filters", () => {
     expect(
       screen.queryByRole("heading", { name: /^Simpleafy$/ }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByTestId("import-project-button")).not.toBeInTheDocument();
+    expect(screen.getByTestId("import-project-button")).toBeInTheDocument();
+    expect(screen.getByTestId("open-folder-button")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Import an existing project" }),
     ).not.toBeInTheDocument();

@@ -284,6 +284,7 @@ export function WorkspaceDockControls({ onExportZip, onFork, children, overflow 
           variant="ghost"
           size="icon"
           data-testid="rail-assistant-toggle"
+          data-tour="rail-assistant-toggle"
           aria-label={t(($) => $.shell.regions.assistant)}
           aria-pressed={assistantOpen}
           onClick={() => setAssistantOpen(!assistantOpen)}
