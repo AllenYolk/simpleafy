@@ -1326,8 +1326,9 @@ function treeRowHintKeys(
 ): TreeRowHintKey[] {
   const keys: TreeRowHintKey[] = [];
   if (unreadable) keys.push("unreadableHint");
+  // The link hint already says the row is read-only.
   if (link !== undefined) keys.push(link ? "symbolicLink" : "symbolicLinkUnnamed");
-  if (readOnlyLink) keys.push("linkedReadOnly");
+  else if (readOnlyLink) keys.push("linkedReadOnly");
   if (partial) keys.push("partialFolder");
   if (placeholder) keys.push("cloudOnlyHint");
   return keys;
