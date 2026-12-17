@@ -28,6 +28,7 @@ import { folderIsRestricted, useFolderAccessStore } from "@/store/folder-access"
 import { usePdfViewStore } from "@/store/pdf-view";
 import { offerTexSetupAfterSwitch } from "@/lib/latex-compile-actions";
 import { childWindowLabel, ownerWindowLabel } from "@/lib/child-windows";
+import { sendPreviewInverseFailure } from "@/lib/preview-forward";
 import { listenHere } from "@/lib/window-events";
 
 type FileState = ReturnType<typeof useFilesStore.getState>;
@@ -164,7 +165,13 @@ export async function startPreviewWorkspaceBridge(): Promise<() => void> {
           const click = inverseClick(payload);
           if (!click) break;
           const { inverseFromClick } = await import("@/features/synctex");
-          if (!(await inverseFromClick(click.page, click.x, click.y, click.word, click.checkpoint, click.wordContext))) break;
+          const jumped = await inverseFromClick(click.page, click.x, click.y, click.word, click.checkpoint, click.wordContext, {
+            // The author clicked in the preview window, so say it there too.
+            onFailure: (problem, detail) => {
+              void sendPreviewInverseFailure({ projectId, problem, detail }).catch(() => {});
+            },
+          });
+          if (!jumped) break;
           await getCurrentWindow().setFocus();
           break;
         }

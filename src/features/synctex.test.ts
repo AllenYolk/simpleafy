@@ -93,6 +93,7 @@ vi.mock("@/store/compile", () => ({
 
 import { useSettingsStore } from "@/store/settings";
 import { usePreviewDetachedStore } from "@/store/preview-detached";
+import { useToastStore } from "@/store/toast";
 import {
   canUseSyncTexForCheckpoint,
   forwardFromCursor,
@@ -121,6 +122,7 @@ beforeEach(() => {
   mocks.openProjectLocation.mockClear();
   mocks.sendPreviewForward.mockClear();
   usePreviewDetachedStore.setState({ projectId: null });
+  useToastStore.getState().reset();
   mocks.synctexForward.mockReset();
   mocks.pdfPageText.mockReset().mockResolvedValue(null);
   mocks.wordAtCursor.mockReset().mockReturnValue(null);
@@ -626,5 +628,149 @@ describe("forward SyncTeX from the editor", () => {
       expect(mocks.gotoRect).toHaveBeenCalledWith(hit);
     });
 
+  });
+});
+
+describe("why a jump from the editor did nothing", () => {
+  function notices() {
+    return useToastStore.getState().toasts;
+  }
+
+  it("says the PDF belongs to another project and to compile again", async () => {
+    mocks.state.projectId = "other";
+
+    await forwardFromCursor();
+
+    expect(mocks.synctexForward).not.toHaveBeenCalled();
+    expect(notices()).toMatchObject([
+      { kind: "info", message: "The PDF no longer matches the sources. Compile again, then jump to the PDF." },
+    ]);
+  });
+
+  it("says the engine does not support SyncTeX for this file", async () => {
+    mocks.state.engine.capabilities.supports_synctex = false;
+
+    await forwardFromCursor();
+
+    expect(mocks.synctexForward).not.toHaveBeenCalled();
+    expect(notices()).toMatchObject([
+      { kind: "info", message: "SyncTeX is not available for this file with the current engine. Scroll the PDF to find the page." },
+    ]);
+  });
+
+  it("says the line has no typeset text", async () => {
+    mocks.synctexForward.mockResolvedValue(null);
+
+    await forwardFromCursor();
+
+    expect(mocks.gotoRect).not.toHaveBeenCalled();
+    expect(notices()).toMatchObject([
+      { kind: "info", message: "The PDF has no typeset text for this line. It may be a comment or a command. Put the cursor on typeset text and try again." },
+    ]);
+  });
+
+  it("says the PDF changed while jumping", async () => {
+    mocks.synctexForward.mockImplementation(async () => {
+      mocks.isCompileCheckpointCurrent.mockReturnValue(false);
+      return { page: 1, x: 1, y: 2, width: 3, height: 4 };
+    });
+
+    await forwardFromCursor();
+
+    expect(notices()).toMatchObject([{ kind: "info", message: "The PDF changed while jumping. Try again." }]);
+  });
+
+  it("shows what the backend said when the lookup failed", async () => {
+    mocks.synctexForward.mockRejectedValue(new Error("synctex binary missing"));
+
+    await forwardFromCursor();
+
+    expect(notices()).toMatchObject([
+      { kind: "error", message: "Could not use SyncTeX (synctex binary missing). Compile again, then try again." },
+    ]);
+  });
+
+  it("says nothing when a jump lands", async () => {
+    mocks.synctexForward.mockResolvedValue({ page: 1, x: 1, y: 2, width: 3, height: 4 });
+
+    await forwardFromCursor();
+
+    expect(mocks.gotoRect).toHaveBeenCalledOnce();
+    expect(notices()).toEqual([]);
+  });
+});
+
+describe("why a jump from the PDF did nothing", () => {
+  function notices() {
+    return useToastStore.getState().toasts;
+  }
+
+  it("says the PDF is from an earlier compile", async () => {
+    await inverseFromClick(1, 10, 10, undefined, { ...mocks.compileCheckpoint, outputRevision: 99 });
+
+    expect(mocks.synctexInverse).not.toHaveBeenCalled();
+    expect(notices()).toMatchObject([
+      { kind: "info", message: "This PDF no longer matches the sources. Compile again, then click to jump to the source." },
+    ]);
+  });
+
+  it("says the spot has no source line", async () => {
+    mocks.synctexInverse.mockResolvedValue(null);
+
+    await inverseFromClick(1, 10, 10);
+
+    expect(notices()).toMatchObject([
+      { kind: "info", message: "No source line for this spot in the PDF. Click on typeset text." },
+    ]);
+  });
+
+  it("names a source file that is no longer in the project", async () => {
+    mocks.state.tree = [{ path: "main.tex", is_dir: false }];
+    mocks.synctexInverse.mockResolvedValue({ file: "chapters/gone.tex", line: 3 });
+
+    await inverseFromClick(1, 10, 10);
+
+    expect(mocks.openFile).not.toHaveBeenCalled();
+    expect(notices()).toMatchObject([
+      { kind: "info", message: "The source for this spot (chapters/gone.tex) is not in the project. Compile again if you renamed or removed it." },
+    ]);
+  });
+
+  it("shows what the backend said when the lookup failed", async () => {
+    mocks.synctexInverse.mockRejectedValue(new Error("native lookup failed"));
+
+    await inverseFromClick(1, 10, 10);
+
+    expect(notices()).toMatchObject([
+      { kind: "error", message: "Could not use SyncTeX (native lookup failed). Compile again, then try again." },
+    ]);
+  });
+
+  it("stays quiet for a jump the author did not ask for", async () => {
+    mocks.synctexInverse.mockResolvedValue(null);
+    const onFailure = vi.fn();
+
+    await inverseFromClick(1, 10, 10, undefined, null, undefined, { silent: true, onFailure });
+
+    expect(notices()).toEqual([]);
+    expect(onFailure).toHaveBeenCalledWith("no-hit", "");
+  });
+
+  it("hands the reason to a caller that shows it elsewhere", async () => {
+    mocks.synctexInverse.mockResolvedValue(null);
+    const onFailure = vi.fn();
+
+    await inverseFromClick(1, 10, 10, undefined, null, undefined, { onFailure });
+
+    expect(onFailure).toHaveBeenCalledWith("no-hit", "");
+  });
+
+  it("says nothing when a jump lands", async () => {
+    mocks.synctexInverse.mockResolvedValue({ file: "main.tex", line: 4 });
+
+    await inverseFromClick(1, 10, 10);
+
+    expect(mocks.gotoLine).toHaveBeenCalledWith(4);
+    expect(notices()).toEqual([]);
   });
 });

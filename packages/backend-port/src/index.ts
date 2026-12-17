@@ -892,7 +892,7 @@ export interface LatexdiffGenerateRequest {
 }
 export interface LatexdiffGenerateResult {
     ok: boolean;
-    stage: "ok" | "probe" | "extract" | "latexdiff" | "compile" | "cancelled";
+    stage: "ok" | "probe" | "extract" | "flatten" | "latexdiff" | "compile" | "cancelled";
     runId: string | null;
     hasPdf: boolean;
     hasDiffTex: boolean;

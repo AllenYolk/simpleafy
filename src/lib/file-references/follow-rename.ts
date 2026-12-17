@@ -8,9 +8,11 @@ import {
   type ProjectFiles,
   referenceLanguageForPath,
 } from "@simpleafy/editor/file-references";
+import { i18n } from "@/i18n";
 import { logError } from "@/lib/log";
 import { isReadOnlyProjectPath } from "@/lib/project-paths";
 import { readFileContent } from "@/lib/tauri";
+import { toast } from "@/lib/toast";
 import { remapPlan, useFileReferencesStore } from "@/store/file-references";
 import { type EntryRenamedEvent, onEntryRenamed, useFilesStore } from "@/store/files";
 import { projectFolderIsReadOnly } from "@/store/folder-access";
@@ -26,7 +28,14 @@ interface LoggedRename {
   readonly to: string;
 }
 
+interface RenameScan {
+  readonly plan: FileReferencePlan | null;
+  /** Reference sources that could not be read, so were never checked. */
+  readonly unreadable: readonly string[];
+}
+
 const RENAME_LOG_LIMIT = 50;
+const NOTIFIED_NAME_LIMIT = 3;
 const renameLog: LoggedRename[] = [];
 let renameSequence = 0;
 let scans: Promise<void> = Promise.resolve();
@@ -51,12 +60,12 @@ export function referenceSourcePaths(tree: readonly FileEntry[]): string[] {
     );
 }
 
-async function planForRename(event: EntryRenamedEvent): Promise<FileReferencePlan | null> {
+async function scanReferences(event: EntryRenamedEvent): Promise<RenameScan | null> {
   if (useFilesStore.getState().projectId !== event.projectId) return null;
   if (projectFolderIsReadOnly(event.projectId)) return null;
   const paths = referenceSourcePaths(event.tree);
   if (paths.length === 0) return null;
-  const { texts } = await readProjectSources(event.projectId, paths);
+  const { texts, unreadable } = await readProjectSources(event.projectId, paths);
   if (useFilesStore.getState().projectId !== event.projectId) return null;
   const plan = planReferenceUpdates({
     move: { from: event.from, to: event.to },
@@ -64,7 +73,10 @@ async function planForRename(event: EntryRenamedEvent): Promise<FileReferencePla
     after: projectFilesOf(event.tree, event.mainDoc),
     sources: paths.flatMap((path) => (texts[path] === undefined ? [] : [{ path, text: texts[path] }])),
   });
-  return plan.references > 0 ? plan : null;
+  return {
+    plan: plan.references > 0 ? plan : null,
+    unreadable: paths.filter((path) => unreadable.has(path)),
+  };
 }
 
 function followLaterRenames(plan: FileReferencePlan, projectId: string, sequence: number): FileReferencePlan {
@@ -80,17 +92,76 @@ function logRename(event: EntryRenamedEvent): number {
   return renameSequence;
 }
 
-async function scanRename(event: EntryRenamedEvent, sequence: number): Promise<void> {
-  const plan = await planForRename(event);
-  if (!plan || useFilesStore.getState().projectId !== event.projectId) return;
-  const mode = useSettingsStore.getState().fileMoveReferences;
-  if (mode === "never") return;
-  const current = followLaterRenames(plan, event.projectId, sequence);
-  if (mode === "always") {
-    const failed = await applyReferencePlan(event.projectId, current);
-    if (failed.length > 0) void logError("update file references", `not updated: ${failed.join(", ")}`);
+function listedNames(paths: readonly string[]): string {
+  const shown = paths.slice(0, NOTIFIED_NAME_LIMIT).join(", ");
+  const rest = paths.length - NOTIFIED_NAME_LIMIT;
+  if (rest <= 0) return shown;
+  return `${shown} ${i18n.t(($) => $.workspace.fileReferences.moreCount, { count: rest })}`;
+}
+
+function alwaysToastKey(event: EntryRenamedEvent): string {
+  return `file-references:${event.projectId}:${event.from}`;
+}
+
+/**
+ * With "Always update" nothing asks first, so say what was rewritten and name
+ * every file that was left on the old path.
+ */
+function notifyAlwaysUpdate(
+  event: EntryRenamedEvent,
+  plan: FileReferencePlan | null,
+  notUpdated: readonly string[],
+): void {
+  const updatedFiles = (plan?.files ?? []).filter((file) => !notUpdated.includes(file.path));
+  const references = updatedFiles.reduce((total, file) => total + file.references, 0);
+  const move = { from: event.from, to: event.to };
+  if (notUpdated.length === 0) {
+    if (references === 0) return;
+    toast.infoUnique(
+      alwaysToastKey(event),
+      i18n.t(($) => $.workspace.fileReferences.alwaysUpdated, {
+        count: references,
+        files: listedNames(updatedFiles.map((file) => file.path)),
+        ...move,
+      }),
+    );
     return;
   }
+  const names = { notUpdated: listedNames(notUpdated), ...move };
+  if (references === 0) {
+    toast.errorUnique(
+      alwaysToastKey(event),
+      i18n.t(($) => $.workspace.fileReferences.alwaysFailed, names),
+      undefined,
+      true,
+    );
+    return;
+  }
+  toast.errorUnique(
+    alwaysToastKey(event),
+    i18n.t(($) => $.workspace.fileReferences.alwaysIncomplete, { count: references, ...names }),
+    undefined,
+    true,
+  );
+}
+
+async function scanRename(event: EntryRenamedEvent, sequence: number): Promise<void> {
+  const scan = await scanReferences(event);
+  if (!scan || useFilesStore.getState().projectId !== event.projectId) return;
+  // The toast names only the first few, so the log keeps the complete list.
+  if (scan.unreadable.length > 0) {
+    void logError("update file references", `not read: ${scan.unreadable.join(", ")}`);
+  }
+  const mode = useSettingsStore.getState().fileMoveReferences;
+  if (mode === "never") return;
+  const current = scan.plan ? followLaterRenames(scan.plan, event.projectId, sequence) : null;
+  if (mode === "always") {
+    const failed = current ? await applyReferencePlan(event.projectId, current) : [];
+    if (failed.length > 0) void logError("update file references", `not updated: ${failed.join(", ")}`);
+    notifyAlwaysUpdate(event, current, [...new Set([...failed, ...scan.unreadable])]);
+    return;
+  }
+  if (!current) return;
   useFileReferencesStore.getState().enqueue({
     projectId: event.projectId,
     from: event.from,
@@ -107,6 +178,13 @@ export function followRename(event: EntryRenamedEvent): Promise<void> {
     .then(() => scanRename(event, sequence))
     .catch((error: unknown) => {
       void logError("update file references", error);
+      if (useSettingsStore.getState().fileMoveReferences !== "always") return;
+      toast.errorUnique(
+        alwaysToastKey(event),
+        i18n.t(($) => $.workspace.fileReferences.alwaysScanFailed, { from: event.from, to: event.to }),
+        undefined,
+        true,
+      );
     });
   scans = run;
   return run;

@@ -54,7 +54,7 @@ describe("the editor after the PDF view", () => {
     view("pdf");
     page = 5;
     view("split");
-    expect(mocks.inverseFromClick).toHaveBeenCalledWith(5, 400, 400);
+    expect(mocks.inverseFromClick).toHaveBeenCalledWith(5, 400, 400, undefined, null, undefined, { silent: true });
   });
 
   it("stays where it was when the PDF was not scrolled away", () => {
@@ -73,7 +73,7 @@ describe("the editor after the PDF view", () => {
     vi.advanceTimersToNextFrame();
     page = 4;
     view("split");
-    expect(mocks.inverseFromClick).toHaveBeenCalledWith(4, 400, 400);
+    expect(mocks.inverseFromClick).toHaveBeenCalledWith(4, 400, 400, undefined, null, undefined, { silent: true });
   });
 
   it("does nothing for a detached preview, another project or the AI only view", () => {
@@ -93,6 +93,6 @@ describe("the editor after the PDF view", () => {
     page = 9;
     useSettingsStore.setState({ workspaceHidden: false });
     expect(mocks.inverseFromClick).toHaveBeenCalledTimes(1);
-    expect(mocks.inverseFromClick).toHaveBeenLastCalledWith(9, 400, 400);
+    expect(mocks.inverseFromClick).toHaveBeenLastCalledWith(9, 400, 400, undefined, null, undefined, { silent: true });
   });
 });

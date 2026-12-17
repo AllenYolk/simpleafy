@@ -20,7 +20,7 @@ To add a package, use **Insert → LaTeX packages**. Check the `\usepackage` lin
 - Press F12 or ⌘-click a reference to go to its definition. Press F2 on a symbol to rename it across the project.
 - Open **Outline** in the Explorer to jump to a heading in the current file. Click a section name above the source to jump to a parent heading. Press ⇧⌘J to [find the passage in the PDF](PDFPreview.md#jump-between-the-source-and-pdf).
 - Press F8 or ⇧F8 to move between problems. For a compiler error, open **Logs** in the preview.
-- In **Settings → Appearance → Editor**, set **When a file moves** to **Ask**, **Always update** or **Never update** to control how Simpleafy updates paths after a move or rename.
+- In **Settings → Appearance → Editor**, set **When a file moves** to **Ask**, **Always update** or **Never update** to control how Simpleafy updates paths after a move or rename. With **Always update**, a notice names the files it rewrote and every file it could not update.
 
 For additional LaTeX diagnostics, open a `.tex` file and choose **Insert → Project info**. If Simpleafy offers TexLab, click **Set up**, review the download and click **Install TexLab**. BibTeX checks run locally without TexLab.
 

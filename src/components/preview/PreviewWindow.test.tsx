@@ -109,6 +109,7 @@ import enPreview from "@/i18n/locales/en/preview.json" with { type: "json" };
 import enErrors from "@/i18n/locales/en/errors.json" with { type: "json" };
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { emitTo, listen } from "@tauri-apps/api/event";
+import { useToastStore } from "@/store/toast";
 import userEvent from "@testing-library/user-event";
 import { PreviewWindow } from "./PreviewWindow";
 import { LATEX_ENGINE } from "@/lib/document-engine";
@@ -251,9 +252,35 @@ describe("source and PDF navigation in the PDF window", () => {
     mocks.listeners.get("preview:forward")?.({ payload: { projectId: "beta", checkpoint: state.checkpoint, hit, spot, typst: false } });
     mocks.listeners.get("preview:forward")?.({ payload: { projectId: "alpha", checkpoint: other, hit, spot, typst: false } });
     mocks.listeners.get("preview:forward")?.({ payload: { projectId: "alpha", checkpoint: state.checkpoint, hit, spot, typst: false } });
-
     await vi.waitFor(() => expect(mocks.showForwardTarget).toHaveBeenCalledTimes(1));
     expect(mocks.showForwardTarget).toHaveBeenCalledWith({ hit, spot, typst: false });
+  });
+
+  it("says why a jump from the editor was not drawn", async () => {
+    const state = await showBuild();
+    await vi.waitFor(() => expect(mocks.listeners.has("preview:forward")).toBe(true));
+    useToastStore.getState().reset();
+    const hit = { page: 1, x: 10, y: 20, width: 30, height: 12 };
+    const other = { ...state.checkpoint, outputId: fingerprintCompileOutput(new Uint8Array([2])) };
+
+    mocks.listeners.get("preview:forward")?.({ payload: { projectId: "alpha", checkpoint: other, hit, spot: null, typst: false } });
+
+    await vi.waitFor(() => expect(useToastStore.getState().toasts).toMatchObject([
+      { kind: "info", message: enPreview.synctex.forwardDropped },
+    ]));
+    expect(mocks.showForwardTarget).not.toHaveBeenCalled();
+  });
+
+  it("says why a click on its PDF did not jump", async () => {
+    await showBuild();
+    await vi.waitFor(() => expect(mocks.listeners.has("preview:inverse-failed")).toBe(true));
+    useToastStore.getState().reset();
+
+    mocks.listeners.get("preview:inverse-failed")?.({ payload: { projectId: "alpha", problem: "no-hit", detail: "" } });
+
+    await vi.waitFor(() => expect(useToastStore.getState().toasts).toMatchObject([
+      { kind: "info", message: enPreview.synctex.inverseNoHit },
+    ]));
   });
 });
 
