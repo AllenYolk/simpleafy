@@ -655,6 +655,9 @@
         "other": "Usage limit {{id}}"
       },
       "costIn": "The agent reported a cost of {{amount}} {{currency}}.",
+      "costNotReported": "This agent has not reported a cost.",
+      "planNotReported": "This agent has not reported plan limits.",
+      "planWithoutUsage": "This agent reported plan limits without a usage share, so Simpleafy cannot show them.",
       "modelTokens": "{{model}}: {{tokens}} tokens"
     },
     "compaction": {
@@ -739,7 +742,11 @@
         "section": "Place the cursor in a section and wait for the document outline to update.",
         "file": "Open a project file first."
       },
-      "changed": "The scoped text changed. Select the scope again before sending."
+      "changed": "The scoped text changed. Select the scope again before sending.",
+      "directWrites": "The agent writes to disk on its own. Simpleafy does not block its writes, and reverts edits outside the scope after the turn.",
+      "touched_one": "{{count}} file touched by this turn's tool calls",
+      "touched_other": "{{count}} files touched by this turn's tool calls",
+      "touchedHint": "Every path this turn's tool calls name in their locations or diffs, whether the agent read the file or wrote it. Simpleafy compares the project with the scope when the turn ends."
     },
     "preSessionReadyHint": "Choose a model and edit scope below, then send a message to start.",
     "preSessionConnectHint": "Send a message to start, or connect first to load live models.",
@@ -963,6 +970,7 @@
     "historyTrimmed_one": "Only the last {{count}} turn of this chat was sent to the model.",
     "historyTrimmed_other": "Only the last {{count}} turns of this chat were sent to the model.",
     "empty": "No usage in this conversation yet.",
+    "agentReportedNothing": "This agent has not reported usage for this session.",
     "loading": "Loading usage…"
   },
   "provider": {

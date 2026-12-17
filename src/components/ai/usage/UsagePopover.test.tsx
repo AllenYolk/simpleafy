@@ -105,4 +105,29 @@ describe("UsagePopover", () => {
     expect(await screen.findByTestId("usage-budget")).toBeInTheDocument();
     expect(loadExtras).toHaveBeenCalledOnce();
   });
+
+  it("says the agent reported nothing instead of claiming there is no usage", () => {
+    render(<UsagePopover snapshot={{ fromAgent: true }} />);
+    expect(screen.getByText(en.usage.agentReportedNothing)).toBeInTheDocument();
+    expect(screen.queryByText(en.usage.empty)).toBeNull();
+  });
+
+  it("lets the notes speak when an agent snapshot has only notes", () => {
+    render(<UsagePopover snapshot={{ fromAgent: true, notes: ["This agent has not reported a cost."] }} />);
+    expect(screen.getByTestId("usage-notes")).toHaveTextContent("This agent has not reported a cost.");
+    expect(screen.queryByText(en.usage.empty)).toBeNull();
+    expect(screen.queryByText(en.usage.agentReportedNothing)).toBeNull();
+  });
+
+  it("shows a cost the agent reported as zero", () => {
+    render(<UsagePopover snapshot={{ fromAgent: true, session: { inputTokens: 10, outputTokens: 5, costUsd: 0 } }} />);
+    const chat = screen.getByTestId("ai-chat-usage");
+    expect(chat).toHaveTextContent(en.usage.cost);
+    expect(chat).toHaveTextContent("$0");
+  });
+
+  it("leaves a cost the agent did not report out of the totals", () => {
+    render(<UsagePopover snapshot={{ fromAgent: true, session: { inputTokens: 10, outputTokens: 5 } }} />);
+    expect(screen.getByTestId("ai-chat-usage")).not.toHaveTextContent(en.usage.cost);
+  });
 });

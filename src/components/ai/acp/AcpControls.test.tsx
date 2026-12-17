@@ -345,7 +345,7 @@ describe("AcpControls", () => {
     cleanup();
     show(withOptions(claudeOptions()));
     fireEvent.click(screen.getByRole("button", { name: "View agent usage" }));
-    await screen.findByText("No usage in this conversation yet.");
+    await screen.findByText("This agent has not reported usage for this session.");
     expect(screen.queryByRole("button", { name: "Refresh plan usage" })).toBeNull();
   });
 });
