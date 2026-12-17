@@ -496,7 +496,7 @@ describe("ModelManager badges", () => {
     fireEvent.mouseEnter(badge.parentElement as HTMLElement);
 
     expect(await screen.findByRole("tooltip")).toHaveTextContent(
-      "The assistant cannot run on this model",
+      "The agent cannot run on this model",
     );
   });
 

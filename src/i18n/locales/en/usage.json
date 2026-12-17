@@ -133,7 +133,7 @@
   },
   "sessions": {
     "title": "Sessions",
-    "subtitle": "Chats, tasks, subagent runs and helper calls, most recent first.",
+    "subtitle": "Conversations, tasks, subagent runs and helper calls, most recent first.",
     "emptyTitle": "No sessions match these filters",
     "emptyDescription": "Change the date range or remove a filter.",
     "session": "Session",
@@ -155,7 +155,7 @@
     "unknown": "Unknown",
     "mixed": "Mixed",
     "generalProject": "General",
-    "runtimeBuiltIn": "Simpleafy assistant",
+    "runtimeBuiltIn": "Writing AI",
     "runtimeHelper": "Helper calls",
     "runtimeAcp": "CLI agents"
   },

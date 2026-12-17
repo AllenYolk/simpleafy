@@ -133,7 +133,7 @@
     },
     "closeAssistantTabs": {
       "keywords": "close editor tabs files assistant ai agent opened",
-      "label": "Close files the assistant opened"
+      "label": "Close files the agent opened"
     },
     "offline": {
       "offline": "Offline mode (--only-cached)",
@@ -389,7 +389,7 @@
       "top": "Move the {{pane}} to the top edge"
     },
     "paneNames": {
-      "assistant": "assistant",
+      "assistant": "Agent panel",
       "editor": "editor",
       "pdf": "preview",
       "terminal": "terminal"
@@ -587,8 +587,8 @@
   },
   "dock": {
     "assistant": {
-      "hide": "Hide AI assistant",
-      "show": "Show AI assistant"
+      "hide": "Hide Agent panel",
+      "show": "Show Agent panel"
     },
     "settings": "Settings",
     "sidebar": {
@@ -742,8 +742,8 @@
     "surfaceCrashedAgain": "The {{surface}} crashed again. Reload Simpleafy to start it fresh.",
     "surfaceClosed": "That window ran into an error and closed. Details were saved to the log.",
     "surfaces": {
-      "aiAssistant": "AI assistant",
-      "assistantPanel": "assistant panel",
+      "aiAssistant": "Agent panel",
+      "assistantPanel": "Agent panel",
       "chat": "chat",
       "diagramComposer": "diagram composer",
       "editor": "editor",
@@ -882,7 +882,7 @@
     },
     "noMain": "No main document yet. Pick a file and choose Set as main document.",
     "trust": {
-      "banner": "Simpleafy limited some features in this folder. Trust it to turn on Git, the terminal, agents, latexmk and Quarto?",
+      "banner": "Simpleafy limited some features in this folder. Trust it to turn on Git, the terminal, agents and latexmk?",
       "trustFolder": "Trust this folder",
       "trustParent": "Trust the parent folder",
       "trustRepository": "Trust the repository",
@@ -999,7 +999,8 @@
         "title": "Danger zone"
       },
       "localFirst": "Simpleafy is local-first. All projects live on your disk:",
-      "plainFolders": "Each project is a plain folder. Git history is optional, and nothing leaves your machine unless you push it to a Git server.",
+      "network": "Only the features you turn on reach the network. AI requests send the text they work on, such as the text around the cursor as you type, to the model or CLI agent you chose. Citation verification, cloud sync, Overleaf, Zotero and arXiv imports, and package, font and dictionary downloads each contact the service you point them at. A crash report opens a GitHub draft with a redacted log, and only when you click it. Simpleafy has no telemetry and no update check.",
+      "plainFolders": "Each project is a plain folder. Git history is optional.",
       "recycleBin": {
         "clearAll": "Clear all",
         "clearFailed": "Couldn't clear the Recycle Bin.",
@@ -1174,7 +1175,7 @@
       "keywords": {
         "ai": "writing AI providers keys models selection rewrite completions instructions",
         "appearance": "theme, dark mode, light mode, colour, color, fonts, text size, zoom, layout, visual mode, typeface, paragraph indent, justify",
-        "data": "backup, library folder, projects folder, storage, disk space, trash, recycle bin, delete projects, checkpoints",
+        "data": "backup, library folder, projects folder, storage, disk space, trash, recycle bin, delete projects, checkpoints, privacy, telemetry, network",
         "dictionary": "spelling, custom words, ignored words, proofreading, grammar rules",
         "downloads": "packages, fonts, dictionaries, offline files, mirror, CTAN, repository, tlmgr",
         "engine": "compiler, LaTeX, TeX, build, PDF",
@@ -1446,8 +1447,8 @@
   "openFolder": {
     "confirmTitle": "Stop and open {{name}}?",
     "confirmCompile": "{{project}} is still compiling. Opening {{name}} stops the compile. Your changes are saved first.",
-    "confirmAssistant": "The assistant is still working in {{project}}. Opening {{name}} stops its reply. Your changes are saved first.",
-    "confirmBoth": "{{project}} is still compiling and the assistant is still working. Opening {{name}} stops both. Your changes are saved first.",
+    "confirmAssistant": "The agent is still working in {{project}}. Opening {{name}} stops its reply. Your changes are saved first.",
+    "confirmBoth": "{{project}} is still compiling and the agent is still working. Opening {{name}} stops both. Your changes are saved first.",
     "confirmAction": "Stop and open",
     "chooseSubfolder": "Choose a subfolder",
     "refusedTitle": "Couldn't open {{name}}",
@@ -1622,7 +1623,7 @@
     "editor": "Editor",
     "preview": "PDF preview",
     "terminal": "Terminal",
-    "assistant": "AI assistant",
+    "assistant": "Agent panel",
     "notifications": "Notifications"
   }
 }

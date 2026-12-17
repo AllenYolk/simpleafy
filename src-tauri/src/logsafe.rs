@@ -500,6 +500,47 @@ pub fn export_log_archive(dest: String, include_sensitive: Option<bool>) -> Resu
     export_archive_to(path, include_sensitive.unwrap_or(false))
 }
 
+/// The app log as the redacted export writes it: home folders, URL credentials
+/// and registered private values are replaced. A crash report puts this text in
+/// a URL, so it must never be the raw file.
+#[tauri::command(async)]
+pub fn read_redacted_app_log(max_bytes: usize) -> Result<String, String> {
+    let entries = snapshot();
+    Ok(Scrub::new(&entries).text(&crate::project::read_app_log(max_bytes)?))
+}
+
+/// A panic has nowhere to go in an app launched from Finder, so every panic is
+/// written to the log the redacted export reads. The message stays out of the
+/// private bucket on purpose: it is the diagnostic.
+pub fn install_panic_hook() {
+    static INSTALLED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+    INSTALLED.get_or_init(|| {
+        let previous = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            let payload = info.payload();
+            let message = payload
+                .downcast_ref::<&str>()
+                .map(|text| (*text).to_owned())
+                .or_else(|| payload.downcast_ref::<String>().cloned())
+                .unwrap_or_else(|| "unknown panic payload".to_owned());
+            let location = info
+                .location()
+                .map(|at| format!("{}:{}:{}", at.file(), at.line(), at.column()))
+                .unwrap_or_else(|| "unknown location".to_owned());
+            let thread = std::thread::current()
+                .name()
+                .unwrap_or("unnamed")
+                .to_owned();
+            error(
+                "panic",
+                json!({ "message": message, "location": location, "thread": thread }),
+                Value::Null,
+            );
+            previous(info);
+        }));
+    });
+}
+
 #[tauri::command(async)]
 pub fn read_log_entries() -> Vec<LogEntry> {
     snapshot()
@@ -988,5 +1029,84 @@ mod tests {
         assert!(validate_archive_dest(&dir.join("notes.txt")).is_err());
         assert!(validate_archive_dest(&dir.join("missing-dir/logs.zip")).is_err());
         assert!(validate_archive_dest(&dir.join("logs.zip")).is_ok());
+    }
+
+    struct DataDirGuard;
+
+    impl Drop for DataDirGuard {
+        fn drop(&mut self) {
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
+        }
+    }
+
+    fn with_data_dir(test: impl FnOnce(&std::path::Path)) {
+        let _env_guard = crate::paths::data_dir_env_lock();
+        let dir = tempfile::tempdir().unwrap();
+        std::env::set_var("SIMPLEAFY_DATA_DIR", dir.path());
+        let _guard = DataDirGuard;
+        test(dir.path());
+    }
+
+    #[test]
+    fn the_redacted_app_log_hides_what_the_raw_log_shows() {
+        with_data_dir(|_| {
+            let home = crate::paths::home_dir().unwrap();
+            let shown = crate::project_availability::without_verbatim_prefix(&home);
+            let line = format!(
+                "opened {} via https://example.org/a?token=REDACTED-LOG-1",
+                shown.join("thesis.tex").display()
+            );
+            crate::project::append_app_log(line).unwrap();
+            with_ring(None, |ring| {
+                push_entry(
+                    ring,
+                    None,
+                    LogEntry {
+                        ts_ms: 9,
+                        level: Level::Error,
+                        message: "build failed".into(),
+                        safe: Value::Null,
+                        sensitive: json!({ "project_id": "REDACTED-LOG-1" }),
+                    },
+                )
+            });
+
+            let raw = crate::project::read_app_log(10_000).unwrap();
+            assert!(raw.contains("REDACTED-LOG-1"), "{raw}");
+
+            let redacted = read_redacted_app_log(10_000).unwrap();
+            assert!(!redacted.contains("REDACTED-LOG-1"), "{redacted}");
+            assert!(
+                !redacted.contains(&shown.display().to_string()),
+                "{redacted}"
+            );
+            assert!(redacted.contains("opened ~"), "{redacted}");
+            assert!(
+                redacted.contains("https://example.org/a?[omitted]"),
+                "{redacted}"
+            );
+        });
+    }
+
+    #[test]
+    fn a_panic_is_written_to_the_app_log_and_the_log_page() {
+        with_data_dir(|_| {
+            install_panic_hook();
+            let outcome = std::panic::catch_unwind(|| panic!("diagnostic-panic-42"));
+            assert!(outcome.is_err());
+
+            let log = crate::project::read_app_log(10_000).unwrap();
+            assert!(log.contains("panic"), "{log}");
+            assert!(log.contains("diagnostic-panic-42"), "{log}");
+            assert!(log.contains("logsafe.rs:"), "{log}");
+            let entry = read_log_entries()
+                .into_iter()
+                .rev()
+                .find(|entry| entry.message == "panic")
+                .expect("the panic is on the logs page");
+            assert_eq!(entry.level, Level::Error);
+            assert_eq!(entry.safe["message"], json!("diagnostic-panic-42"));
+            assert_eq!(entry.sensitive, Value::Null);
+        });
     }
 }

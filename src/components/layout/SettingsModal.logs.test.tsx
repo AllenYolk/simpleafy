@@ -2,6 +2,7 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useAiGateStore } from "@/store/ai-gate";
 import { useSettingsStore } from "@/store/settings";
 import { useTourStore } from "@/store/tours";
 
@@ -27,12 +28,14 @@ beforeEach(() => {
   vi.stubEnv("DEV", false);
   useTourStore.setState({ activeTourId: null });
   useSettingsStore.setState({ settingsOpen: true, settingsInitialSection: null, settingsLastSection: "general" });
+  useAiGateStore.setState({ disabled: false, loaded: true });
   Element.prototype.scrollIntoView = vi.fn();
 });
 
 afterEach(() => {
   cleanup();
   useSettingsStore.getState().setSettingsOpen(false);
+  useAiGateStore.setState({ disabled: false, loaded: false });
   vi.unstubAllEnvs();
 });
 
@@ -41,43 +44,33 @@ function searchLogs() {
   return waitFor(() => expect(screen.getByTestId("settings-search-status")).not.toBeEmptyDOMElement());
 }
 
-describe("Logs shares Developer visibility", () => {
-  it("hides Logs and Developer in a normal build", () => {
+describe("Logs in a normal build", () => {
+  it("shows Logs and still hides Developer", () => {
     render(<SettingsModal />);
-    expect(screen.queryByTestId("settings-section-logs")).not.toBeInTheDocument();
+    expect(screen.getByTestId("settings-section-logs")).toBeInTheDocument();
     expect(screen.queryByTestId("settings-section-developer")).not.toBeInTheDocument();
     expect(screen.queryByTestId("logs-section")).not.toBeInTheDocument();
   });
 
-  it.each(["requested", "remembered"])("falls back from %s Logs to General in a normal build", (source) => {
-    useSettingsStore.setState(source === "requested" ? { settingsInitialSection: "logs" } : { settingsLastSection: "logs" });
+  it("opens the logs page when its navigation item is clicked", () => {
     render(<SettingsModal />);
-    expect(screen.getByTestId("settings-section-general")).toHaveAttribute("aria-current", "page");
-    expect(screen.queryByTestId("logs-section")).not.toBeInTheDocument();
-    expect(useSettingsStore.getState().settingsLastSection).toBe("general");
-  });
-
-  it("excludes Logs from normal settings search", async () => {
-    render(<SettingsModal />);
-    await searchLogs();
-    expect(screen.queryByTestId("settings-section-logs")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("logs-section")).not.toBeInTheDocument();
-  });
-
-  it.each(["requested", "remembered"])("opens %s Logs once Developer is available", async (source) => {
-    vi.stubEnv("DEV", true);
-    useSettingsStore.setState(source === "requested" ? { settingsInitialSection: "logs" } : { settingsLastSection: "logs" });
-    render(<SettingsModal />);
-    expect(await screen.findByTestId("logs-section")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("settings-section-logs"));
+    expect(screen.getByTestId("logs-section")).toBeInTheDocument();
     expect(screen.getByTestId("settings-section-logs")).toHaveAttribute("aria-current", "page");
-    expect(screen.getByTestId("settings-section-developer")).toBeInTheDocument();
     expect(useSettingsStore.getState().settingsLastSection).toBe("logs");
   });
 
-  it("remembers Logs when Developer settings closes and reopens", async () => {
-    vi.stubEnv("DEV", true);
+  it.each(["requested", "remembered"])("opens %s Logs", (source) => {
+    useSettingsStore.setState(source === "requested" ? { settingsInitialSection: "logs" } : { settingsLastSection: "logs" });
     render(<SettingsModal />);
-    fireEvent.click(await screen.findByTestId("settings-section-logs"));
+    expect(screen.getByTestId("logs-section")).toBeInTheDocument();
+    expect(screen.getByTestId("settings-section-logs")).toHaveAttribute("aria-current", "page");
+    expect(useSettingsStore.getState().settingsLastSection).toBe("logs");
+  });
+
+  it("remembers Logs when settings closes and reopens", () => {
+    render(<SettingsModal />);
+    fireEvent.click(screen.getByTestId("settings-section-logs"));
     expect(screen.getByTestId("logs-section")).toBeInTheDocument();
     act(() => useSettingsStore.getState().setSettingsOpen(false));
     act(() => useSettingsStore.getState().setSettingsOpen(true));
@@ -85,12 +78,38 @@ describe("Logs shares Developer visibility", () => {
     expect(useSettingsStore.getState().settingsLastSection).toBe("logs");
   });
 
-  it("finds Logs through search when Developer is available", async () => {
-    vi.stubEnv("DEV", true);
+  it("finds Logs through search", async () => {
     render(<SettingsModal />);
-    await screen.findByTestId("settings-section-developer");
     await searchLogs();
     fireEvent.click(screen.getByTestId("settings-section-logs"));
     expect(screen.getByTestId("logs-section")).toBeInTheDocument();
+  });
+
+  it("stays available while AI is turned off", () => {
+    useAiGateStore.setState({ disabled: true, loaded: true });
+    render(<SettingsModal />);
+    fireEvent.click(screen.getByTestId("settings-section-logs"));
+    expect(screen.getByTestId("logs-section")).toBeInTheDocument();
+    expect(screen.queryByTestId("settings-section-ai")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("settings-section-cliAgents")).not.toBeInTheDocument();
+  });
+});
+
+describe("Logs in a development build", () => {
+  it("shows Logs next to Developer", async () => {
+    vi.stubEnv("DEV", true);
+    render(<SettingsModal />);
+    expect(await screen.findByTestId("settings-section-developer")).toBeInTheDocument();
+    expect(screen.getByTestId("settings-section-logs")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("settings-section-logs"));
+    expect(screen.getByTestId("logs-section")).toBeInTheDocument();
+  });
+
+  it("waits for Developer before leaving a remembered Developer section", async () => {
+    vi.stubEnv("DEV", true);
+    useSettingsStore.setState({ settingsLastSection: "developer" });
+    render(<SettingsModal />);
+    expect(await screen.findByTestId("developer-section")).toBeInTheDocument();
+    expect(useSettingsStore.getState().settingsLastSection).toBe("developer");
   });
 });

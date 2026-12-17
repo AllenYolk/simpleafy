@@ -74,7 +74,7 @@ describe("pane layout commands", () => {
     command("palette.move-terminal-to-top")?.run(project);
     expect(layout()).toBe("column(terminal,row(sidebar,editor,assistant,pdf))");
     expect(commandLabel(command("palette.move-assistant-to-bottom") as never, project)).toBe(
-      "Move the assistant to the bottom edge",
+      "Move the Agent panel to the bottom edge",
     );
   });
 

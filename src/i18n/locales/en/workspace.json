@@ -182,7 +182,7 @@
     }
   },
   "surfaces": {
-    "assistant": "Loading assistant",
+    "assistant": "Loading Agent panel",
     "editor": "Loading editor",
     "preview": "Loading preview",
     "terminal": "Loading terminal"

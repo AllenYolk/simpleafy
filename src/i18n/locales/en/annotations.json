@@ -55,7 +55,7 @@
     "insertAfter": "after “{{quote}}”",
     "groups": {
       "drafts": "Drafts",
-      "assistant": "With the assistant"
+      "assistant": "With the agent"
     },
     "notFound": "This passage wasn't found on the new PDF.",
     "placing": "Select the passage on the PDF, then choose Place here.",
@@ -68,6 +68,6 @@
     "addComment": "Add a comment",
     "clear": "Delete all",
     "clearConfirm": "Delete all annotations in this project? This can't be undone.",
-    "send": "Send to assistant ({{n}})"
+    "send": "Send to agent ({{n}})"
   }
 }

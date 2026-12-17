@@ -186,7 +186,7 @@ describe("settings search index", () => {
   });
 
   it("files the assistant's MCP servers under CLI Agents and the Simpleafy MCP server under Integrations", () => {
-    expect(bestSettingsHit(searchSettings(index, SECTIONS, "assistant mcp servers"))).toBe("cliAgents");
+    expect(bestSettingsHit(searchSettings(index, SECTIONS, "agent mcp servers"))).toBe("cliAgents");
     expect(bestSettingsHit(searchSettings(index, SECTIONS, "mcp servers"))).toBe("cliAgents");
     expect(bestSettingsHit(searchSettings(index, SECTIONS, "simpleafy mcp server"))).toBe("integrations");
     expect(rowLabels(index, "cliAgents")).toContain(enSettings.mcp.servers.title);
