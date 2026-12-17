@@ -1138,6 +1138,8 @@
     },
     "help": {
       "copyInfo": "Copy Info",
+      "dataNote": "Simpleafy does not update itself. Install a newer build to update. Library projects and all checkpoints stay in ~/.simpleafy. Folders opened in place stay where they are. Nothing backs them up automatically.",
+      "dataTitle": "Updates and your data",
       "logoAlt": "Simpleafy",
       "resources": {
         "documentation": "Documentation",

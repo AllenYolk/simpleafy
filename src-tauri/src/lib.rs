@@ -116,6 +116,8 @@ mod storage;
 mod synctex;
 mod system_fonts;
 mod system_integration;
+#[cfg(any(target_os = "macos", test))]
+mod system_requirements;
 mod terminal;
 #[cfg(test)]
 mod test_wait;
@@ -436,6 +438,8 @@ fn e2e_boot_seed_script(
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     logsafe::install_panic_hook();
+    #[cfg(target_os = "macos")]
+    system_requirements::enforce();
     simpleafy_cli::mcp::protocol::set_server_version(env!("CARGO_PKG_VERSION"));
     let open_intake = open_request::OpenIntake::default();
     open_intake.enqueue(

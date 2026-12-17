@@ -78,9 +78,64 @@ ships an unsigned DMG. The 0.5.0, 0.6.0 and 0.7.0 artifacts all went through thi
    `Contents/MacOS/simpleafy-cli --version`, and the `Contents/Resources/icon.icns` sha256
    against `src-tauri/icons/icon.icns`.
 
-The signature is ad-hoc, without hardened runtime and without a developer certificate, so
-Gatekeeper still rejects it for distribution; a public release needs a Developer ID signature
-and notarisation.
+The signature is ad-hoc: no developer certificate, no hardened runtime and no notarization, so
+macOS blocks the app on every Mac that receives it. A build for other people needs the
+Developer ID pass below. Until then the recipient has to follow
+[First launch](README.md#first-launch).
+
+### Distribution: Developer ID and notarization
+
+Handing a build to someone else requires an Apple Developer Program membership and a
+**Developer ID Application** certificate. An ad-hoc signature is not enough for any
+recipient. Run these steps on the Mac that holds the certificate and check the output of
+each command. Simpleafy has not been distributed this way yet.
+
+1. Sign every nested executable under `Contents/MacOS/` with the certificate and the
+   hardened runtime, then the bundle itself with the project entitlements:
+
+   ```bash
+   APP=src-tauri/target/release/bundle/macos/Simpleafy.app
+   ID="Developer ID Application: <Name> (<TEAMID>)"
+   for b in simpleafy-cli tectonic tectonic-biber; do
+     codesign --force --options runtime --timestamp --sign "$ID" "$APP/Contents/MacOS/$b"
+   done
+   codesign --force --options runtime --timestamp \
+     --entitlements src-tauri/entitlements.plist --sign "$ID" "$APP"
+   codesign --verify --deep --strict --verbose=2 "$APP"
+   ```
+
+   `src-tauri/entitlements.plist` already carries the `allow-jit`,
+   `allow-unsigned-executable-memory` and `disable-library-validation` entitlements the
+   hardened runtime needs for the system web view and the separately signed sidecars.
+
+2. Notarize the signed app and staple the ticket to it:
+
+   ```bash
+   xcrun notarytool store-credentials simpleafy-notary \
+     --apple-id "<Apple ID>" --team-id "<TEAMID>" --password "<app-specific password>"
+   ditto -c -k --keepParent "$APP" Simpleafy.zip
+   xcrun notarytool submit Simpleafy.zip --keychain-profile simpleafy-notary --wait
+   xcrun stapler staple "$APP"
+   xcrun stapler validate "$APP"
+   ```
+
+3. Repack the DMG from the stapled app as above, then sign, notarize and staple the DMG:
+
+   ```bash
+   codesign --force --sign "$ID" Simpleafy.dmg
+   xcrun notarytool submit Simpleafy.dmg --keychain-profile simpleafy-notary --wait
+   xcrun stapler staple Simpleafy.dmg
+   ```
+
+4. Check what the recipient's Mac will see. Both assessments must report an accepted,
+   notarized Developer ID source:
+
+   ```bash
+   spctl --assess --type execute --verbose=4 "$APP"
+   spctl --assess --type open --context context:primary-signature --verbose=4 Simpleafy.dmg
+   ```
+
+A signed and notarized build opens without the first-launch steps.
 
 ### Before removing inherited code
 
@@ -278,6 +333,19 @@ The installers land in `src-tauri/target/release/bundle/`. The build is
 unsigned. Each local macOS Apple Silicon build needs matching Tectonic and Biber
 sidecars, fetched with `./scripts/fetch-{tectonic,biber}.sh aarch64-apple-darwin`
 before it.
+
+`bundle.macOS.minimumSystemVersion` in `src-tauri/tauri.conf.json` is `11.0`, the
+first macOS on Apple silicon. The app checks the architecture and the macOS
+version before it opens a window and shows an alert on a Mac it cannot run on.
+
+`bundle.resources` maps `LICENSE`, `NOTICE`, `THIRD_PARTY_LICENSES.md` and
+`scripts/biber/harden-biber.mjs` into `Contents/Resources/resources/licenses/`,
+beside the licences of the bundled latexdiff, skills and Biber. Keep them in
+every build you hand over: they are what the recipient needs to see the
+AGPL-3.0-or-later terms and the notice of the modified Biber sidecar. The
+repository URL in `NOTICE` has to serve the source of the version you ship
+(AGPL-3.0-or-later, section 6), so publish the source before you distribute a
+build that points at it.
 
 ### Moving the TinyTeX pin
 

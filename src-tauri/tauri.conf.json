@@ -55,12 +55,16 @@
       "resources/language-servers/": "resources/language-servers/",
       "resources/skills/": "resources/skills/",
       "resources/latexdiff/": "resources/latexdiff/",
-      "resources/skills-catalog.json": "resources/skills-catalog.json"
+      "resources/skills-catalog.json": "resources/skills-catalog.json",
+      "../LICENSE": "resources/licenses/LICENSE",
+      "../NOTICE": "resources/licenses/NOTICE",
+      "../THIRD_PARTY_LICENSES.md": "resources/licenses/THIRD_PARTY_LICENSES.md",
+      "../scripts/biber/harden-biber.mjs": "resources/licenses/biber-hardening.mjs"
     },
     "macOS": {
       "hardenedRuntime": true,
       "entitlements": "entitlements.plist",
-      "minimumSystemVersion": "10.15",
+      "minimumSystemVersion": "11.0",
       "files": {
         "Resources/zh-Hans.lproj/InfoPlist.strings": "./infoplist/zh-Hans.lproj/InfoPlist.strings"
       }

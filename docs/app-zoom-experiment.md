@@ -81,13 +81,12 @@ through this narrow command. The Rust snapshot remains the source of truth.
 
 ### Supported macOS versions
 
-Simpleafy currently declares macOS 10.15 as its minimum. Tauri's native
+Simpleafy declares macOS 11.0 as its minimum, which is also where Tauri's native
 [`set_zoom`](https://docs.rs/tauri/latest/tauri/webview/struct.Webview.html#method.set_zoom)
-support starts at macOS 11. On macOS 10.15, the experiment must remain
-unavailable and the app must stay at 100 percent without repeated errors.
-Shipping this beyond an experiment requires a separate decision: retain 10.15
-with no app zoom there, or raise the minimum supported version. This change
-must not raise the minimum silently.
+support starts. The minimum was 10.15 when this experiment was written. The
+distribution preparation raised it to 11.0, because the app is built for Apple
+silicon only and now refuses to start on an older macOS, so there is no macOS
+10.15 path left to keep the experiment unavailable on.
 
 ## Acceptance checks
 
@@ -111,8 +110,8 @@ the same commit:
 - The 200-percent pass covers the default app font size first. It also records
   the supported combinations with 13- and 20-pixel app text so two independent
   settings cannot hide controls when combined.
-- Native checks run on Windows, Linux, macOS 11 or newer, and the macOS 10.15
-  unavailable path. A browser-only test cannot prove the native webview result.
+- Native checks run on Windows, Linux and macOS 11 or newer. A browser-only
+  test cannot prove the native webview result.
 
 These checks are the evidence needed to evaluate
 [WCAG 2.2 success criterion 1.4.4](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html)

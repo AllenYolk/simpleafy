@@ -3,6 +3,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import enSettings from "@/i18n/locales/en/settings.json" with { type: "json" };
+import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { UPSTREAM_REPOSITORY_URL } from "@/lib/upstream";
 import { useSettingsStore } from "@/store/settings";
 
@@ -207,6 +208,18 @@ describe("Settings Help & About", () => {
     const navigation = screen.getByRole("navigation", { name: "Settings sections" });
     expect(within(navigation).queryByRole("button", { name: "MCP" })).not.toBeInTheDocument();
     expect(screen.queryByTestId("settings-section-mcp")).not.toBeInTheDocument();
+  });
+
+  it("says that Simpleafy does not update itself and where each kind of project lives", async () => {
+    render(<SettingsModal />);
+
+    expect(
+      await screen.findByRole("heading", { name: enShell.settings.help.dataTitle }),
+    ).toBeInTheDocument();
+    const note = screen.getByText(enShell.settings.help.dataNote);
+    expect(note).toHaveTextContent("Library projects and all checkpoints stay in ~/.simpleafy");
+    expect(note).toHaveTextContent("Folders opened in place stay where they are");
+    expect(note).toHaveTextContent("Nothing backs them up automatically");
   });
 
 });
