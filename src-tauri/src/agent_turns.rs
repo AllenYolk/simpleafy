@@ -496,6 +496,11 @@ fn same_stat(size: u64, mtime: Option<i64>, stat: &FileStat) -> bool {
     size == stat.size && mtime.is_some() && mtime == stat.mtime
 }
 
+/// What a symbolic link points at, when that can be read as text.
+fn link_target(path: &Path) -> Option<String> {
+    std::fs::read_link(path).ok()?.to_str().map(str::to_owned)
+}
+
 fn is_manifest_name(name: &str) -> bool {
     name.eq_ignore_ascii_case(crate::project_location::MANIFEST_FILE)
 }
@@ -584,7 +589,10 @@ fn take_before(
             Entry::Symlink => {
                 before.insert(
                     path.clone(),
-                    store::skipped_entry(TurnSkipReason::Symlink, 0, None),
+                    BeforeEntry {
+                        link: link_target(&location.root.join(path)),
+                        ..store::skipped_entry(TurnSkipReason::Symlink, 0, None)
+                    },
                 );
                 continue;
             }
@@ -1001,7 +1009,7 @@ impl Comparison<'_> {
         match (old, kept, new) {
             (None, _, None) => Ok(None),
             (Some(entry), None, new) => {
-                if skipped_unchanged(entry, new) {
+                if self.skipped_unchanged(path, entry, new) {
                     Ok(None)
                 } else {
                     Err(new
@@ -1150,6 +1158,20 @@ impl Comparison<'_> {
             Entry::File(_) => None,
         }
     }
+
+    fn skipped_unchanged(&self, path: &str, entry: &BeforeEntry, new: Option<&Entry>) -> bool {
+        match (entry.skip, new) {
+            (Some(TurnSkipReason::Symlink), Some(Entry::Symlink)) => {
+                match (entry.link.as_deref(), link_target(&self.root.join(path))) {
+                    (Some(before), Some(after)) => before == after,
+                    _ => false,
+                }
+            }
+            (Some(TurnSkipReason::Unreadable), Some(Entry::Unreadable)) => true,
+            (_, Some(Entry::File(stat))) => same_stat(entry.size, entry.mtime, stat),
+            _ => false,
+        }
+    }
 }
 
 fn remember(index: &mut Index, path: &str, stat: &FileStat, sha: &str, trusted_before: i64) {
@@ -1225,15 +1247,6 @@ fn build_change(
         build: true,
         ..stored_change(path, kind, before, after)
     })
-}
-
-fn skipped_unchanged(entry: &BeforeEntry, new: Option<&Entry>) -> bool {
-    match (entry.skip, new) {
-        (Some(TurnSkipReason::Symlink), Some(Entry::Symlink)) => true,
-        (Some(TurnSkipReason::Unreadable), Some(Entry::Unreadable)) => true,
-        (_, Some(Entry::File(stat))) => same_stat(entry.size, entry.mtime, stat),
-        _ => false,
-    }
 }
 
 fn to_turn_change(change: &StoredChange) -> TurnChange {

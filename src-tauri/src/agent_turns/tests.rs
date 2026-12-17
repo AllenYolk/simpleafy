@@ -327,6 +327,28 @@ async fn scope_starts_when_another_file_could_not_be_snapshotted() {
     assert_eq!(report.unresolved, ["figures.tex"]);
     assert_eq!(project.read("main.tex"), before);
     assert_eq!(project.read("figures.tex"), "A real file now.\n");
+
+    // The link now points somewhere else: reconciliation lists it as well.
+    project.remove("figures.tex");
+    std::os::unix::fs::symlink("main.tex", project.root.join("figures.tex")).unwrap();
+    project.write("other.tex", "Elsewhere.\n");
+    let snapshot = project.begin();
+    let scope = validate_scope(
+        &project.id,
+        &begin(&snapshot),
+        scope_for(&project, "selection", "Allowed."),
+    )
+    .unwrap();
+    project.remove("figures.tex");
+    std::os::unix::fs::symlink("other.tex", project.root.join("figures.tex")).unwrap();
+    project.write("main.tex", before.replace("Frozen first", "Changed first"));
+    let report = scoped_finish(&project, &snapshot, scope).await;
+    assert_eq!(report.unresolved, ["figures.tex"]);
+    assert_eq!(project.read("main.tex"), before);
+    assert_eq!(
+        std::fs::read_link(project.root.join("figures.tex")).unwrap(),
+        PathBuf::from("other.tex")
+    );
 }
 
 struct Project {
@@ -910,6 +932,28 @@ fn symbolic_links_are_skipped() {
         changes.skipped,
         [TurnSkipped {
             path: "link.tex".into(),
+            reason: TurnSkipReason::Symlink
+        }]
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_retargeted_symbolic_link_is_reported() {
+    let project = Project::new("turns-symlink-retarget");
+    project.write("main.tex", "text");
+    project.write("first.tex", "one");
+    project.write("second.tex", "two");
+    std::os::unix::fs::symlink("first.tex", project.root.join("figure.tex")).unwrap();
+    let snapshot = project.begin();
+    project.remove("figure.tex");
+    std::os::unix::fs::symlink("second.tex", project.root.join("figure.tex")).unwrap();
+    let changes = project.finish(&snapshot);
+    assert!(changes.files.is_empty());
+    assert_eq!(
+        changes.skipped,
+        [TurnSkipped {
+            path: "figure.tex".into(),
             reason: TurnSkipReason::Symlink
         }]
     );
