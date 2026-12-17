@@ -222,6 +222,21 @@
       "done_other": "Removed {{count}} projects from your library.",
       "failed_one": "Couldn't delete {{count}} project.",
       "failed_other": "Couldn't delete {{count}} projects."
+    },
+    "unreadable": {
+      "rowLabel": "{{name}} needs repair",
+      "status": "Needs repair",
+      "repair": "Repair",
+      "repaired": "Repaired \"{{name}}\".",
+      "repairedRenamed": "The folder was renamed to {{id}}.",
+      "repairedKeptMetadata": "The damaged project.json was kept as {{file}}.",
+      "repairFailed": "Couldn't repair \"{{name}}\".",
+      "kind": {
+        "metadataMissing": "This folder has no project.json, so Simpleafy can't list the project.",
+        "metadataUnreadable": "Simpleafy can't read project.json in this folder.",
+        "invalidFolderName": "This folder's name isn't a valid project name.",
+        "busy": "Simpleafy couldn't open this project right now because another operation is using it."
+      }
     }
   },
   "newProject": {

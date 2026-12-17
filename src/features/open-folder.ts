@@ -257,6 +257,7 @@ export function startRecentProjectsMenuSync(enabled = usesNativeDockMenu()): () 
   let sent = "";
   const sync = (projects: readonly ProjectInfo[]) => {
     const recent = [...libraryProjects(projects)]
+      .filter((project) => !project.unreadable)
       .sort((left, right) => right.updated_at - left.updated_at)
       .slice(0, RECENT_MENU_LIMIT)
       .map(({ id, name }) => ({ id, name }));

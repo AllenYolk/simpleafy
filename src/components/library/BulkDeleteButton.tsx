@@ -37,7 +37,7 @@ export function BulkDeleteButton({
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const selected = useMemo(
-    () => projects.filter((project) => ids.has(project.id) && !project.recovery_pending),
+    () => projects.filter((project) => ids.has(project.id) && !project.recovery_pending && !project.unreadable),
     [projects, ids],
   );
   const hasSelection = ids.size > 0;

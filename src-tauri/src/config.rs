@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 
 use crate::paths;
@@ -364,9 +364,25 @@ fn read_config_unlocked() -> Result<AppConfig, String> {
     if !p.exists() {
         return hydrate_secrets(AppConfig::default());
     }
-    let s = std::fs::read_to_string(&p).map_err(|e| e.to_string())?;
-    let cfg: AppConfig =
-        serde_json::from_str(&s).map_err(|e| format!("config.json is corrupt: {e}"))?;
+    let s = match std::fs::read_to_string(&p) {
+        Ok(s) => s,
+        Err(error) => {
+            let reason = format!("config.json could not be read: {error}");
+            return recover_from_damaged_config(&p, &reason, None);
+        }
+    };
+    let cfg: AppConfig = match serde_json::from_str(&s) {
+        Ok(cfg) => cfg,
+        Err(error) => {
+            let reason = format!("config.json is corrupt: {error}");
+            // The switch is read straight from disk, so keep the author's
+            // choice even when the rest of the file cannot be parsed.
+            let ai_disabled = serde_json::from_str::<serde_json::Value>(&s)
+                .ok()
+                .and_then(|value| value.get("ai_disabled").and_then(|flag| flag.as_bool()));
+            return recover_from_damaged_config(&p, &reason, ai_disabled);
+        }
+    };
     let needs_migrate = !cfg.github_token.is_empty()
         || !cfg.ai_api_key.is_empty()
         || cfg.ai_keys.values().any(|v| !v.is_empty())
@@ -381,6 +397,237 @@ fn read_config_unlocked() -> Result<AppConfig, String> {
         let _ = persist_without_plaintext_secrets_unlocked(&hydrated);
     }
     Ok(hydrated)
+}
+
+const DAMAGED_CONFIG_PREFIX: &str = "config.json.corrupt-";
+
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct DamagedConfigCopy {
+    pub path: String,
+    pub reason: String,
+    pub kept_at: f64,
+}
+
+static DAMAGED_CONFIG_COPIES: OnceLock<Mutex<Vec<DamagedConfigCopy>>> = OnceLock::new();
+
+fn damaged_config_store() -> &'static Mutex<Vec<DamagedConfigCopy>> {
+    DAMAGED_CONFIG_COPIES.get_or_init(|| Mutex::new(Vec::new()))
+}
+
+fn remember_damaged_copy(copy: DamagedConfigCopy) {
+    damaged_config_store()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .push(copy);
+}
+
+fn forget_damaged_copy(path: &str) {
+    damaged_config_store()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .retain(|copy| copy.path != path);
+}
+
+fn damaged_copy_path(path: &std::path::Path) -> PathBuf {
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_millis())
+        .unwrap_or_default();
+    let dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
+    let base = dir.join(format!("{DAMAGED_CONFIG_PREFIX}{stamp}"));
+    if std::fs::symlink_metadata(&base).is_err() {
+        return base;
+    }
+    (1u32..)
+        .map(|attempt| dir.join(format!("{DAMAGED_CONFIG_PREFIX}{stamp}-{attempt}")))
+        .find(|candidate| std::fs::symlink_metadata(candidate).is_err())
+        .unwrap_or(base)
+}
+
+/// A `config.json` that cannot be read or parsed is set aside, never
+/// overwritten: the app keeps running on defaults and Settings shows where the
+/// copy is, so the author can repair or remove it.
+fn set_damaged_config_aside(path: &std::path::Path, reason: &str) -> Result<(), String> {
+    let kept = damaged_copy_path(path);
+    match std::fs::rename(path, &kept) {
+        Ok(()) => {}
+        // Another reader already set the same damaged file aside.
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => {
+            return Err(format!(
+                "{reason}; Simpleafy could not set the damaged file aside ({error}) and left it untouched"
+            ))
+        }
+    }
+    let copy = DamagedConfigCopy {
+        path: kept.to_string_lossy().into_owned(),
+        reason: reason.to_string(),
+        kept_at: std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|elapsed| elapsed.as_secs_f64())
+            .unwrap_or_default(),
+    };
+    let _ = crate::project::append_app_log(format!(
+        "Set a damaged config.json aside as {}: {}",
+        copy.path, copy.reason
+    ));
+    remember_damaged_copy(copy);
+    Ok(())
+}
+
+fn recover_from_damaged_config(
+    path: &std::path::Path,
+    reason: &str,
+    ai_disabled: Option<bool>,
+) -> Result<AppConfig, String> {
+    set_damaged_config_aside(path, reason)?;
+    // Hydrate before persisting: the stored keys live outside the file and
+    // must not be dropped when the fresh file is written.
+    let mut defaults = hydrate_secrets(AppConfig::default())?;
+    if let Some(disabled) = ai_disabled {
+        defaults.ai_disabled = disabled;
+    }
+    // Keep the file in step with what the app now uses, so the Disable AI
+    // switch and every other reader of the file agree.
+    write_config_unlocked(&defaults)?;
+    Ok(defaults)
+}
+
+/// The damaged copy set aside while this app has been running, if any. Copies
+/// kept from earlier runs are listed by [`damaged_config_copies`].
+pub fn damaged_copy_from_this_run() -> Option<DamagedConfigCopy> {
+    let root = paths::simpleafy_root().ok()?;
+    damaged_config_store()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .iter()
+        .rev()
+        .find(|copy| Path::new(&copy.path).starts_with(&root))
+        .cloned()
+}
+
+/// Every damaged `config.json` copy Simpleafy is keeping: the ones set aside
+/// while the app has been running, with their reason, plus any left from
+/// earlier runs.
+pub fn damaged_config_copies() -> Result<Vec<DamagedConfigCopy>, String> {
+    let root = paths::simpleafy_root()?;
+    let mut copies: Vec<DamagedConfigCopy> = damaged_config_store()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .iter()
+        .filter(|copy| Path::new(&copy.path).starts_with(&root))
+        .cloned()
+        .collect();
+    let entries = std::fs::read_dir(&root).map_err(|error| error.to_string())?;
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !name.starts_with(DAMAGED_CONFIG_PREFIX)
+            || !entry
+                .file_type()
+                .map(|kind| kind.is_file())
+                .unwrap_or(false)
+        {
+            continue;
+        }
+        let path = entry.path().to_string_lossy().into_owned();
+        if copies.iter().any(|copy| copy.path == path) {
+            continue;
+        }
+        let kept_at = entry
+            .metadata()
+            .ok()
+            .and_then(|metadata| metadata.modified().ok())
+            .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|elapsed| elapsed.as_secs_f64())
+            .unwrap_or_default();
+        copies.push(DamagedConfigCopy {
+            path,
+            reason: String::new(),
+            kept_at,
+        });
+    }
+    copies.sort_by(|left, right| {
+        right
+            .kept_at
+            .partial_cmp(&left.kept_at)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    Ok(copies)
+}
+
+/// Settings sync must not push default settings to another machine while a
+/// damaged copy the author has not dealt with is still being kept.
+pub fn settings_sync_paused_by_damage() -> bool {
+    damaged_config_copies().is_ok_and(|copies| !copies.is_empty())
+}
+
+fn damaged_copy_file(path: &str) -> Result<PathBuf, String> {
+    let candidate = std::path::Path::new(path);
+    let name = candidate
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .filter(|name| name.starts_with(DAMAGED_CONFIG_PREFIX))
+        .ok_or_else(|| "not a damaged settings copy".to_string())?;
+    let root = paths::simpleafy_root()?
+        .canonicalize()
+        .map_err(|error| error.to_string())?;
+    let parent = candidate
+        .parent()
+        .ok_or_else(|| "not a damaged settings copy".to_string())?
+        .canonicalize()
+        .map_err(|error| error.to_string())?;
+    if parent != root {
+        return Err("not a damaged settings copy in the Simpleafy folder".to_string());
+    }
+    let file = root.join(&name);
+    let metadata = std::fs::symlink_metadata(&file).map_err(|error| error.to_string())?;
+    if !metadata.is_file() || metadata.file_type().is_symlink() {
+        return Err("the damaged settings copy is not a regular file".to_string());
+    }
+    Ok(file)
+}
+
+#[tauri::command]
+pub async fn damaged_config_copies_command() -> Result<Vec<DamagedConfigCopy>, String> {
+    tauri::async_runtime::spawn_blocking(damaged_config_copies)
+        .await
+        .map_err(|error| format!("failed to list damaged settings copies: {error}"))?
+}
+
+#[tauri::command]
+pub async fn restore_damaged_config(path: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let _guard = lock_config_writes()?;
+        let file = damaged_copy_file(&path)?;
+        let text = std::fs::read_to_string(&file)
+            .map_err(|error| format!("the kept copy could not be read: {error}"))?;
+        let config: AppConfig = serde_json::from_str(&text)
+            .map_err(|error| format!("the kept copy is still unreadable: {error}"))?;
+        write_config_unlocked(&config)?;
+        std::fs::remove_file(&file).map_err(|error| {
+            format!("settings were restored, but the kept copy could not be removed: {error}")
+        })?;
+        forget_damaged_copy(&path);
+        let _ =
+            crate::project::append_app_log(format!("Restored settings from the kept copy {path}"));
+        Ok(())
+    })
+    .await
+    .map_err(|error| format!("failed to restore settings: {error}"))?
+}
+
+#[tauri::command]
+pub async fn delete_damaged_config(path: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let file = damaged_copy_file(&path)?;
+        std::fs::remove_file(&file)
+            .map_err(|error| format!("the kept copy could not be removed: {error}"))?;
+        forget_damaged_copy(&path);
+        Ok(())
+    })
+    .await
+    .map_err(|error| format!("failed to remove the kept copy: {error}"))?
 }
 
 fn hydrate_secrets(mut cfg: AppConfig) -> Result<AppConfig, String> {
@@ -1868,6 +2115,108 @@ mod tests {
         fn drop(&mut self) {
             std::env::remove_var("SIMPLEAFY_DATA_DIR");
         }
+    }
+
+    #[test]
+    fn a_damaged_config_is_set_aside_and_the_app_keeps_running_on_defaults() {
+        let _env_guard = crate::paths::data_dir_env_lock();
+        let dir = temp_dir();
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
+        let _guard = DataDirGuard;
+        std::fs::write(dir.join("config.json"), "{not json").unwrap();
+
+        let config = read_config().expect("a damaged config must not break the app");
+        assert_eq!(config.latex_default_engine, None);
+        assert!(!config.ai_disabled);
+
+        let copies = damaged_config_copies().unwrap();
+        assert_eq!(copies.len(), 1);
+        assert!(copies[0].path.contains("config.json.corrupt-"));
+        assert!(copies[0].reason.contains("corrupt"));
+        assert_eq!(
+            std::fs::read_to_string(&copies[0].path).unwrap(),
+            "{not json"
+        );
+        assert!(settings_sync_paused_by_damage());
+
+        let fresh: AppConfig =
+            serde_json::from_str(&std::fs::read_to_string(dir.join("config.json")).unwrap())
+                .unwrap();
+        assert!(!fresh.ai_disabled);
+
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn the_disable_ai_switch_survives_a_damaged_config() {
+        let _env_guard = crate::paths::data_dir_env_lock();
+        let dir = temp_dir();
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
+        let _guard = DataDirGuard;
+        // Valid JSON, but not a settings file this build can read.
+        std::fs::write(
+            dir.join("config.json"),
+            r#"{"ai_disabled": true, "ai_keys": 7}"#,
+        )
+        .unwrap();
+
+        assert!(read_config().unwrap().ai_disabled);
+        assert!(ai_disabled());
+
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn a_kept_config_copy_can_be_restored_or_removed_and_never_escapes_the_data_folder() {
+        let _env_guard = crate::paths::data_dir_env_lock();
+        let dir = temp_dir();
+        std::env::set_var("SIMPLEAFY_DATA_DIR", &dir);
+        let _guard = DataDirGuard;
+        let wanted = AppConfig {
+            latex_default_engine: Some("latexmk".to_string()),
+            ..AppConfig::default()
+        };
+        std::fs::write(
+            dir.join("config.json"),
+            serde_json::to_string(&wanted).unwrap(),
+        )
+        .unwrap();
+        let outside = dir.parent().unwrap().join("outside-config.json.corrupt-1");
+        std::fs::write(&outside, "{}").unwrap();
+
+        // A kept copy that is still damaged cannot be restored.
+        let kept = dir.join("config.json.corrupt-1");
+        std::fs::write(&kept, "{not json").unwrap();
+        assert!(tauri::async_runtime::block_on(restore_damaged_config(
+            kept.to_string_lossy().into_owned()
+        ))
+        .is_err());
+        assert!(kept.exists());
+
+        // Fixing it by hand makes the restore work.
+        std::fs::write(&kept, serde_json::to_string(&wanted).unwrap()).unwrap();
+        tauri::async_runtime::block_on(restore_damaged_config(kept.to_string_lossy().into_owned()))
+            .unwrap();
+        assert!(!kept.exists());
+        assert_eq!(
+            read_config().unwrap().latex_default_engine.as_deref(),
+            Some("latexmk")
+        );
+        assert!(!settings_sync_paused_by_damage());
+
+        // Copies outside the Simpleafy folder are refused.
+        assert!(tauri::async_runtime::block_on(delete_damaged_config(
+            outside.to_string_lossy().into_owned()
+        ))
+        .is_err());
+        assert!(outside.exists());
+        assert!(tauri::async_runtime::block_on(restore_damaged_config(
+            dir.join("config.json").to_string_lossy().into_owned()
+        ))
+        .is_err());
+
+        std::fs::remove_file(outside).ok();
+        std::fs::remove_dir_all(dir).ok();
     }
 
     #[test]

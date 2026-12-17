@@ -22,6 +22,12 @@ export interface InitialState {
     projects: ProjectInfo[];
     pending_open?: PendingOpenRequest[];
     run?: string;
+    damaged_config?: DamagedConfigCopy | null;
+}
+export interface DamagedConfigCopy {
+    path: string;
+    reason: string;
+    keptAt: number;
 }
 export type OpenRequestSource = "launch" | "forwarded" | "os" | "picker" | "test";
 export interface PendingOpenRequest {
@@ -362,6 +368,15 @@ export interface ProjectAvailabilityReport {
     availability: ProjectAvailability;
     modified_at_ms?: number;
 }
+export type UnreadableProjectKind =
+    | "metadata_missing"
+    | "metadata_unreadable"
+    | "invalid_folder_name"
+    | "busy";
+export interface UnreadableProject {
+    kind: UnreadableProjectKind;
+    detail: string;
+}
 export interface ProjectInfo {
     id: string;
     name: string;
@@ -385,6 +400,13 @@ export interface ProjectInfo {
     imported_from?: string | null;
     related_project?: string | null;
     loose_file?: boolean;
+    unreadable?: UnreadableProject;
+}
+export interface ProjectRepairResult {
+    id: string;
+    renamed: boolean;
+    metadataWritten: boolean;
+    keptMetadata: string | null;
 }
 export interface LibraryStorageSummary {
     total_bytes: number;

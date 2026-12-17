@@ -7,12 +7,18 @@ import { projectsKey } from "@/lib/queries/projects";
 import { useFilesStore } from "@/store/files";
 import { getConfigCached, invalidateConfigCache } from "@/lib/config-cache";
 import { appRun } from "@/lib/window-events";
+import { toast } from "@/lib/toast";
 import { getSnapshotConfig, getSnapshotPendingOpen, hydrateFromSnapshot } from "./initial-state";
 
 vi.mock("@/lib/tauri", () => ({
   initialState: vi.fn(),
   listProjects: vi.fn(),
   getConfig: vi.fn(),
+}));
+
+vi.mock("@/lib/toast", () => ({
+  notifyError: vi.fn(),
+  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() },
 }));
 
 const mockInitial = vi.mocked(initialState);
@@ -27,6 +33,7 @@ describe("startup snapshot hydration", () => {
   beforeEach(() => {
     mockInitial.mockReset();
     mockGetConfig.mockReset();
+    vi.mocked(toast.error).mockReset();
     invalidateConfigCache();
     appQueryClient().clear();
     useFilesStore.setState({ projects: [], projectsLoaded: false });
@@ -117,5 +124,32 @@ describe("startup snapshot hydration", () => {
 
     await expect(hydrateFromSnapshot()).resolves.toBeUndefined();
     expect(useFilesStore.getState().projectsLoaded).toBe(false);
+  });
+
+  it("tells the author when their settings file was damaged and set aside", async () => {
+    mockInitial.mockResolvedValue({
+      config: { ai_starter_personas_seeded: true } as never,
+      projects: [],
+      damaged_config: {
+        path: "/home/me/.simpleafy/config.json.corrupt-1",
+        reason: "config.json is corrupt: expected value",
+        keptAt: 1,
+      },
+    });
+
+    await hydrateFromSnapshot();
+
+    expect(toast.error).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays quiet when no settings file was damaged", async () => {
+    mockInitial.mockResolvedValue({
+      config: { ai_starter_personas_seeded: true } as never,
+      projects: [],
+    });
+
+    await hydrateFromSnapshot();
+
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });

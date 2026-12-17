@@ -117,7 +117,9 @@ export function DeveloperSettings() {
 
   const moveAllProjectsToRecycleBin = async (): Promise<number | null> => {
     if (!(await closeOpenProject("reset development data"))) return null;
-    const projects = (await listProjects()).filter(isLibraryProject);
+    const projects = (await listProjects()).filter(
+      (project) => isLibraryProject(project) && !project.unreadable,
+    );
     let moved = 0;
     for (const project of projects) {
       try {

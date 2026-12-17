@@ -982,6 +982,18 @@
   "settings": {
     "close": "Close settings",
     "data": {
+      "damagedConfig": {
+        "title": "Damaged settings file",
+        "description": "Simpleafy could not read your settings file, so it kept a copy and started with default settings. Your projects and files were not touched. Settings sync stays paused until every copy here is restored or removed.",
+        "restore": "Restore these settings",
+        "delete": "Delete",
+        "restored": "Settings restored from the kept copy.",
+        "deleted": "The kept copy was deleted.",
+        "confirmDeleteTitle": "Delete the kept settings copy?",
+        "confirmDeleteDescription": "This permanently deletes the damaged copy. Your current settings stay as they are.",
+        "confirmDeleteAction": "Delete permanently",
+        "startupNotice": "Your settings file was damaged. Simpleafy kept a copy and is using default settings. Repair it in Settings → Data Storage."
+      },
       "danger": {
         "confirmDeleteAllAction": "Delete all projects",
         "confirmDeleteAllDescription": "Every current project will move to the Recycle Bin, including its files and Git history. You can restore projects individually afterward.",

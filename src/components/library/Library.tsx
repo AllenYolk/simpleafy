@@ -98,6 +98,8 @@ import {
   isMissingCompiledPdf,
   readCompiledPdf,
   removeLinkedProject,
+  repairLibraryProject,
+  revealLibraryFolder,
   revealProject,
   type ProjectAvailability,
   type ProjectInfo,
@@ -359,6 +361,32 @@ export function Library() {
     releasePointerLock();
   };
 
+  const repairUnreadableProject = async (project: ProjectInfo) => {
+    try {
+      const result = await repairLibraryProject(project.id);
+      await refreshProjects().catch((error: unknown) => {
+        void logError("refresh projects after repair", error);
+      });
+      toast.success(t(($) => $.library.projects.unreadable.repaired, { name: project.name }));
+      if (result.renamed) {
+        toast.info(t(($) => $.library.projects.unreadable.repairedRenamed, { id: result.id }));
+      }
+      if (result.keptMetadata) {
+        toast.info(
+          t(($) => $.library.projects.unreadable.repairedKeptMetadata, { file: result.keptMetadata }),
+        );
+      }
+    } catch (error) {
+      notifyError(
+        "repair project",
+        error,
+        decodeAppError(error)
+          ? undefined
+          : t(($) => $.library.projects.unreadable.repairFailed, { name: project.name }),
+      );
+    }
+  };
+
   const cardHandlers = useRef<ProjectCardActions | null>(null);
   cardHandlers.current = {
     open: openFromLibrary,
@@ -368,6 +396,12 @@ export function Library() {
     showPreview: (project) => void openProjectPreview(project),
     reveal: (id) => {
       void revealProject(id).catch((error: unknown) => notifyError("reveal folder", error));
+    },
+    revealFolder: (id) => {
+      void revealLibraryFolder(id).catch((error: unknown) => notifyError("reveal folder", error));
+    },
+    repair: (project) => {
+      void repairUnreadableProject(project);
     },
     copyIntoLibrary: (project) => void copyIntoLibrary(project.id, project.name),
     remove: (project) => {
@@ -397,6 +431,8 @@ export function Library() {
       toggleFavorite: (id) => cardHandlers.current?.toggleFavorite(id),
       showPreview: (project) => cardHandlers.current?.showPreview(project),
       reveal: (id) => cardHandlers.current?.reveal(id),
+      revealFolder: (id) => cardHandlers.current?.revealFolder(id),
+      repair: (project) => cardHandlers.current?.repair(project),
       copyIntoLibrary: (project) => cardHandlers.current?.copyIntoLibrary(project),
       remove: (project) => cardHandlers.current?.remove(project),
       details: (project) => cardHandlers.current?.details(project),
@@ -487,7 +523,9 @@ export function Library() {
     const compiled = compile(analyzedQuery, searchSchema, { now: Date.now() });
     const ordered = [...projects].sort((a, b) => a.id.localeCompare(b.id));
     const filtered = sortItems(
-      ordered.filter((project) => project.recovery_pending || compiled.test(project)),
+      ordered.filter(
+        (project) => project.recovery_pending || project.unreadable || compiled.test(project),
+      ),
       compiled.sort,
     );
     if (!tableSort) return filtered;

@@ -297,7 +297,10 @@ export function SearchOmnibar() {
   const setSettingsOpen = useSettingsStore((s) => s.setSettingsOpen);
   const setRailTab = useSettingsStore((s) => s.setRailTab);
   const allProjects = useFilesStore((s) => s.projects);
-  const projects = useMemo(() => libraryProjects(allProjects), [allProjects]);
+  const projects = useMemo(
+    () => libraryProjects(allProjects).filter((project) => !project.unreadable),
+    [allProjects],
+  );
   const projectColors = useProjectColorsStore((s) => s.colors);
   const favs = useFavoritesStore((s) => s.favs);
   const projectId = useFilesStore((s) => s.projectId);

@@ -48,6 +48,8 @@
     "listingStopped": "Showing the first {{limit}} items. The rest of this folder isn't listed.",
     "unreadable": "No access",
     "unreadableHint": "Simpleafy doesn't have permission to open this.",
+    "cloudOnly": "Cloud only",
+    "cloudOnlyHint": "This file is in cloud storage and isn't downloaded yet. Opening it downloads it first, which can take a while.",
     "confirmTrash": "Move {{path}} to the Trash?",
     "confirmTrashWindows": "Move {{path}} to the Recycle Bin?",
     "confirmPermanentDelete": "Simpleafy couldn't move {{path}} to the Trash. Delete it permanently instead? You can't undo this.",

@@ -58,6 +58,7 @@ import type {
   CompileResult,
   ComponentInfo,
   CopyFileResult,
+  DamagedConfigCopy,
   CreateFileResult,
   DictionaryBytes,
   DictionaryInfo,
@@ -99,6 +100,7 @@ import type {
   ProjectAvailabilityReport,
   ProjectInfo,
   ProjectMeta,
+  ProjectRepairResult,
   ProjectSourcesRequest,
   ProjectSourcesResult,
   ProjectStateChanged,
@@ -777,6 +779,21 @@ export const saveProjectSettingsToFolder = (projectId: string) =>
   invoke<ProjectMeta>("save_project_settings_to_folder", { projectId });
 
 export const listProjects = () => invoke<ProjectInfo[]>("list_projects");
+
+export const damagedConfigCopies = () =>
+  invoke<DamagedConfigCopy[]>("damaged_config_copies_command");
+
+export const restoreDamagedConfig = (path: string) =>
+  invoke<void>("restore_damaged_config", { path });
+
+export const deleteDamagedConfig = (path: string) =>
+  invoke<void>("delete_damaged_config", { path });
+
+export const repairLibraryProject = (folder: string) =>
+  invoke<ProjectRepairResult>("repair_library_project", { folder });
+
+export const revealLibraryFolder = (folder: string) =>
+  invoke<void>("reveal_library_folder", { folder });
 
 export const probeProjectAvailability = (projectIds: string[]) =>
   invoke<ProjectAvailabilityReport[]>("probe_project_availability", { projectIds });

@@ -42,6 +42,8 @@ function makeActions(overrides: Partial<ProjectCardActions> = {}): ProjectCardAc
     toggleFavorite: vi.fn(),
     showPreview: vi.fn(),
     reveal: noop,
+    revealFolder: noop,
+    repair: noop,
     copyIntoLibrary: noop,
     remove: noop,
     details: noop,
@@ -87,6 +89,9 @@ beforeEach(() => {
   localStorage.clear();
   useLibrarySelectionStore.getState().clear();
   useManuscriptMetaStore.getState().reset();
+  Element.prototype.hasPointerCapture = vi.fn(() => false);
+  Element.prototype.setPointerCapture = vi.fn();
+  Element.prototype.releasePointerCapture = vi.fn();
 });
 
 describe("ManuscriptList semantic table & windowing (#126, #242)", () => {
@@ -189,5 +194,58 @@ describe("ManuscriptList semantic table & windowing (#126, #242)", () => {
     const narrowMeta = screen.getByTestId("manuscript-narrow-meta");
     expect(narrowMeta).toHaveTextContent("Ready");
     expect(narrowMeta).toHaveTextContent("8,910");
+  });
+});
+
+describe("unreadable library folders", () => {
+  const unreadable = project(9, {
+    id: "invalid.project",
+    name: "invalid.project",
+    unreadable: { kind: "invalid_folder_name", detail: "illegal project id: invalid.project" },
+  });
+
+  it("shows the reason, keeps the row out of selection, and offers reveal and repair", async () => {
+    const actions = makeActions({ repair: vi.fn(), revealFolder: vi.fn() });
+    render(<ListHarness projects={[unreadable]} actions={actions} />);
+
+    expect(
+      screen.getByText(enLibrary.projects.unreadable.kind.invalidFolderName),
+    ).toBeInTheDocument();
+    expect(screen.getByText(enLibrary.projects.unreadable.status)).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+
+    const openButton = screen.getByRole("button", {
+      name: enLibrary.projects.unreadable.rowLabel.replace("{{name}}", "invalid.project"),
+    });
+    fireEvent.click(openButton);
+    expect(actions.open).not.toHaveBeenCalled();
+
+    fireEvent.pointerDown(
+      screen.getByRole("button", {
+        name: enLibrary.projects.actions.replace("{{name}}", "invalid.project"),
+      }),
+      { button: 0, ctrlKey: false, pointerType: "mouse" },
+    );
+    fireEvent.click(await screen.findByText(enLibrary.projects.unreadable.repair));
+    expect(actions.repair).toHaveBeenCalledWith(unreadable);
+  });
+
+  it("never opens or selects the row from the keyboard", () => {
+    const actions = makeActions();
+    render(<ListHarness projects={[unreadable]} actions={actions} />);
+    const row = screen.getByRole("row", { name: /invalid\.project/ });
+
+    fireEvent.keyDown(row, { key: "Enter" });
+    fireEvent.keyDown(row, { key: " " });
+    expect(actions.open).not.toHaveBeenCalled();
+    expect(useLibrarySelectionStore.getState().ids.size).toBe(0);
+  });
+
+  it("shows the technical detail in a tooltip on the reason", async () => {
+    render(<ListHarness projects={[unreadable]} />);
+    fireEvent.mouseOver(
+      screen.getByText(enLibrary.projects.unreadable.kind.invalidFolderName),
+    );
+    expect(await screen.findByText("illegal project id: invalid.project")).toBeInTheDocument();
   });
 });

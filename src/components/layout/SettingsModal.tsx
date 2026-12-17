@@ -40,6 +40,7 @@ import { NavItem } from "@/components/ui/nav-item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatGrid } from "@/components/ui/stat-grid";
 import { StorageBreakdown, StorageBreakdownSkeleton } from "@/components/settings/StorageBreakdown";
+import { DamagedSettingsCard } from "@/components/settings/DamagedSettingsCard";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useCopyStatus } from "@/components/ui/use-copy-status";
 import { SettingsPath } from "@/components/settings/SettingsPath";
@@ -479,6 +480,9 @@ export function SettingsModal() {
         }
       }
       for (const project of libraryProjects) {
+        // An unreadable folder cannot be recycled until it is repaired; it stays
+        // in the library so the author can see it needs attention.
+        if (project.unreadable) continue;
         try {
           await recycleProject(project.id);
         } catch (error) {
@@ -785,6 +789,7 @@ export function SettingsModal() {
           {t(($) => $.shell.settings.data.plainFolders)}
         </p>
         {renderStorageUsageCard()}
+        <DamagedSettingsCard />
         <CheckpointToggles />
         <section
           aria-labelledby="recycle-bin-title"

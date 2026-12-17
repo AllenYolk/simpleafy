@@ -1015,6 +1015,9 @@ fn split_library(
     let mut library = Vec::new();
     let mut linked = 0;
     for project in projects {
+        if project.unreadable.is_some() {
+            continue;
+        }
         match project.location {
             crate::project_availability::ProjectLocationInfo::Library
                 if !project.recovery_pending =>
@@ -2471,6 +2474,12 @@ fn settings_finish<T>(
 #[tauri::command]
 pub async fn cloud_settings_sync(values: serde_json::Value) -> Result<SettingsSyncView, String> {
     let _gate = settings_gate().lock().await;
+    if crate::config::settings_sync_paused_by_damage() {
+        return Err(
+            "Settings sync is paused: repair or remove the damaged settings copy in Settings → Data Storage first."
+                .to_string(),
+        );
+    }
     let mut context = settings_context().await?;
     let result = settings::sync_settings(
         &context.store,
