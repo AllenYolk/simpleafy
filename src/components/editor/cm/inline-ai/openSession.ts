@@ -6,6 +6,7 @@ import { i18n } from "@/i18n";
 import { toast } from "@/lib/toast";
 import { useFilesStore } from "@/store/files";
 import { useTurnTimelineStore } from "@/store/turn-timeline";
+import { aiEnabled } from "@/store/ai-gate";
 import { createTimelineAnchor, paragraphTimelineId, sentenceTimelineId } from "@/lib/turn-timeline";
 
 function recordOpening(view: EditorView, from: number, to: number, instruction: string, sentenceMode?: SentenceTrackMode) {
@@ -100,6 +101,7 @@ function sessionInFlight(): boolean {
 }
 
 export function openInlineEdit(view: EditorView): void {
+  if (!aiEnabled()) return;
   if (view.state.readOnly) return;
   if (sessionInFlight()) return;
   const range = resolveTargetRange(view.state);
@@ -116,6 +118,7 @@ export function openInlineEditWithInstruction(
   view: EditorView,
   instruction: string,
 ): boolean {
+  if (!aiEnabled()) return false;
   if (view.state.readOnly) return false;
   const store = useInlineEditStore.getState();
   if (sessionInFlight()) return false;
@@ -128,6 +131,7 @@ export function openInlineEditWithInstruction(
 }
 
 export function toggleInlineEdit(view: EditorView): void {
+  if (!aiEnabled()) return;
   if (useInlineEditStore.getState().session) {
     useInlineEditStore.getState().reset();
     return;
@@ -139,6 +143,7 @@ export function openSentenceSuggestions(
   view: EditorView,
   sentenceMode: SentenceTrackMode = "suggest",
 ): boolean {
+  if (!aiEnabled()) return false;
   if (view.state.readOnly) return false;
   if (sessionInFlight()) return false;
   const { from, to, original } = resolveSentenceRange(view.state);
@@ -151,6 +156,7 @@ export function toggleSentenceSuggestions(
   view: EditorView,
   sentenceMode: SentenceTrackMode = "suggest",
 ): void {
+  if (!aiEnabled()) return;
   const current = useInlineEditStore.getState().session;
   if (current) {
     useInlineEditStore.getState().reset();

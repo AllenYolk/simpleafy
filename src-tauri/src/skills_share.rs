@@ -292,9 +292,10 @@ pub(crate) fn sync_in(
 }
 
 fn share_enabled() -> bool {
-    crate::config::read_config()
-        .map(|config| config.skills_share_with_agents)
-        .unwrap_or(true)
+    crate::ai_gate::ai_enabled()
+        && crate::config::read_config()
+            .map(|config| config.skills_share_with_agents)
+            .unwrap_or(true)
 }
 
 fn share_home() -> Result<PathBuf, String> {
@@ -387,8 +388,31 @@ pub(crate) fn resync_now() {
     sync_after_list(&records);
 }
 
+/// Takes our links back out of the agents' folders without touching the
+/// sharing setting, for the Disable AI switch. Turning AI back on re-links
+/// them through `resync_now`.
+pub(crate) fn unshare_now() {
+    if throwaway_data_dir() {
+        return;
+    }
+    let (Ok((home, skills)), Ok(root)) = (resolved_roots(), crate::paths::simpleafy_root()) else {
+        return;
+    };
+    let Ok(records) = crate::skills::list_with(
+        &root,
+        crate::skills_pack::cached_pack_root().as_deref(),
+        None,
+    ) else {
+        return;
+    };
+    let ids = shareable_ids(&records);
+    sync_in(&home, &skills, &ids, false);
+    remember(&ids);
+}
+
 #[tauri::command]
 pub async fn skills_share_targets() -> Result<Vec<ShareTarget>, String> {
+    crate::ai_gate::require_ai()?;
     crate::skills::off_ui_thread("list the skill sharing targets", || {
         let (home, skills) = resolved_roots()?;
         let records = crate::skills::list_with(
@@ -406,6 +430,7 @@ pub async fn skills_share_targets() -> Result<Vec<ShareTarget>, String> {
 
 #[tauri::command]
 pub async fn skills_share_sync(enabled: bool) -> Result<Vec<ShareTarget>, String> {
+    crate::ai_gate::require_ai()?;
     crate::skills::off_ui_thread("share the skills", move || {
         crate::config::update_config(|config| {
             config.skills_share_with_agents = enabled;
@@ -439,6 +464,31 @@ mod tests {
         std::fs::create_dir_all(&directory).unwrap();
         std::fs::write(directory.join("SKILL.md"), "---\n---\n").unwrap();
         directory
+    }
+
+    struct DataDirGuard;
+
+    impl Drop for DataDirGuard {
+        fn drop(&mut self) {
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
+        }
+    }
+
+    #[test]
+    fn sharing_with_agents_stops_while_ai_is_off() {
+        let _env_guard = crate::paths::data_dir_env_lock();
+        let dir = tempfile::tempdir().unwrap();
+        std::env::set_var("SIMPLEAFY_DATA_DIR", dir.path());
+        let _guard = DataDirGuard;
+
+        assert!(share_enabled());
+        crate::config::update_config(|config| {
+            config.ai_disabled = true;
+            Ok(())
+        })
+        .unwrap();
+
+        assert!(!share_enabled());
     }
 
     #[test]

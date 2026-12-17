@@ -6,6 +6,7 @@ import { useFilesStore } from "@/store/files";
 import { useManuscriptMetaStore } from "@/store/manuscript-meta";
 import { useProjectAnalysisStore } from "@/store/project-analysis";
 import { useSettingsStore } from "@/store/settings";
+import { useAiEnabled } from "@/store/ai-gate";
 import { formatNumber } from "@/lib/intl";
 import type { SearchHit, TextSearchHit } from "@/lib/tauri";
 import { useSearchModeStore } from "@/store/search-modes";
@@ -239,7 +240,10 @@ function SidebarFooter() {
 
 export function Sidebar() {
   const railTab = useSettingsStore((s) => s.railTab);
-  const ActivePanel = registry.railTabs.find((t) => t.id === railTab)?.panel ?? FilesPanel;
+  const aiEnabled = useAiEnabled();
+  // A tab the rail no longer offers (the MCP activity log with AI off) shows
+  // the files instead of an empty panel.
+  const ActivePanel = registry.railTabs.find((t) => t.id === railTab && (t.id !== "mcp" || aiEnabled))?.panel ?? FilesPanel;
   return (
     <div
       data-testid="sidebar-root"

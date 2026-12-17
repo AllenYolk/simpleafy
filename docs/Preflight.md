@@ -36,6 +36,6 @@ The three anonymous profiles enable identity checks automatically. Simpleafy com
 
 ## Run a consistency check
 
-The five checks above run locally. **Consistency check** sends the assembled manuscript to your configured [Writing AI model](AICopilot.md) when you run it. It reports terminology changes, unsupported claims, repeated wording, passive voice and contradictions. It leaves the source unchanged. A truncation notice means the results cover only the part sent.
+The five checks above run locally. **Consistency check** sends the assembled manuscript to your configured [Writing AI model](AICopilot.md) when you run it. It reports terminology changes, unsupported claims, repeated wording, passive voice and contradictions. It leaves the source unchanged. A truncation notice means the results cover only the part sent. The check is not offered while [Disable AI](AICopilot.md#turn-ai-off) is on.
 
 [User guide](README.md) · [Export a submission](Export.md) · [Run checks from the terminal](cli.md)

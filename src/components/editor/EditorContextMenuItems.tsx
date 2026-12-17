@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { useAiEnabled } from "@/store/ai-gate";
 import type { EditorView } from "@codemirror/view";
 import {
   ArrowRight,
@@ -128,15 +129,20 @@ function ClipboardMenuItems() {
 function EditMenuItems() {
   const { t } = useTranslation(["common", "editor", "shell"]);
   const view = getEditorView();
+  const aiEnabled = useAiEnabled();
   const selected = view !== null && hasSelectedText(view.state);
   return (
     <>
-      <ContextMenuItem keys={builtInKey("askAiEditSelection")} onClick={() => withView(openInlineEdit)}>
-        <Sparkles className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.askAi)}
-      </ContextMenuItem>
-      <ContextMenuItem keys={builtInKey("sentenceSuggestions")} onClick={() => withView(openSentenceSuggestions)}>
-        <Sparkles className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.sentenceSuggestions)}
-      </ContextMenuItem>
+      {aiEnabled && (
+        <>
+          <ContextMenuItem keys={builtInKey("askAiEditSelection")} onClick={() => withView(openInlineEdit)}>
+            <Sparkles className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.askAi)}
+          </ContextMenuItem>
+          <ContextMenuItem keys={builtInKey("sentenceSuggestions")} onClick={() => withView(openSentenceSuggestions)}>
+            <Sparkles className="mr-2 size-4" /> {t(($) => $.editor.contextMenu.sentenceSuggestions)}
+          </ContextMenuItem>
+        </>
+      )}
       <ContextMenuItem data-testid="context-save-snippet" disabled={!selected} onClick={() => openSaveSnippet()}>
         <Braces className="mr-2 size-4" /> {t(($) => $.shell.snippets.saveAsSnippet)}
       </ContextMenuItem>

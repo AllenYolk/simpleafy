@@ -491,6 +491,7 @@ pub async fn agent_exec(
     run_id: String,
     approval_token: String,
 ) -> Result<ExecResult, String> {
+    crate::ai_gate::require_ai()?;
     let cwd = crate::paths::project_dir(&project_id)?;
     let root = crate::paths::simpleafy_root()?;
     execute_command_for_owner(
@@ -524,6 +525,7 @@ pub async fn agent_exec_authorize(
     command: String,
     run_id: String,
 ) -> Result<String, String> {
+    crate::ai_gate::require_ai()?;
     let cwd = crate::paths::project_dir(&project_id)?;
     let root = crate::paths::simpleafy_root()?;
     authorize_approved(

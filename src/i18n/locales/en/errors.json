@@ -1,5 +1,6 @@
 {
   "unknown": "Something went wrong. See the app log for details.",
+  "aiDisabled": "AI is turned off in Settings → General. Turn AI back on to use this.",
   "withDetail": "{{message}} ({{detail}})",
   "project": {
     "name_empty": "Project name cannot be empty.",

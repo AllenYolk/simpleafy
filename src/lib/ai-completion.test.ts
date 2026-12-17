@@ -12,6 +12,7 @@ vi.mock("@/lib/config-cache", () => ({ getConfigCached }));
 vi.mock("@/lib/toast", () => ({ notifyError }));
 
 import { aiCompletionActive, requestAiCompletion, warmAiCompletion } from "@/lib/ai-completion";
+import { useAiGateStore } from "@/store/ai-gate";
 import { useSettingsStore } from "@/store/settings";
 
 const CONFIGURED = { ai_provider: "openai", ai_model: "gpt-5-mini", ai_keys: { openai: "sk-test" } } as unknown as AppConfig;
@@ -36,9 +37,17 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.clearAllMocks();
+  useAiGateStore.setState({ disabled: false, loaded: false });
 });
 
 describe("requestAiCompletion", () => {
+  it("asks nothing while AI is turned off", async () => {
+    useAiGateStore.setState({ disabled: true, loaded: true });
+    expect(await ask()).toEqual([]);
+    expect(getConfigCached).not.toHaveBeenCalled();
+    expect(streamViaBackend).not.toHaveBeenCalled();
+  });
+
   it("asks nothing without an API provider", async () => {
     getConfigCached.mockResolvedValue(EMPTY);
     expect(await ask()).toEqual([]);
@@ -130,7 +139,10 @@ describe("warmAiCompletion", () => {
 });
 
 describe("aiCompletionActive", () => {
-  it("stays permanently enabled", () => {
+  it("follows the Disable AI switch", () => {
     expect(aiCompletionActive()).toBe(true);
+
+    useAiGateStore.setState({ disabled: true, loaded: true });
+    expect(aiCompletionActive()).toBe(false);
   });
 });

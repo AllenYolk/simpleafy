@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import enSettings from "@/i18n/locales/en/settings.json" with { type: "json" };
 import type { AppConfig } from "@/lib/tauri";
+import { useAiGateStore } from "@/store/ai-gate";
 import { useSettingsStore } from "@/store/settings";
 import { IntegrationsSection } from "./IntegrationsSection";
 
@@ -28,6 +29,7 @@ const mockInvoke = vi.mocked(invoke);
 
 beforeEach(() => {
   useSettingsStore.setState({ settingsScrollTarget: null, settingsOpen: true });
+  useAiGateStore.setState({ disabled: false, loaded: false });
   Element.prototype.scrollIntoView = vi.fn();
   mockInvoke.mockReset().mockImplementation(async (command) => {
     if (command === "get_config") {
@@ -135,5 +137,32 @@ describe("IntegrationsSection", () => {
     rerender(<IntegrationsSection />);
     expect(screen.getByTestId("integrations-tab-zotero")).toHaveAttribute("aria-selected", "true");
     expect(useSettingsStore.getState().settingsScrollTarget).toBeNull();
+  });
+
+  it("offers no Simpleafy MCP tab and drops a link to it while AI is turned off", () => {
+    useAiGateStore.setState({ disabled: true, loaded: true });
+    useSettingsStore.setState({ settingsScrollTarget: "simpleafy-mcp" });
+
+    render(<IntegrationsSection />);
+
+    expect(screen.queryByRole("tab", { name: "Simpleafy MCP" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("integrations-tab-simpleafy-mcp")).not.toBeInTheDocument();
+    expect(useSettingsStore.getState().settingsScrollTarget).toBeNull();
+  });
+
+  it("leaves a remembered Simpleafy MCP tab once AI is turned off", () => {
+    useSettingsStore.setState({ settingsInitialSection: null });
+    useSettingsStore.getState().rememberSettingsTab("integrations", "simpleafy-mcp");
+    const { rerender } = render(<IntegrationsSection />);
+    expect(screen.getByTestId("integrations-tab-simpleafy-mcp")).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+
+    useAiGateStore.setState({ disabled: true, loaded: true });
+    rerender(<IntegrationsSection />);
+
+    expect(screen.queryByTestId("integrations-tab-simpleafy-mcp")).not.toBeInTheDocument();
+    expect(screen.getByTestId("integrations-tab-overleaf")).toHaveAttribute("aria-selected", "true");
   });
 });

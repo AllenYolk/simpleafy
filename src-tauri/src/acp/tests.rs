@@ -2093,6 +2093,86 @@ fn sandboxed_task_launches_keep_the_sandbox_environment() {
         .all(|(_, value)| value.as_deref() != Some("/should/not/reach/the/sandbox")));
 }
 
+#[cfg(unix)]
+#[tokio::test]
+async fn stopping_every_session_cancels_the_running_turn_and_closes_the_agent() {
+    let (temp, runtime, snapshot) = runtime(vec!["child.pid".into()]).await;
+    let pid_path = temp.path().join("child.pid");
+    let id = snapshot.session.id;
+    let (task, pid) = hanging_turn(&runtime, &pid_path, &id, "hang").await;
+
+    let stopped = runtime.stop_all_sessions().await;
+
+    assert_eq!(stopped, 1);
+    let _ = tokio::time::timeout(Duration::from_secs(5), task).await;
+    // The turn ended the way a cancelled turn ends, and the agent is gone.
+    let events = runtime.events(&id, 0, 500).unwrap().events;
+    assert!(events
+        .iter()
+        .any(|event| event.kind == "turn_complete" && event.data["stopReason"] == "cancelled"));
+    assert!(runtime.assert_owner(&id, "fixture-window").await.is_err());
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while unsafe { libc::kill(pid, 0) } == 0 {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn stopping_every_session_closes_an_idle_agent_and_reports_no_turn() {
+    let (_temp, runtime, snapshot) = runtime(vec!["child.pid".into()]).await;
+    let id = snapshot.session.id;
+
+    assert_eq!(runtime.stop_all_sessions().await, 0);
+
+    assert!(runtime.assert_owner(&id, "fixture-window").await.is_err());
+}
+
+#[tokio::test]
+#[allow(clippy::await_holding_lock)]
+async fn a_start_admitted_before_the_switch_moved_does_not_connect_after_it() {
+    struct DataDirGuard;
+
+    impl Drop for DataDirGuard {
+        fn drop(&mut self) {
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
+        }
+    }
+
+    let _env_guard = crate::paths::data_dir_env_lock();
+    let data = tempfile::tempdir().unwrap();
+    std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
+    let _guard = DataDirGuard;
+    crate::config::update_config(|config| {
+        config.ai_disabled = true;
+        Ok(())
+    })
+    .unwrap();
+
+    let temp = fixture_temp();
+    let project = temp.path().join("project");
+    std::fs::create_dir(&project).unwrap();
+    let runtime = AcpRuntime::new(temp.path().join("acp")).unwrap();
+    runtime
+        .register(&serde_json::to_string(&fixture_definition(Vec::new(), temp.path())).unwrap())
+        .unwrap();
+
+    let refused = runtime
+        .start(StartSession {
+            project_id: "test-project".into(),
+            project_path: project,
+            agent_id: "fixture-agent".into(),
+            owner: Some("fixture-window".into()),
+            ..StartSession::default()
+        })
+        .await;
+
+    let refusal = refused.expect_err("an agent connected with AI turned off");
+    assert!(refusal.contains("AI is turned off"), "{refusal}");
+}
+
 mod controls;
 mod lifecycle;
 mod live_turns;

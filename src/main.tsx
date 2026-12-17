@@ -13,6 +13,7 @@ import { prepareColdOpen, prepareWindowLaunch } from "@/features/open-folder";
 import { initializeDesktopI18n, syncLocaleFromConfig } from "@/i18n/desktop";
 import { readCachedPreference } from "@/i18n";
 import { useSettingsStore } from "@/store/settings";
+import { useAiGateStore, watchAiGate } from "@/store/ai-gate";
 import { registerContributions } from "@/contributions";
 import { installDesktopViewportGuard } from "@/lib/desktop-viewport";
 import { installSelectAllRouting } from "@/lib/select-all";
@@ -72,7 +73,13 @@ async function bootstrap(): Promise<void> {
   void loadDisplayHomes();
   if (view === "main") {
     void installQuitFallback().catch((error) => logError("prepare quit fallback", error));
-    await Promise.all([reapOrphanAgentRuns(), hydrateFromSnapshot(), initializeDesktopI18n()]);
+    await Promise.all([
+      reapOrphanAgentRuns(),
+      hydrateFromSnapshot(),
+      initializeDesktopI18n(),
+      useAiGateStore.getState().load(),
+    ]);
+    void watchAiGate().catch((error: unknown) => logError("watch the AI switch", error));
     await syncLocaleFromConfig(getSnapshotConfig()?.ui_locale);
     useSettingsStore.setState({ uiLocalePreference: readCachedPreference() });
     prepareColdOpen(getSnapshotPendingOpen());

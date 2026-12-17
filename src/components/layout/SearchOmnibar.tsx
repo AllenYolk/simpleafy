@@ -21,6 +21,7 @@ import {
   type CommandContribution,
 } from "@simpleafy/registry";
 import { useSettingsStore } from "@/store/settings";
+import { useAiEnabled } from "@/store/ai-gate";
 import { matchesShortcut, useShortcutStore } from "@/store/shortcuts";
 import { useTourStore } from "@/store/tours";
 import { useFilesStore } from "@/store/files";
@@ -315,9 +316,12 @@ export function SearchOmnibar() {
     () => ({ projectId, projectKind, theme }),
     [projectId, projectKind, theme],
   );
+  // The AI commands read the switch inside `when`, so the list has to be
+  // rebuilt when the switch moves, not only when the context does.
+  const aiOn = useAiEnabled();
   const availableCommands = useMemo(
     () => commandsFor("omnibar", ctx),
-    [ctx],
+    [ctx, aiOn],
   );
   const editorOpen = useMemo(() => open && getEditorView() !== null, [open]);
   const slashEntries = useMemo(

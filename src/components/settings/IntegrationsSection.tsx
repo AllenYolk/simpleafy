@@ -17,6 +17,7 @@ import { useSettingsTab } from "@/components/settings/use-settings-tab";
 import { ZoteroSection } from "@/components/settings/ZoteroSection";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSettingsStore } from "@/store/settings";
+import { useAiEnabled } from "@/store/ai-gate";
 
 const INTEGRATIONS_TABS = [
   "overleaf",
@@ -53,6 +54,7 @@ function BibliographySettings() {
 
 export function IntegrationsSection() {
   const { t } = useTranslation(["cloud", "references"]);
+  const aiEnabled = useAiEnabled();
   const [tab, setTab] = useSettingsTab("integrations", "overleaf", INTEGRATIONS_TABS);
   const [simpleafyMcpVisited, setSimpleafyMcpVisited] = useState(tab === "simpleafy-mcp");
   const [cloudVisited, setCloudVisited] = useState(tab === "cloud");
@@ -66,6 +68,10 @@ export function IntegrationsSection() {
 
   useEffect(() => {
     if (!settingsOpen) return;
+    if (scrollTarget === "simpleafy-mcp" && !aiEnabled) {
+      setScrollTarget(null);
+      return;
+    }
     if (scrollTarget === "overleaf") {
       setTab("overleaf");
       setScrollTarget(null);
@@ -81,7 +87,13 @@ export function IntegrationsSection() {
       setCloudVisited(true);
       setScrollTarget(null);
     }
-  }, [settingsOpen, scrollTarget, setScrollTarget, setTab]);
+  }, [aiEnabled, settingsOpen, scrollTarget, setScrollTarget, setTab]);
+
+  // With AI off the MCP tab is gone, so a remembered tab cannot land on it.
+  useEffect(() => {
+    if (aiEnabled || tab !== "simpleafy-mcp") return;
+    setTab("overleaf");
+  }, [aiEnabled, tab, setTab]);
 
   return (
     <Tabs
@@ -102,13 +114,15 @@ export function IntegrationsSection() {
           <ZoteroBrandIcon className="mr-1.5 size-3.5 text-[#CC2936]" />
           {"Zotero"}
         </TabsTrigger>
-        <TabsTrigger
-          value="simpleafy-mcp"
-          data-testid="integrations-tab-simpleafy-mcp"
-        >
-          <McpBrandIcon className="mr-1.5 size-3.5" />
-          {"Simpleafy MCP"}
-        </TabsTrigger>
+        {aiEnabled && (
+          <TabsTrigger
+            value="simpleafy-mcp"
+            data-testid="integrations-tab-simpleafy-mcp"
+          >
+            <McpBrandIcon className="mr-1.5 size-3.5" />
+            {"Simpleafy MCP"}
+          </TabsTrigger>
+        )}
         <TabsTrigger value="bibliography">
           <BookCheck aria-hidden className="mr-1.5 size-3.5" />
           {t(($) => $.references.verification.settings)}
@@ -125,7 +139,7 @@ export function IntegrationsSection() {
       <TabsContent value="zotero">
         <ZoteroSection />
       </TabsContent>
-      {simpleafyMcpVisited ? (
+      {aiEnabled && simpleafyMcpVisited ? (
         <TabsContent
           value="simpleafy-mcp"
           forceMount

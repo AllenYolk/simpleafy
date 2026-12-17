@@ -13,6 +13,7 @@ vi.mock("@/lib/acp", async (importOriginal) => ({
 }));
 
 import { useAgentHandoffStore } from "@/store/agent-handoff";
+import { useAiGateStore } from "@/store/ai-gate";
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
 import { ensureAiProviderOrOpenSettings, handoffToAssistant, revealAssistant } from "./assistant-handoff";
@@ -21,6 +22,7 @@ beforeEach(() => {
   mocks.getConfig.mockReset();
   mocks.acpCatalog.mockReset();
   mocks.acpCatalog.mockResolvedValue([]);
+  useAiGateStore.setState({ disabled: false, loaded: false });
   useFilesStore.setState({ projectId: null });
   useAgentHandoffStore.setState({ pendingPrompt: null, autoSend: false, pendingImages: [] });
   useSettingsStore.setState({
@@ -98,5 +100,31 @@ describe("assistant handoff", () => {
     useFilesStore.setState({ projectId: null });
     await expect(ensureAiProviderOrOpenSettings()).resolves.toBe(false);
     expect(useSettingsStore.getState().settingsOpen).toBe(true);
+  });
+
+  it("hands nothing to the agent panel while AI is turned off", async () => {
+    useAiGateStore.setState({ disabled: true, loaded: true });
+    mocks.getConfig.mockResolvedValue({ ai_keys: { groq: "gsk_test" } });
+
+    handoffToAssistant("Explain this error", { autoSend: true });
+    revealAssistant();
+
+    expect(useAgentHandoffStore.getState()).toMatchObject({ pendingPrompt: null, autoSend: false });
+    expect(useSettingsStore.getState().assistantOpen).toBe(false);
+    await expect(ensureAiProviderOrOpenSettings()).resolves.toBe(false);
+    expect(mocks.getConfig).not.toHaveBeenCalled();
+    expect(mocks.acpCatalog).not.toHaveBeenCalled();
+    expect(useSettingsStore.getState().settingsOpen).toBe(false);
+  });
+
+  it("hands off as before once the switch is back on", () => {
+    useAiGateStore.setState({ disabled: true, loaded: true });
+    handoffToAssistant("Dropped");
+    useAiGateStore.setState({ disabled: false, loaded: true });
+
+    handoffToAssistant("Explain this error");
+
+    expect(useAgentHandoffStore.getState()).toMatchObject({ pendingPrompt: "Explain this error" });
+    expect(useSettingsStore.getState().assistantOpen).toBe(true);
   });
 });

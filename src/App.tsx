@@ -60,6 +60,7 @@ import { isCompileCheckpointCurrent, useCompileStore } from "@/store/compile";
 import { useProjectAnalysisStore } from "@/store/project-analysis";
 import { usePreflightStore } from "@/store/preflight";
 import { editorLetterSpacingValue, editorLineHeightValue, useSettingsStore, type ViewMode } from "@/store/settings";
+import { aiEnabled as aiIsEnabled, useAiEnabled } from "@/store/ai-gate";
 import { editorCjkFontStack, fontFamilyName, fontFamilyStack, quotedFontFamily } from "@/lib/font-families";
 import { applyAppTypography } from "@/lib/app-typography";
 import { matchesShortcut, useShortcutStore } from "@/store/shortcuts";
@@ -353,14 +354,19 @@ function shownViewMode(detached: boolean, selected: ViewMode): ViewMode {
   return detached ? "editor" : selected;
 }
 
-function useKeptOnceShown(shown: boolean, projectId: string | null, hiddenIn: ViewMode): boolean {
+function useKeptOnceShown(
+  shown: boolean,
+  projectId: string | null,
+  hiddenIn: ViewMode,
+  workspaceHidden: boolean,
+): boolean {
   const [keptFor, setKeptFor] = useState<string | null>(null);
   useEffect(() => {
     if (!shown || projectId === null) return;
     const settings = useSettingsStore.getState();
-    if (settings.workspaceHidden || shownViewMode(previewDetachedFor(projectId), settings.viewMode) === hiddenIn) return;
+    if (workspaceHidden || shownViewMode(previewDetachedFor(projectId), settings.viewMode) === hiddenIn) return;
     setKeptFor(projectId);
-  }, [hiddenIn, projectId, shown]);
+  }, [hiddenIn, projectId, shown, workspaceHidden]);
   return projectId !== null && (shown || keptFor === projectId);
 }
 
@@ -369,8 +375,11 @@ function previewDetachedFor(projectId: string | null): boolean {
 }
 
 function documentEditorShown(): boolean {
-  const { viewMode, workspaceHidden } = useSettingsStore.getState();
-  return !workspaceHidden && shownViewMode(previewDetachedFor(useFilesStore.getState().projectId), viewMode) !== "pdf";
+  const { viewMode, workspaceHidden, assistantOpen } = useSettingsStore.getState();
+  // The workspace is hidden only while the agent panel fills it, and with AI
+  // off the panel cannot show at all.
+  const hidden = workspaceHidden && assistantOpen && aiIsEnabled();
+  return !hidden && shownViewMode(previewDetachedFor(useFilesStore.getState().projectId), viewMode) !== "pdf";
 }
 
 function AppContent() {
@@ -400,13 +409,20 @@ function AppContent() {
   const activeEditorColorKey = useEditorColorKey();
   const terminalOpen = useSettingsStore((s) => s.terminalOpen);
   const assistantOpen = useSettingsStore((s) => s.assistantOpen);
-  const workspaceHidden = useSettingsStore((s) => s.workspaceHidden);
+  const aiEnabled = useAiEnabled();
+  const storedWorkspaceHidden = useSettingsStore((s) => s.workspaceHidden);
   const zen = useZenStore((s) => s.active);
   const zenProjectId = useZenStore((s) => s.projectId);
   const previewHost = useKeptAliveHost("h-full min-h-0 min-w-0");
+  // With AI off the agent panel has no way in, so a layout that hides the
+  // workspace to show only the panel would leave an empty window. One
+  // effective value drives which panes show, what stays mounted and what is
+  // active, so a visible pane is never an empty slot.
+  const assistantShown = assistantOpen && aiEnabled;
+  const workspaceHidden = storedWorkspaceHidden && assistantShown;
   const previewShown = !workspaceHidden && viewMode !== "editor";
-  const keepPreview = useKeptOnceShown(previewShown, projectId, "editor") && !detached;
-  const keepEditor = useKeptOnceShown(!workspaceHidden && viewMode !== "pdf", projectId, "pdf");
+  const keepPreview = useKeptOnceShown(previewShown, projectId, "editor", workspaceHidden) && !detached;
+  const keepEditor = useKeptOnceShown(!workspaceHidden && viewMode !== "pdf", projectId, "pdf", workspaceHidden);
   const homePage = useHomeViewStore((state) => state.page);
   const sidebarHost = useKeptAliveHost("h-full min-h-0 min-w-0");
   const editorHost = useKeptAliveHost("h-full min-h-0 min-w-0");
@@ -416,8 +432,14 @@ function AppContent() {
   const paneEpoch = usePaneLayoutStore((s) => s.epoch);
   const paneRootElement = useRef<HTMLDivElement>(null);
   const shownPanes = useMemo(
-    () => paneVisibility({ viewMode, showTree, assistantOpen, workspaceHidden, terminalOpen }),
-    [assistantOpen, showTree, terminalOpen, viewMode, workspaceHidden],
+    () => paneVisibility({
+      viewMode,
+      showTree,
+      assistantOpen: assistantShown,
+      workspaceHidden,
+      terminalOpen,
+    }),
+    [assistantShown, showTree, terminalOpen, viewMode, workspaceHidden],
   );
   const separatorHitArea = useSeparatorHitArea(0.375);
 
@@ -501,7 +523,7 @@ function AppContent() {
     if (!native) return;
     void import("@/lib/ai-tools").then((m) => m.initAiPdfCaptureFlag());
   }, [native]);
-  useTauriSubscription(native ? loadMcpBridge : null, "start the MCP bridge");
+  useTauriSubscription(native && aiEnabled ? loadMcpBridge : null, "start the MCP bridge");
   useTauriSubscription(
     native ? loadStuckWindowRestore : null,
     "reopen the work after a stuck window reload",

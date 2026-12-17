@@ -203,6 +203,10 @@ pub struct AppConfig {
     pub ai_saved_instructions: Vec<SavedInstruction>,
     #[serde(default)]
     pub ai_saved_instruction_uses: BTreeMap<String, u32>,
+    /// The Disable AI switch. `set_ai_disabled` is its only writer, so a
+    /// stale settings write from a window cannot turn AI back on.
+    #[serde(default)]
+    pub ai_disabled: bool,
     #[serde(default = "default_true")]
     pub citation_verification_online: bool,
     #[serde(default = "default_true")]
@@ -286,6 +290,7 @@ impl Default for AppConfig {
             ai_starter_personas_seeded: false,
             ai_saved_instructions: Vec::new(),
             ai_saved_instruction_uses: BTreeMap::new(),
+            ai_disabled: false,
             citation_verification_online: true,
             checkpoints_enabled: true,
             checkpoint_notifications: true,
@@ -526,6 +531,13 @@ fn stored_text(key: &str) -> Option<String> {
         .map(str::trim)
         .filter(|text| !text.is_empty())
         .map(str::to_owned)
+}
+
+/// The Disable AI switch, read straight from disk: every boundary that can
+/// reach a model or spawn an agent checks it without the config lock or the
+/// keychain. A missing or unreadable file means AI is on, as it always was.
+pub(crate) fn ai_disabled() -> bool {
+    stored_value("ai_disabled").and_then(|value| value.as_bool()) == Some(true)
 }
 
 pub(crate) fn normalize_tools_choice(
@@ -1219,7 +1231,7 @@ pub async fn set_config(config: AppConfig) -> Result<(), String> {
         .map_err(|error| format!("configuration worker failed: {error}"))?
 }
 
-fn set_config_blocking(mut config: AppConfig) -> Result<(), String> {
+pub(crate) fn set_config_blocking(mut config: AppConfig) -> Result<(), String> {
     let _guard = lock_config_writes()?;
     let stored = read_config_unlocked()?;
     if config.github_token.is_empty() {
@@ -1236,6 +1248,7 @@ fn set_config_blocking(mut config: AppConfig) -> Result<(), String> {
     keep_cli_settings(&mut config, &stored);
     config.mcp_servers = stored.mcp_servers;
     config.citation_verification_online = stored.citation_verification_online;
+    config.ai_disabled = stored.ai_disabled;
     config.ai_tools_model = stored.ai_tools_model;
     config.latex_default_engine = stored.latex_default_engine;
     config.tex_distribution = stored.tex_distribution;

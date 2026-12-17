@@ -256,6 +256,7 @@ pub async fn agent_complete(
     request: CompletionRequest,
     provider_override: Option<ProviderOverride>,
 ) -> Result<CompletionResponse, String> {
+    crate::ai_gate::require_ai()?;
     let agent_state = state.inner();
     let usage_id = request_id.clone();
     run_registered(agent_state, &request_id, |_| async move {
@@ -289,6 +290,7 @@ pub async fn agent_warm(
     state: State<'_, AgentState>,
     provider_override: Option<ProviderOverride>,
 ) -> Result<(), String> {
+    crate::ai_gate::require_ai()?;
     if acp_route(provider_override.as_ref()).is_some() {
         return Ok(());
     }
@@ -320,6 +322,17 @@ pub(crate) async fn cancel_session_work(
     session_id: &str,
 ) {
     cancel_all_work(state, exec_state, Some(session_id)).await;
+}
+
+/// Stops every direct model request and the shell commands they started, for
+/// the Disable AI switch. Returns how many requests were in flight.
+pub(crate) async fn stop_all_agent_work(
+    state: &AgentState,
+    exec_state: &crate::agent_exec::AgentExecState,
+) -> usize {
+    let in_flight = lock_or_recover(&state.requests).active.len();
+    cancel_all_work(state, exec_state, None).await;
+    in_flight
 }
 
 async fn cancel_all_work(
@@ -388,6 +401,7 @@ pub async fn agent_stream(
     provider_override: Option<ProviderOverride>,
     on_event: tauri::ipc::Channel<simpleafy_agent::AgentEvent>,
 ) -> Result<(), String> {
+    crate::ai_gate::require_ai()?;
     let agent_state = state.inner();
     let usage_id = request_id.clone();
     run_registered(agent_state, &request_id, |_| async move {
@@ -464,6 +478,7 @@ pub async fn agent_list_models(
     key: Option<String>,
     base_url: Option<String>,
 ) -> Result<Vec<crate::ai_model_registry::ProviderModel>, String> {
+    crate::ai_gate::require_ai()?;
     let _request_slot = acquire_request_slot(state.inner())?;
     let (projected, probes) = projected_provider_config(&provider_id, key, base_url).await?;
     let resolved = simpleafy_agent::provider::resolve_for_model_listing(&projected, &provider_id)
@@ -548,6 +563,7 @@ pub async fn agent_probe_model(
     key: Option<String>,
     base_url: Option<String>,
 ) -> Result<ModelProbe, String> {
+    crate::ai_gate::require_ai()?;
     let _request_slot = acquire_request_slot(state.inner())?;
     let model_id = model_id.trim().to_string();
     if model_id.is_empty() {

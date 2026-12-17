@@ -47,6 +47,7 @@ import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { EngineSection } from "@/components/settings/EngineSection";
 import { DownloadsSection } from "@/components/settings/DownloadsSection";
 import { AISection } from "@/components/settings/AISection";
+import { DisableAiSetting } from "@/components/settings/DisableAiSetting";
 import { IntegrationsSection } from "@/components/settings/IntegrationsSection";
 import { ShellCommandRow } from "@/components/settings/ShellCommandRow";
 import { SystemIntegrationSection } from "@/components/settings/SystemIntegrationSection";
@@ -66,6 +67,7 @@ import {
   sectionDiffersFromDefaults,
   type GrammarDialect,
 } from "@/store/settings";
+import { useAiEnabled } from "@/store/ai-gate";
 import { useFilesStore } from "@/store/files";
 import {
   appVersion,
@@ -278,9 +280,13 @@ export function SettingsModal() {
   const clearingRecycleBin = useLibraryBulkActions((s) => s.clearingRecycleBin);
   const [confirmDeleteAllProjects, setConfirmDeleteAllProjects] = useState(false);
   const deletingAllProjects = useLibraryBulkActions((s) => s.deletingAllProjects);
+  const aiEnabled = useAiEnabled();
+  // With AI off there is nothing to configure: the writing and agent sections
+  // go away, and the switch in General is the only AI control left.
+  const navItems = aiEnabled ? NAV : NAV.filter((item) => item.id !== "ai" && item.id !== "cliAgents");
   const navigation = import.meta.env.DEV && developerSettings
     ? [
-        ...NAV.slice(0, -1),
+        ...navItems.slice(0, -1),
         {
           id: "logs" as const,
           get label() {
@@ -289,9 +295,9 @@ export function SettingsModal() {
           icon: Logs,
         },
         developerSettings.DEVELOPER_NAV_ITEM,
-        ...NAV.slice(-1),
+        ...navItems.slice(-1),
       ]
-    : NAV;
+    : navItems;
   const settingsInitialSection = useSettingsStore((s) => s.settingsInitialSection);
   const selectSection = (next: Section) => {
     openedFor.current = { requested: settingsInitialSection };
@@ -351,6 +357,12 @@ export function SettingsModal() {
     if (developerSettings === undefined && (wanted === "logs" || wanted === "developer")) return;
     selectSection(openingSection(settingsInitialSection, navigation));
   }, [open, settingsInitialSection, navigation, developerSettings, selectSection]);
+
+  // Another window can turn AI off while this one sits on an AI section.
+  useEffect(() => {
+    if (aiEnabled || (section !== "ai" && section !== "cliAgents")) return;
+    setSection("general");
+  }, [aiEnabled, section]);
 
   useEffect(() => {
     if (!open || section !== "data" || !isTauri()) return;
@@ -668,7 +680,7 @@ export function SettingsModal() {
 
       {renderDataSection()}
 
-      {(section === "ai" || section === "cliAgents") && <AISection key={section} section={section} />}
+      {aiEnabled && (section === "ai" || section === "cliAgents") && <AISection key={section} section={section} />}
 
       {section === "engine" && <EngineSection searchTarget={search.pendingRow} scrollRef={settingsBodyRef} />}
       {section === "downloads" && <DownloadsSection />}
@@ -860,6 +872,7 @@ export function SettingsModal() {
   const renderGeneralSection = () => (
     section === "general" && (
       <div className="space-y-2 [&>[role=switch]]:bg-card">
+        <DisableAiSetting />
         <SettingsToggleRow
           label={t(($) => $.shell.settings.general.spellcheck.label)}
           description={t(($) => $.shell.settings.general.spellcheck.description)}

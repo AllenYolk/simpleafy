@@ -948,6 +948,7 @@ pub async fn mathpix_text(
     mime: String,
     request_id: Option<String>,
 ) -> Result<MathpixTextResult, String> {
+    crate::ai_gate::require_ai()?;
     require_project_webview(&webview)?;
     if image_base64.len() > MAX_IMAGE_BASE64_CHARS {
         return Err(code("mathpix.image_too_large"));
@@ -980,6 +981,7 @@ pub async fn mathpix_pdf_upload(
     webview: tauri::Webview,
     request: tauri::ipc::Request<'_>,
 ) -> Result<String, String> {
+    crate::ai_gate::require_ai()?;
     require_project_webview(&webview)?;
     let page_ranges = page_ranges_header(request.headers())?;
     let request_id = request_id_header(request.headers())?;

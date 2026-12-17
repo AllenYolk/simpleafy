@@ -174,7 +174,8 @@
     "fullAccessDeclined": "Full access was not enabled.",
     "approvalDialogClosed": "The native approval dialog closed unexpectedly.",
     "windowOpenFailed": "Simpleafy couldn't open a new window.",
-    "notProjectWindow": "Only a project window can do this."
+    "notProjectWindow": "Only a project window can do this.",
+    "aiDisabled": "AI is turned off in Settings → General. Turn AI back on to use this."
   },
   "systemIntegration": {
     "openInSimpleafy": "Open in Simpleafy",

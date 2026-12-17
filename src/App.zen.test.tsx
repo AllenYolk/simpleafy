@@ -229,6 +229,7 @@ vi.mock("@/lib/crash-report", () => ({ reportCrashToGithub: vi.fn(async () => {}
 
 import App from "./App";
 import { useFilesStore } from "@/store/files";
+import { useAiGateStore } from "@/store/ai-gate";
 import { useCompileStore } from "@/store/compile";
 import { useHomeViewStore } from "@/store/home-view";
 import { useTourStore } from "@/store/tours";
@@ -251,7 +252,7 @@ function keydown(target: EventTarget, init: KeyboardEventInit) {
 }
 
 async function renderApp(
-  saved: { viewMode?: string; showTree?: boolean; assistantOpen?: boolean } = {},
+  saved: { viewMode?: string; showTree?: boolean; assistantOpen?: boolean; workspaceHidden?: boolean } = {},
   after: Partial<ReturnType<typeof useSettingsStore.getState>> = {},
 ) {
   localStorage.setItem(
@@ -332,6 +333,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   vi.useRealTimers();
+  useAiGateStore.setState({ disabled: false, loaded: false });
   await vi.dynamicImportSettled();
   document.documentElement.removeAttribute("style");
 });
@@ -561,6 +563,37 @@ describe("the PDF pane when you compile", () => {
     act(() => exitZenMode());
     expect(screen.queryByTestId("preview-surface")).not.toBeInTheDocument();
     expect(useSettingsStore.getState().viewMode).toBe("editor");
+  });
+});
+
+describe("the workspace with AI turned off", () => {
+  it("shows no agent panel even when the saved layout had it open", async () => {
+    useAiGateStore.setState({ disabled: true, loaded: true });
+
+    await renderApp();
+
+    expect(screen.queryByTestId("chat-surface")).not.toBeInTheDocument();
+    expect(screen.getByTestId("editor-surface")).toBeInTheDocument();
+    expect(screen.getByTestId("sidebar-surface")).toBeInTheDocument();
+  });
+
+  it("shows the agent panel again once the switch is back on", async () => {
+    useAiGateStore.setState({ disabled: true, loaded: true });
+    await renderApp();
+
+    act(() => useAiGateStore.setState({ disabled: false, loaded: true }));
+
+    expect(screen.getByTestId("chat-surface")).toBeInTheDocument();
+  });
+
+  it("fills the panes of a saved agent-only layout instead of leaving them empty", async () => {
+    useAiGateStore.setState({ disabled: true, loaded: true });
+
+    await renderApp({ workspaceHidden: true, assistantOpen: true });
+
+    expect(screen.queryByTestId("chat-surface")).not.toBeInTheDocument();
+    expect(screen.getByTestId("editor-surface")).toBeInTheDocument();
+    expect(screen.getByTestId("preview-surface")).toBeInTheDocument();
   });
 });
 

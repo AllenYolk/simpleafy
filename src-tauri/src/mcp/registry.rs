@@ -58,6 +58,7 @@ pub async fn mcp_registry_search<R: tauri::Runtime>(
     webview: tauri::Webview<R>,
     request: McpRegistrySearchRequest,
 ) -> Result<McpRegistrySearchResult, String> {
+    crate::ai_gate::require_ai()?;
     if !crate::project_windows::is_project_webview(&webview) {
         return Err("MCP registry search is available only in a project window.".into());
     }

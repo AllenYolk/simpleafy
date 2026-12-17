@@ -13,6 +13,7 @@ import {
 } from "@simpleafy/registry";
 import { useCloudStore } from "@/store/cloud";
 import { useSettingsStore } from "@/store/settings";
+import { useAiEnabled } from "@/store/ai-gate";
 import { useFilesStore } from "@/store/files";
 import { useTheme } from "@/lib/theme";
 import { commandAliasSearchText } from "@/lib/command-search";
@@ -136,6 +137,10 @@ export function CommandPalette() {
     ],
   );
 
+  // The AI commands read the switch inside `when`, so the list has to be
+  // rebuilt when the switch moves, not only when the context does.
+  const aiOn = useAiEnabled();
+
   const groups = useMemo(() => {
     if (!open) return [];
     const cmds = commandsFor("palette", ctx);
@@ -164,7 +169,7 @@ export function CommandPalette() {
     }
     void cloudRevision;
     return [...byGroup.entries()];
-  }, [cloudRevision, ctx, open, query, t]);
+  }, [aiOn, cloudRevision, ctx, open, query, t]);
 
   const bestMatchValue = useMemo(() => {
     const command =
