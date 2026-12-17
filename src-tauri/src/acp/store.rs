@@ -577,12 +577,30 @@ impl Store {
         self.read_json("SELECT value FROM preferences WHERE key=?1", [key])
     }
 
-    pub fn set_preference<T: Serialize>(&self, key: &str, value: &T) -> Result<(), String> {
-        self.write_json(
+    /// Changes a preference under one lock, so two saves of different fields
+    /// cannot overwrite each other. Returns what was stored and what replaced it.
+    pub fn update_preference<T: DeserializeOwned + Default + Serialize + Clone>(
+        &self,
+        key: &str,
+        change: impl FnOnce(T) -> T,
+    ) -> Result<(T, T), String> {
+        let db = self.lock()?;
+        let stored: Option<String> = db
+            .query_row("SELECT value FROM preferences WHERE key=?1", [key], |row| {
+                row.get(0)
+            })
+            .optional()
+            .map_err(|e| e.to_string())?;
+        let before: T = stored
+            .and_then(|json| serde_json::from_str(&json).ok())
+            .unwrap_or_default();
+        let after = change(before.clone());
+        db.execute(
             "INSERT INTO preferences VALUES (?1,?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-            &[key],
-            value,
+            params![key, serde_json::to_string(&after).map_err(|e| e.to_string())?],
         )
+        .map_err(|e| e.to_string())?;
+        Ok((before, after))
     }
 
     pub fn agent_preferences(&self, agent: &str) -> Result<AgentPreferences, String> {

@@ -43,6 +43,7 @@ import {
   type AcpRegistryEntry,
 } from "@/lib/acp";
 import { AgentProgramField, CopyDetailsButton, CopyValue, programPlacement } from "./AgentProgramField";
+import { AcpPreferencesSection } from "./acp/AcpPreferencesSection";
 import { useAcpSessionsStore } from "@/store/acp-sessions";
 import { useSettingsStore } from "@/store/settings";
 import { useTerminalsStore } from "@/store/terminals";
@@ -728,6 +729,7 @@ export function AcpAgentsTab({
           )}
         </div>
       </div>
+      <AcpPreferencesSection />
       {error && !review && (
         <p role="alert" className="whitespace-pre-wrap break-words rounded-md border border-destructive/40 p-2 text-xs text-destructive">
           {error}

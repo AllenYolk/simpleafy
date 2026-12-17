@@ -59,7 +59,7 @@ const workspace = (projectId: string) =>
 const event = (sequence: number, kind = "agent_message_chunk", data = {}): AcpEvent => ({ sessionId: "s", projectId: "p", agentId: "a", modelId: null, taskId: null, turnId: "turn", sequence, timestamp: sequence, kind, data });
 
 describe("ACP session event recovery", () => {
-  beforeEach(() => useAcpSessionsStore.setState({ sessions: {}, events: {}, permissions: {}, activeByProject: {} }));
+  beforeEach(() => useAcpSessionsStore.setState({ sessions: {}, events: {}, permissions: {}, elicitations: {}, activeByProject: {} }));
   it("deduplicates replay and sorts out-of-order event delivery", () => {
     const first = event(1);
     const merged = mergeAcpEvents([first, event(3)], [event(2), event(1)]);
@@ -85,9 +85,17 @@ describe("ACP session event recovery", () => {
     useAcpSessionsStore.getState().setSnapshot({ session: { id: "s", lastSequence: 10, status: "ready" } as AcpSession, permissions: [] });
     expect(useAcpSessionsStore.getState().sessions.s.status).toBe("running");
   });
-  it("does not resurrect expired permission UI during catchup", () => {
+  it("keeps an expired permission card visible until the backend resolves it", () => {
     useAcpSessionsStore.getState().ingest([event(1, "permission", { id: "expired", expiresAt: Date.now() - 1 })]);
+    expect(useAcpSessionsStore.getState().permissions.s?.map((value) => value.id)).toEqual(["expired"]);
+    useAcpSessionsStore.getState().ingest([event(2, "permission_resolved", { id: "expired", outcome: "cancelled" })]);
     expect(useAcpSessionsStore.getState().permissions.s ?? []).toEqual([]);
+  });
+  it("keeps an expired question visible until the backend resolves it", () => {
+    useAcpSessionsStore.getState().ingest([event(1, "elicitation", { id: "expired", expiresAt: Date.now() - 1 })]);
+    expect(useAcpSessionsStore.getState().elicitations.s?.map((value) => value.id)).toEqual(["expired"]);
+    useAcpSessionsStore.getState().ingest([event(2, "elicitation_resolved", { id: "expired", action: "cancel" })]);
+    expect(useAcpSessionsStore.getState().elicitations.s ?? []).toEqual([]);
   });
   it("clears pending permissions on disconnection", () => {
     useAcpSessionsStore.getState().ingest([event(1, "permission", { id: "permission", expiresAt: Date.now() + 10000 }), event(2, "status", { status: "disconnected" })]);

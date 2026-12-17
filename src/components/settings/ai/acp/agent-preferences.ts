@@ -9,6 +9,8 @@ import {
 } from "@/lib/acp";
 
 export const ACP_PREFERENCES_CHANGED = "simpleafy:acp-preferences-changed";
+/** What the backend sends to every window after a save. */
+export const ACP_PREFERENCES_EVENT = "acp-preferences-changed";
 
 export function announceAcpPreferences(prefs: AcpPreferences) {
   window.dispatchEvent(new CustomEvent<AcpPreferences>(ACP_PREFERENCES_CHANGED, { detail: prefs }));

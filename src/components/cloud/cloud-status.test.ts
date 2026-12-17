@@ -253,6 +253,70 @@ describe("cloud-status", () => {
     expect(compactStatusLabel(t, paused, NOW)).toBe("Paused");
   });
 
+  it("shows an unsettled reconciliation as needing review, with or without a turn", () => {
+    const base = {
+      localId: "proj-1",
+      linked: false,
+      cloudStatus: "connected" as const,
+      cloudState: makeState(),
+      progressMap: {},
+      syncing: false,
+      syncError: null,
+      pendingProjects: [] as string[],
+      suspendedProjects: [] as string[],
+      resumedAtMap: {},
+      nextRetryAtMs: null as number | null,
+      retryDelayMs: null as number | null,
+      autoSync: true,
+    };
+
+    // No agent is running: the quarantine is the only thing holding sync.
+    const quarantined = deriveProjectCloudStatus({
+      ...base,
+      suspension: { reason: "unsettledReconciliation", resumable: true },
+    });
+    expect(quarantined.kind).toBe("quarantined");
+    expect(quarantined.tone).toBe("signal");
+    expect(quarantined.suspension).toEqual({ reason: "unsettledReconciliation", resumable: true });
+    expect(compactStatusLabel(t, quarantined, NOW)).toBe("Paused · review AI changes");
+    expect(compactStatusTooltip(t, quarantined, "Dropbox", true, NOW)).toBe(
+      "Paused until you review what an AI turn left unsettled.",
+    );
+
+    // An interrupted turn the author still has to resolve is the same state.
+    const interrupted = deriveProjectCloudStatus({
+      ...base,
+      suspension: { reason: "interruptedTurn", resumable: false },
+    });
+    expect(interrupted.kind).toBe("quarantined");
+
+    // A turn the frontend still believes is running does not hide the review.
+    const both = deriveProjectCloudStatus({
+      ...base,
+      suspendedProjects: ["proj-1"],
+      suspension: { reason: "unsettledReconciliation", resumable: true },
+    });
+    expect(both.kind).toBe("quarantined");
+
+    // A turn in flight, and nothing unsettled, is the ordinary pause.
+    const turn = deriveProjectCloudStatus({
+      ...base,
+      suspension: { reason: "turn", resumable: false },
+    });
+    expect(turn.kind).toBe("suspended");
+    expect(compactStatusLabel(t, turn, NOW)).toBe("Paused · AI");
+    const running = deriveProjectCloudStatus({
+      ...base,
+      suspendedProjects: ["proj-1"],
+      suspension: { reason: "turn", resumable: false },
+    });
+    expect(running.kind).toBe("suspended");
+
+    // Without an answer from the backend nothing changes.
+    expect(deriveProjectCloudStatus(base).kind).toBe("synced");
+    expect(deriveProjectCloudStatus({ ...base, suspension: null }).kind).toBe("synced");
+  });
+
   it("formats retry countdowns only when a retry is actually scheduled", () => {
     expect(formatRetryNotice(t, NOW + 120_000, 120_000, NOW, true)).toBe("Will retry automatically in ~2m.");
     expect(formatRetryNotice(t, NOW + 25_000, 25_000, NOW, true)).toBe("Will retry automatically in ~25s.");

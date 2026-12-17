@@ -48,6 +48,41 @@ impl AcpPreferences {
     }
 }
 
+/// What one save changes. A field left out keeps what is stored, so saves made
+/// in two windows cannot overwrite each other.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AcpPreferencesPatch {
+    pub experimental_v2: Option<bool>,
+    pub experimental_providers: Option<bool>,
+    pub inactivity_minutes: Option<u32>,
+}
+
+impl AcpPreferencesPatch {
+    pub fn apply(self, mut prefs: AcpPreferences) -> AcpPreferences {
+        if let Some(v2) = self.experimental_v2 {
+            prefs.experimental_v2 = v2;
+        }
+        if let Some(providers) = self.experimental_providers {
+            prefs.experimental_providers = providers;
+        }
+        if let Some(minutes) = self.inactivity_minutes {
+            prefs.inactivity_minutes = minutes;
+        }
+        prefs.normalized()
+    }
+}
+
+impl From<AcpPreferences> for AcpPreferencesPatch {
+    fn from(prefs: AcpPreferences) -> Self {
+        Self {
+            experimental_v2: Some(prefs.experimental_v2),
+            experimental_providers: Some(prefs.experimental_providers),
+            inactivity_minutes: Some(prefs.inactivity_minutes),
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct AgentPreferences {

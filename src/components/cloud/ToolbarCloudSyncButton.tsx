@@ -10,7 +10,7 @@ import {
   Settings,
   ShieldAlert,
 } from "lucide-react";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   compactStatusLabel,
@@ -30,7 +30,11 @@ import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useNow } from "@/hooks/use-now";
-import type { CloudProviderKind } from "@/lib/cloud";
+import {
+  cloudSyncSuspension,
+  type CloudProviderKind,
+  type CloudSyncSuspension,
+} from "@/lib/cloud";
 import { cloudProviderName } from "@/lib/cloud-providers";
 import { lazy } from "@/lib/preloadable";
 import { isLibraryProject } from "@/lib/project-location";
@@ -96,6 +100,14 @@ function TriggerIcon({ status }: Readonly<{ status: ProjectCloudStatus }>) {
       return <CloudOff aria-hidden="true" strokeWidth={1.75} className="size-4" />;
     case "suspended":
       return <Pause aria-hidden="true" strokeWidth={1.75} className="size-4" />;
+    case "quarantined":
+      return (
+        <ShieldAlert
+          aria-hidden="true"
+          strokeWidth={1.75}
+          className="size-4 text-[var(--signal)]"
+        />
+      );
     default:
       return <Cloud aria-hidden="true" strokeWidth={1.75} className="size-4" />;
   }
@@ -136,10 +148,63 @@ function ConnectedToolbarCloudSyncButton({ projectId }: Readonly<{ projectId: st
   const retryDelayMs = useCloudStore((s) => s.retryDelayMs);
   const autoSync = useCloudStore((s) => s.autoSync);
   const syncNow = useCloudStore((s) => s.syncNow);
+  const setProjectMode = useCloudStore((s) => s.setProjectMode);
+  const lastReport = useCloudStore((s) => s.lastReport);
 
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [conflictsOpen, setConflictsOpen] = useState(false);
+  const [suspension, setSuspension] = useState<CloudSyncSuspension | null>(null);
+  const [resumeToken, setResumeToken] = useState(0);
+  const [resuming, setResuming] = useState(false);
   const now = useNow(60_000);
+  const enabled = cloudStatus === "connected" && cloudState?.enabled === true;
+
+  // The backend owns why sync is held: ask it when the popover opens, after
+  // every sync round, after a resume and when a project stops or starts being
+  // held for a turn, so the bar never shows a stale reason.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the popover, the last round, a resume and the held projects are refresh triggers, not values the effect reads.
+  useEffect(() => {
+    if (!enabled) {
+      setSuspension(null);
+      return;
+    }
+    let current = true;
+    cloudSyncSuspension(projectId)
+      .then((value) => { if (current) setSuspension(value); })
+      .catch(() => { if (current) setSuspension(null); });
+    return () => { current = false; };
+  }, [projectId, enabled, popoverOpen, lastReport, resumeToken, suspendedProjects]);
+
+  const resume = async () => {
+    setResuming(true);
+    try {
+      await setProjectMode(projectId, "sync");
+    } finally {
+      setResuming(false);
+      setResumeToken((token) => token + 1);
+    }
+  };
+
+  // What holds sync, in the author's words: the backend's reason when it has
+  // one, and the turn copy for a session the frontend still sees running.
+  const heldCopy = (() => {
+    if (suspension?.reason === "interruptedTurn") {
+      return {
+        title: t(($) => $.cloud.toolbar.interruptedTitle),
+        body: t(($) => $.cloud.toolbar.interruptedBody),
+      };
+    }
+    if (suspension?.reason === "unsettledReconciliation") {
+      return {
+        title: t(($) => $.cloud.toolbar.quarantinedTitle),
+        body: t(($) => $.cloud.toolbar.quarantinedBody),
+      };
+    }
+    return {
+      title: t(($) => $.cloud.toolbar.agentSuspendedTitle),
+      body: t(($) => $.cloud.toolbar.agentSuspendedBody),
+    };
+  })();
 
   const status = useMemo(
     () =>
@@ -153,6 +218,7 @@ function ConnectedToolbarCloudSyncButton({ projectId }: Readonly<{ projectId: st
         syncError,
         pendingProjects,
         suspendedProjects,
+        suspension,
         resumedAtMap,
         nextRetryAtMs,
         retryDelayMs,
@@ -167,6 +233,7 @@ function ConnectedToolbarCloudSyncButton({ projectId }: Readonly<{ projectId: st
       syncError,
       pendingProjects,
       suspendedProjects,
+      suspension,
       resumedAtMap,
       nextRetryAtMs,
       retryDelayMs,
@@ -322,17 +389,33 @@ function ConnectedToolbarCloudSyncButton({ projectId }: Readonly<{ projectId: st
               <div className="space-y-2.5 px-3 py-2.5">
                 {primaryLine()}
 
-                {status.suspendedByAgent && cloudStatus === "connected" && cloudState.enabled ? (
+                {(status.suspendedByAgent || suspension) && cloudStatus === "connected" && cloudState.enabled ? (
                   <div
                     data-testid="toolbar-cloud-agent-suspended"
-                    className="border-l-2 border-l-[var(--scope-boundary-muted)] bg-muted/20 px-2.5 py-2 text-xs text-muted-foreground"
+                    className={cn(
+                      "border-l-2 px-2.5 py-2 text-xs",
+                      suspension && suspension.reason !== "turn"
+                        ? "border-l-[var(--signal)] bg-muted/25"
+                        : "border-l-[var(--scope-boundary-muted)] bg-muted/20 text-muted-foreground",
+                    )}
                   >
-                    <p className="font-medium text-foreground">
-                      {t(($) => $.cloud.toolbar.agentSuspendedTitle)}
-                    </p>
-                    <p className="mt-0.5 leading-relaxed">
-                      {t(($) => $.cloud.toolbar.agentSuspendedBody)}
-                    </p>
+                    <p className="font-medium text-foreground">{heldCopy.title}</p>
+                    <p className="mt-0.5 leading-relaxed">{heldCopy.body}</p>
+                    {suspension?.resumable ? (
+                      <div className="mt-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          data-testid="toolbar-cloud-resume-sync"
+                          disabled={resuming}
+                          onClick={() => void resume()}
+                          className="h-7 rounded-[4px] px-2.5 text-xs"
+                        >
+                          {t(($) => $.cloud.toolbar.quarantinedAction)}
+                        </Button>
+                      </div>
+                    ) : null}
                   </div>
                 ) : null}
 

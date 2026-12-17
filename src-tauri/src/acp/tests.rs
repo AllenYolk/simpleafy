@@ -1,4 +1,4 @@
-use super::preferences::AgentRuntimeInfo;
+use super::preferences::{AcpPreferences, AcpPreferencesPatch, AgentRuntimeInfo};
 use super::{
     catalog,
     runtime::{permission_paths_allowed, prompt_usage, AcpRuntime},
@@ -89,6 +89,57 @@ async fn runtime(extra: Vec<String>) -> (tempfile::TempDir, Arc<AcpRuntime>, Ses
         .await
         .unwrap();
     (temp, runtime, session)
+}
+
+#[tokio::test]
+async fn saving_one_preference_keeps_what_another_save_changed() {
+    let temp = fixture_temp();
+    let runtime = AcpRuntime::new(temp.path().join("acp")).unwrap();
+    let whole = runtime
+        .set_preferences(AcpPreferences {
+            experimental_v2: true,
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    assert!(whole.experimental_v2);
+
+    let stored = runtime
+        .set_preferences(AcpPreferencesPatch {
+            inactivity_minutes: Some(45),
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    assert_eq!(
+        stored,
+        AcpPreferences {
+            experimental_v2: true,
+            inactivity_minutes: 45,
+            ..Default::default()
+        }
+    );
+
+    let clamped = runtime
+        .set_preferences(AcpPreferencesPatch {
+            inactivity_minutes: Some(999),
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    assert_eq!(clamped.inactivity_minutes, 240);
+    assert!(clamped.experimental_v2);
+
+    let off = runtime
+        .set_preferences(AcpPreferencesPatch {
+            experimental_v2: Some(false),
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    assert!(!off.experimental_v2);
+    assert_eq!(off.inactivity_minutes, 240);
+    assert_eq!(runtime.preferences(), off);
 }
 
 #[test]

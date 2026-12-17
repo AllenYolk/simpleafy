@@ -338,6 +338,81 @@ describe("useCloudStore", () => {
     expect(toast.infoUnique).toHaveBeenCalledWith(expect.any(String), expect.stringContaining("library (mini 2026-12-12).bib"));
   });
 
+  it("says why a manual round left a project out, in the backend's words", async () => {
+    const state = makeState();
+    vi.mocked(toast.infoUnique).mockClear();
+    vi.mocked(toast.successUnique).mockClear();
+    const reasons: Record<string, { reason: string; resumable: boolean } | null> = {
+      "proj-1": { reason: "unsettledReconciliation", resumable: true },
+      "proj-2": { reason: "turn", resumable: false },
+    };
+    mocks.invoke.mockImplementation(async (cmd: string, args?: { localId?: string }) => {
+      if (cmd === "cloud_sync_now") {
+        return { projects: [], error: null, lastSyncedMs: 1, suspended: ["proj-1", "proj-2"] };
+      }
+      if (cmd === "cloud_sync_suspension") return reasons[args?.localId ?? ""] ?? null;
+      if (cmd === "cloud_state") return state;
+      if (cmd === "cloud_settings_sync") return { outcome: "current" };
+      throw new Error(`Unexpected command: ${cmd}`);
+    });
+    useCloudStore.setState({ status: "connected", state });
+
+    await useCloudStore.getState().syncNow(true);
+
+    await vi.waitFor(() => expect(toast.infoUnique).toHaveBeenCalledTimes(1));
+    const [, sentence] = vi.mocked(toast.infoUnique).mock.calls[0];
+    expect(sentence).toContain("Sync is paused for 1 project because changes an AI turn made outside the edit scope could not be reverted safely.");
+    expect(sentence).toContain("Resume sync");
+    expect(sentence).toContain("Sync is paused for 1 project while a CLI agent turn is active.");
+    expect(mocks.invoke).toHaveBeenCalledWith("cloud_sync_suspension", { localId: "proj-1" });
+    expect(mocks.invoke).toHaveBeenCalledWith("cloud_sync_suspension", { localId: "proj-2" });
+    expect(toast.successUnique).not.toHaveBeenCalled();
+  });
+
+  it("offers nothing to do for an interrupted turn and keeps the generic line when no reason can be read", async () => {
+    const state = makeState();
+    vi.mocked(toast.infoUnique).mockClear();
+    mocks.invoke.mockImplementation(async (cmd: string) => {
+      if (cmd === "cloud_sync_now") {
+        return { projects: [], error: null, lastSyncedMs: 1, suspended: ["proj-1"] };
+      }
+      if (cmd === "cloud_sync_suspension") return { reason: "interruptedTurn", resumable: false };
+      if (cmd === "cloud_state") return state;
+      if (cmd === "cloud_settings_sync") return { outcome: "current" };
+      throw new Error(`Unexpected command: ${cmd}`);
+    });
+    useCloudStore.setState({ status: "connected", state });
+
+    await useCloudStore.getState().syncNow(true);
+
+    await vi.waitFor(() => expect(toast.infoUnique).toHaveBeenCalledTimes(1));
+    const [, interrupted] = vi.mocked(toast.infoUnique).mock.calls[0];
+    expect(interrupted).toContain("Sync is paused for 1 project after an interrupted AI turn.");
+    expect(interrupted).toContain("Resolve it in the agent panel to resume sync.");
+    expect(interrupted).not.toContain("Resume sync");
+
+    vi.mocked(toast.infoUnique).mockClear();
+    mocks.invoke.mockImplementation(async (cmd: string) => {
+      if (cmd === "cloud_sync_now") {
+        return {
+          projects: [], error: null, lastSyncedMs: 1, suspended: ["proj-1"],
+          sharedBibliography: { changed: false, suspended: true, conflicts: [] },
+        };
+      }
+      if (cmd === "cloud_sync_suspension") throw new Error("The app is closing.");
+      if (cmd === "cloud_state") return state;
+      if (cmd === "cloud_settings_sync") return { outcome: "current" };
+      throw new Error(`Unexpected command: ${cmd}`);
+    });
+
+    await useCloudStore.getState().syncNow(true);
+
+    await vi.waitFor(() => expect(toast.infoUnique).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(toast.infoUnique).mock.calls[0][1]).toBe(
+      "Shared bibliography sync is waiting for active agent turns or unresolved changes.",
+    );
+  });
+
   it("preserves mid-flight pending saves and retry backoff state on transient failures", async () => {
     const state = makeState({
       projects: [makeProject({ localId: "proj-1" }), makeProject({ localId: "proj-2", cloudId: "cloud-2" })],

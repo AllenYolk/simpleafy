@@ -126,6 +126,28 @@ describe("PermissionCard", () => {
     expect(container.textContent).not.toContain("/Users/ada");
   });
 
+  it("says when an unanswered request expires and stops the turn", () => {
+    render(
+      <PermissionCard
+        request={permission({ expiresAt: Date.now() + 30 * 60_000 })}
+        onChoose={vi.fn(async () => {})}
+      />,
+    );
+    expect(
+      screen.getByText("Simpleafy stops the turn if this request is not answered within 30 minutes."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Allow once" })).toBeInTheDocument();
+  });
+
+  it("shows an expired request without a deadline or answer buttons", () => {
+    const onChoose = vi.fn(async () => {});
+    render(<PermissionCard request={permission({ expiresAt: Date.now() - 1 })} onChoose={onChoose} />);
+    expect(screen.getByText("This request expired. Ask the agent to try again.")).toBeInTheDocument();
+    expect(screen.queryByText(/Simpleafy stops the turn/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Allow once" })).toBeNull();
+    expect(onChoose).not.toHaveBeenCalled();
+  });
+
   it("still works for requests without targets", () => {
     const onChoose = vi.fn(async () => {});
     render(<PermissionCard request={permission()} onChoose={onChoose} />);

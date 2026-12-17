@@ -107,6 +107,15 @@ export interface SyncProjectReport {
   changedTruncated: boolean;
 }
 
+/** Why cloud sync is held for a project, as the backend reports it. */
+export type CloudSyncSuspensionReason = "turn" | "interruptedTurn" | "unsettledReconciliation";
+
+export interface CloudSyncSuspension {
+  reason: CloudSyncSuspensionReason;
+  /** Whether resuming sync now is allowed. */
+  resumable: boolean;
+}
+
 export interface SyncReport {
   sharedBibliography?: { changed: boolean; conflicts: string[]; suspended: boolean };
   projects: SyncProjectReport[];
@@ -211,6 +220,10 @@ export function cloudSyncNow(
     dirty,
     ...(suspended.length > 0 ? { suspended: [...suspended] } : {}),
   });
+}
+
+export function cloudSyncSuspension(localId: string): Promise<CloudSyncSuspension | null> {
+  return invoke<CloudSyncSuspension | null>("cloud_sync_suspension", { localId });
 }
 
 export function cloudProjectSetMode(localId: string, mode: "sync" | "pause"): Promise<void> {

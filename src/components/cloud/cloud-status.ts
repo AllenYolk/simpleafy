@@ -6,6 +6,7 @@ import type {
   CloudProject,
   CloudProjectMode,
   CloudState,
+  CloudSyncSuspension,
 } from "@/lib/cloud";
 import { formatBytes } from "@/lib/format-bytes";
 import { formatNumber, relativeTimeSpan } from "@/lib/intl";
@@ -32,6 +33,7 @@ export type ProjectCloudKind =
   | "error"
   | "retrying"
   | "suspended"
+  | "quarantined"
   | "pausedProject"
   | "syncing"
   | "pending"
@@ -50,6 +52,8 @@ export interface ProjectCloudStatus {
   nextRetryAtMs: number | null;
   retryDelayMs: number | null;
   suspendedByAgent: boolean;
+  /** Why the backend holds sync for the project, when it does. */
+  suspension: CloudSyncSuspension | null;
   pendingChanges: boolean;
   projectMode: CloudProjectMode | null;
   removedBy: string | null;
@@ -65,6 +69,8 @@ export interface DeriveProjectCloudStatusInput {
   syncError: string | null;
   pendingProjects: readonly string[];
   suspendedProjects: readonly string[];
+  /** What the backend says holds sync; omitted where it is not asked for. */
+  suspension?: CloudSyncSuspension | null;
   resumedAtMap: Readonly<Record<string, number>>;
   nextRetryAtMs: number | null;
   retryDelayMs: number | null;
@@ -198,6 +204,7 @@ function emptyStatus(kind: ProjectCloudKind, tone: CloudVisualTone): ProjectClou
     nextRetryAtMs: null,
     retryDelayMs: null,
     suspendedByAgent: false,
+    suspension: null,
     pendingChanges: false,
     projectMode: null,
     removedBy: null,
@@ -215,6 +222,7 @@ export function deriveProjectCloudStatus(input: DeriveProjectCloudStatusInput): 
     syncError,
     pendingProjects,
     suspendedProjects,
+    suspension: held = null,
     resumedAtMap,
     nextRetryAtMs,
     retryDelayMs,
@@ -263,6 +271,7 @@ export function deriveProjectCloudStatus(input: DeriveProjectCloudStatusInput): 
     nextRetryAtMs,
     retryDelayMs,
     suspendedByAgent,
+    suspension: held,
     pendingChanges,
     projectMode,
     removedBy,
@@ -292,7 +301,14 @@ export function deriveProjectCloudStatus(input: DeriveProjectCloudStatusInput): 
   if (retryScheduled) {
     return { ...base, kind: "retrying", tone: "muted" };
   }
-  if (suspendedByAgent) {
+  // An unsettled reconciliation outranks a turn the frontend still believes
+  // is running: nothing clears it by itself, and the author has to resume.
+  if (held && held.reason !== "turn") {
+    return { ...base, kind: "quarantined", tone: "signal" };
+  }
+  // The backend's own view of a turn in flight covers the post-turn
+  // reconciliation too, which the session's status no longer reports.
+  if (held?.reason === "turn" || suspendedByAgent) {
     return { ...base, kind: "suspended", tone: "muted" };
   }
   if (syncing) {
@@ -335,6 +351,8 @@ export function compactStatusLabel(
       return t(($) => $.cloud.compact.pendingRetry);
     case "suspended":
       return t(($) => $.cloud.compact.pausedAi);
+    case "quarantined":
+      return t(($) => $.cloud.compact.pausedAiReview);
     case "syncing":
       return t(($) => $.cloud.compact.syncing);
     case "pending":
@@ -391,6 +409,8 @@ export function compactStatusTooltip(
     }
     case "suspended":
       return t(($) => $.cloud.compact.aiSuspendedHint);
+    case "quarantined":
+      return t(($) => $.cloud.compact.aiReviewHint);
     case "syncing":
       return t(($) => $.cloud.toolbar.syncing, { provider });
     case "pending":

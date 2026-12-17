@@ -31,6 +31,8 @@ When a turn ends, including after cancellation or an error, Simpleafy compares t
 - **Out-of-scope reverted** lists changes that Simpleafy reversed. Inspect the diff and choose **Restore** to keep a change when the file still matches.
 - **Out-of-scope reconciliation issue** lists files Simpleafy could not safely restore. Compare each named file with [Git history](SourceControl.md) or a [checkpoint](Checkpoints.md) before continuing. Concurrent edits can leave changes on disk.
 
+Cloud sync stays paused for the project while such files remain, and the top bar's cloud menu says so. Review the files, then choose **Resume sync** there to upload the project as it is. A later scoped turn that reconciles cleanly lifts the pause on its own.
+
 ## Interrupted turns
 
 A turn is on record from the moment it starts until its review has run. If Simpleafy closes, crashes or loses power in between, the next launch finds the record, compares the project with the turn's starting versions and reverts the out-of-scope edits it can prove were the turn's own. You get the usual review card in the agent panel, and a new turn waits, until you close the interrupted turn with **Done**.
@@ -49,5 +51,7 @@ Cloud sync stays paused for the project, and resuming it is refused, while an in
 The agent's mode controls which operations require confirmation. The edit scope controls which source changes Simpleafy keeps. With **Full access**, the agent can run commands, use the network and change files outside the project without asking again. Restoring project files cannot undo those actions.
 
 When you select **Full access** in a trusted project, choose **Allow for this session** or **Remember for this project** in the confirmation dialog. The remembered grant applies to that agent, project and Mac. Switching back to a normal mode clears the grant. Revoking folder trust clears access and disconnects the session.
+
+A permission request waits 30 minutes for an answer. A request that is not answered by then expires: Simpleafy answers it as cancelled, stops the turn and says so in the timeline. The turn's changes still go through reconciliation, so nothing the agent wrote is left unreviewed. Start a new turn to continue.
 
 [User guide](README.md) · [Writing with AI](AICopilot.md) · [Freeze bibliography files](Citations.md#clean-or-freeze-the-bibliography)

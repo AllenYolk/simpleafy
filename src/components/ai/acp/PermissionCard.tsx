@@ -32,6 +32,7 @@ export function PermissionCard({
     const timer = setTimeout(() => setExpired(true), Math.max(0, request.expiresAt - Date.now()));
     return () => clearTimeout(timer);
   }, [request.expiresAt]);
+  const minutesLeft = Math.max(1, Math.round((request.expiresAt - Date.now()) / 60_000));
   const choose = (option: string | null) => {
     setBusy(true);
     void onChoose(request.id, option).finally(() => setBusy(false));
@@ -62,31 +63,36 @@ export function PermissionCard({
             {t(($) => $.ai.acp.permission.expired)}
           </p>
         ) : (
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/50 pt-2.5">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={busy}
-              onClick={() => choose(null)}
-              className="text-muted-foreground hover:text-foreground"
-            >
-              {t(($) => $.ai.acp.permission.dismiss)}
-            </Button>
-            {request.options.map((option, index) => (
+          <>
+            <p className="text-xs text-muted-foreground">
+              {t(($) => $.ai.acp.permission.deadline, { count: minutesLeft })}
+            </p>
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/50 pt-2.5">
               <Button
-                key={option.optionId}
                 type="button"
+                variant="ghost"
                 size="sm"
-                variant={index === 0 ? "default" : "outline"}
                 disabled={busy}
-                onClick={() => choose(option.optionId)}
+                onClick={() => choose(null)}
+                className="text-muted-foreground hover:text-foreground"
               >
-                {optionIcon(option.kind)}
-                {option.name}
+                {t(($) => $.ai.acp.permission.dismiss)}
               </Button>
-            ))}
-          </div>
+              {request.options.map((option, index) => (
+                <Button
+                  key={option.optionId}
+                  type="button"
+                  size="sm"
+                  variant={index === 0 ? "default" : "outline"}
+                  disabled={busy}
+                  onClick={() => choose(option.optionId)}
+                >
+                  {optionIcon(option.kind)}
+                  {option.name}
+                </Button>
+              ))}
+            </div>
+          </>
         )}
         <ChangeList
           changes={request.diffs ?? []}

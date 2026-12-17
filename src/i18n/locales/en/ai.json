@@ -494,6 +494,8 @@
       "namedHeadline": "{{agent}} needs permission",
       "headline": "The agent needs permission",
       "expired": "This request expired. Ask the agent to try again.",
+      "deadline_one": "Simpleafy stops the turn if this request is not answered within {{count}} minute.",
+      "deadline_other": "Simpleafy stops the turn if this request is not answered within {{count}} minutes.",
       "dismiss": "Dismiss",
       "diff": {
         "showChange": "Show change",

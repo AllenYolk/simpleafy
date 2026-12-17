@@ -37,6 +37,7 @@ import {
   cloudSettingsSync,
   cloudState,
   cloudSyncNow,
+  cloudSyncSuspension,
   type S3ConnectConfig,
   type SyncProjectReport,
   type SyncReport,
@@ -430,7 +431,38 @@ export const useCloudStore = create<CloudStoreState>((set, get) => {
       await cloudSettingsApplied(stamp, after);
     });
 
-  const announceRound = (roundError: string | null, report: SyncReport | null) => {
+  /**
+   * Why the backend left each project out of a round, in the author's words,
+   * or `null` when no reason could be read. A project the frontend held back
+   * whose turn the backend no longer sees is still an active agent session,
+   * so it reads as a turn.
+   */
+  const suspensionSentence = async (localIds: readonly string[]): Promise<string | null> => {
+    let suspensions: Awaited<ReturnType<typeof cloudSyncSuspension>>[];
+    try {
+      suspensions = await Promise.all(localIds.map((localId) => cloudSyncSuspension(localId)));
+    } catch {
+      return null;
+    }
+    const counts = { turn: 0, interruptedTurn: 0, unsettledReconciliation: 0 };
+    for (const suspension of suspensions) {
+      counts[suspension?.reason ?? "turn"] += 1;
+    }
+    const sentences: string[] = [];
+    if (counts.unsettledReconciliation > 0) {
+      sentences.push(i18n.t(($) => $.cloud.toast.suspendedUnsettled, { count: counts.unsettledReconciliation }));
+    }
+    if (counts.interruptedTurn > 0) {
+      sentences.push(i18n.t(($) => $.cloud.toast.suspendedInterrupted, { count: counts.interruptedTurn }));
+    }
+    if (counts.turn > 0) {
+      sentences.push(i18n.t(($) => $.cloud.toast.suspendedTurn, { count: counts.turn }));
+    }
+    return sentences.join(" ");
+  };
+
+  const announceRound = async (roundError: string | null, report: SyncReport | null) => {
+    const account = accountGeneration;
     const problem =
       roundError ?? report?.projects.find((project) => project.error)?.error ?? null;
     if (problem) {
@@ -440,6 +472,15 @@ export const useCloudStore = create<CloudStoreState>((set, get) => {
     if (report?.sharedBibliography?.conflicts.length) {
       toast.infoUnique(SYNC_TOAST, i18n.t(($) => $.cloud.toast.sharedBibliographyConflict, { files: report.sharedBibliography.conflicts.join(", ") }));
       return;
+    }
+    const suspended = report?.suspended ?? [];
+    if (suspended.length > 0) {
+      const sentence = await suspensionSentence(suspended);
+      if (account !== accountGeneration) return;
+      if (sentence) {
+        toast.infoUnique(SYNC_TOAST, sentence);
+        return;
+      }
     }
     if (report?.sharedBibliography?.suspended) {
       toast.infoUnique(SYNC_TOAST, i18n.t(($) => $.cloud.toast.sharedBibliographySuspended));
@@ -513,7 +554,9 @@ export const useCloudStore = create<CloudStoreState>((set, get) => {
       if (includeSettings && !retryable && account === accountGeneration) {
         await get().syncSettings();
       }
-      if ((manual || report?.sharedBibliography?.conflicts.length) && account === accountGeneration) announceRound(roundError, report);
+      if ((manual || report?.sharedBibliography?.conflicts.length) && account === accountGeneration) {
+        void announceRound(roundError, report);
+      }
       refreshDetailsIfWatched();
     };
     syncInFlight = round().finally(() => {

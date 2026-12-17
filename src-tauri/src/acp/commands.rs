@@ -1,4 +1,5 @@
 use super::attachments::PromptInput;
+use super::preferences::AcpPreferencesPatch;
 use super::{catalog::RegistryEntry, AcpRuntime};
 use super::{
     AcpEvent, AcpPreferences, AgentCheck, AgentDefinition, AgentPreferences, AgentSessionPage,
@@ -444,10 +445,17 @@ pub async fn acp_preferences(
 pub async fn acp_set_preferences(
     webview: Webview,
     runtime: State<'_, Arc<AcpRuntime>>,
-    prefs: AcpPreferences,
+    prefs: AcpPreferencesPatch,
 ) -> Result<AcpPreferences, String> {
     super::setup::require_project_window(caller_label(&webview)?.as_str())?;
-    runtime.set_preferences(prefs).await
+    let stored = runtime.set_preferences(prefs).await?;
+    // Every open window follows the save, not only the one that made it.
+    crate::project_windows::emit_to_all(
+        webview.app_handle(),
+        "acp-preferences-changed",
+        stored.clone(),
+    );
+    Ok(stored)
 }
 
 #[tauri::command]
