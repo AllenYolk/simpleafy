@@ -22,6 +22,14 @@ Under **Settings → Downloads → Sources**, choose **Where downloads come from
 
 A host that fails moves to the end of the list for up to an hour. Dictionary downloads and AI connections use their own addresses.
 
+## Proxy
+
+Simpleafy uses `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY` (either spelling) for its own downloads and connections, and for the compiler programs and package tools it starts. It reads them from the environment it starts with, and from your login shell when it starts without one, as it does from Finder, the Dock or `open`. Export them in your shell profile, then relaunch the app.
+
+A proxy set only in System Settings → Network is not used, and Simpleafy's own connections can't use a SOCKS proxy. Addresses on this computer (`127.0.0.1`, `localhost`, `::1`) always connect directly.
+
+The `web_fetch` and `web_search` tools do not use the proxy, and a proxy that only exists as a local listener will not serve them.
+
 ## Install TeX Live packages
 
 Under **TeX package repository**, choose **Nearest CTAN mirror** or **A specific repository**. For a specific repository, enter its HTTPS address ending in `/systems/texlive/tlnet` and click **Save**.
@@ -30,7 +38,7 @@ Simpleafy's TinyTeX uses this selection. An existing TeX Live installation keeps
 
 ## A setting is locked
 
-An environment variable overrides the saved preference. Change it in the environment that starts Simpleafy, then relaunch the app.
+An environment variable overrides the saved preference. Simpleafy reads it from the environment it starts with, and from your login shell when it starts without one, as it does from Finder, the Dock or `open`. Export it in your shell profile, then relaunch the app. The variable the app starts with wins over the profile.
 
 | Variable | Value |
 | --- | --- |

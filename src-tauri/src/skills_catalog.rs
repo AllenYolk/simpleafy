@@ -282,9 +282,9 @@ pub(crate) fn civil_from_days(days: i64) -> (i64, u32, u32) {
     (if month <= 2 { year + 1 } else { year }, month, day)
 }
 
-fn base_url() -> Option<String> {
-    std::env::var("SIMPLEAFY_SKILLS_BASE_URL")
-        .ok()
+pub(crate) fn base_url() -> Option<String> {
+    simpleafy_core::environment::var("SIMPLEAFY_SKILLS_BASE_URL")
+        .and_then(|url| url.into_string().ok())
         .map(|url| url.trim().trim_end_matches('/').to_string())
         .filter(|url| !url.is_empty())
 }
@@ -379,13 +379,15 @@ fn client(connect: Duration, total: Duration) -> Result<reqwest::Client, String>
             None => attempt.follow(),
         }
     });
-    reqwest::Client::builder()
-        .connect_timeout(connect)
-        .timeout(total)
-        .user_agent("Simpleafy-skills")
-        .redirect(policy)
-        .build()
-        .map_err(|error| format!("Could not start the download: {error}"))
+    simpleafy_core::environment::proxied(
+        reqwest::Client::builder()
+            .connect_timeout(connect)
+            .timeout(total)
+            .user_agent("Simpleafy-skills")
+            .redirect(policy),
+    )
+    .build()
+    .map_err(|error| format!("Could not start the download: {error}"))
 }
 
 async fn fetch_catalog(url: &str) -> Result<String, String> {

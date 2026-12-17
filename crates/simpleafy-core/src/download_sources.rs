@@ -160,7 +160,9 @@ pub fn configured() -> DownloadSettings {
 }
 
 pub fn current() -> DownloadSettings {
-    configured().with_environment(|name| std::env::var(name).ok())
+    configured().with_environment(|name| {
+        crate::environment::var(name).and_then(|value| value.into_string().ok())
+    })
 }
 
 pub fn arrange<S: AsRef<str>>(urls: &[S]) -> Vec<String> {

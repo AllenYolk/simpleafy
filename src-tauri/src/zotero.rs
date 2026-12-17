@@ -250,13 +250,15 @@ fn append_page(bibtex: &mut String, page: &str) {
 }
 
 fn client() -> Result<reqwest::Client, AppError> {
-    reqwest::Client::builder()
-        .user_agent(UA)
-        .connect_timeout(Duration::from_secs(10))
-        .timeout(Duration::from_secs(30))
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-        .map_err(|_| AppError::new("zotero.unreachable"))
+    simpleafy_core::environment::proxied(
+        reqwest::Client::builder()
+            .user_agent(UA)
+            .connect_timeout(Duration::from_secs(10))
+            .timeout(Duration::from_secs(30))
+            .redirect(reqwest::redirect::Policy::none()),
+    )
+    .build()
+    .map_err(|_| AppError::new("zotero.unreachable"))
 }
 
 async fn read_body(response: reqwest::Response) -> Result<String, AppError> {

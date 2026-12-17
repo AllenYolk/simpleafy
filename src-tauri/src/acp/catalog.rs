@@ -2320,12 +2320,14 @@ async fn run_bounded(
 }
 
 async fn download(url: &str, limit: usize) -> Result<Vec<u8>, String> {
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(120))
-        .https_only(true)
-        .redirect(reqwest::redirect::Policy::limited(5))
-        .build()
-        .map_err(|_| "The download client could not start.")?;
+    let client = simpleafy_core::environment::proxied(
+        reqwest::Client::builder()
+            .timeout(Duration::from_secs(120))
+            .https_only(true)
+            .redirect(reqwest::redirect::Policy::limited(5)),
+    )
+    .build()
+    .map_err(|_| "The download client could not start.")?;
     let response = client
         .get(url)
         .send()

@@ -167,9 +167,11 @@ pub fn retry_seconds(headers: &HeaderMap) -> u64 {
 
 impl Http {
     pub fn new(side: Side, base: &str, api_key: Option<String>) -> Result<Self, SyncError> {
-        let mut builder = reqwest::Client::builder()
-            .user_agent(USER_AGENT)
-            .redirect(reqwest::redirect::Policy::none());
+        let mut builder = simpleafy_core::environment::proxied(
+            reqwest::Client::builder()
+                .user_agent(USER_AGENT)
+                .redirect(reqwest::redirect::Policy::none()),
+        );
         builder = match side {
             Side::Local => builder
                 .no_proxy()

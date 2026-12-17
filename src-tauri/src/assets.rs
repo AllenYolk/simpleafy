@@ -170,11 +170,13 @@ fn file_sources<'a>(pack_id: &str, file: &'a AssetFile) -> Vec<&'a str> {
 }
 
 fn font_client() -> Result<reqwest::Client, reqwest::Error> {
-    reqwest::Client::builder()
-        .connect_timeout(FONT_CONNECT_TIMEOUT)
-        .read_timeout(FONT_STALL_TIMEOUT)
-        .user_agent("Simpleafy-fonts")
-        .build()
+    simpleafy_core::environment::proxied(
+        reqwest::Client::builder()
+            .connect_timeout(FONT_CONNECT_TIMEOUT)
+            .read_timeout(FONT_STALL_TIMEOUT)
+            .user_agent("Simpleafy-fonts"),
+    )
+    .build()
 }
 
 fn verified_file(path: &Path, expected: Option<&str>) -> bool {
