@@ -65,6 +65,11 @@ struct Fault {
 }
 
 pub(crate) type RouteHook = Arc<dyn Fn(&str) + Send + Sync>;
+/// A route hook that may await. Use it when the hook has to block on something
+/// (a gate, a lock, a file) that in-flight cloud work on the same runtime needs
+/// to finish first: a synchronous hook would stall the single-threaded test
+/// runtime and deadlock against that work.
+pub(crate) type AsyncRouteHook = Arc<dyn Fn(&str) -> BoxFuture<'static, ()> + Send + Sync>;
 
 pub(crate) struct Inner {
     tag: u32,
@@ -94,6 +99,7 @@ pub(crate) struct Inner {
     pub(crate) delays: BTreeMap<String, std::time::Duration>,
     pub(crate) arrivals: BTreeMap<String, usize>,
     pub(crate) on_route: BTreeMap<String, RouteHook>,
+    pub(crate) on_route_async: BTreeMap<String, AsyncRouteHook>,
     pub(crate) after_route: BTreeMap<String, RouteHook>,
 }
 
@@ -231,6 +237,7 @@ impl Inner {
             delays: BTreeMap::new(),
             arrivals: BTreeMap::new(),
             on_route: BTreeMap::new(),
+            on_route_async: BTreeMap::new(),
             after_route: BTreeMap::new(),
         }
     }
@@ -983,12 +990,13 @@ async fn handle(
         .path()
         .trim_start_matches("/content")
         .trim_start_matches("/2/");
-    let (delay, before, after) = {
+    let (delay, before, before_async, after) = {
         let mut inner = shared.lock().unwrap_or_else(PoisonError::into_inner);
         *inner.arrivals.entry(route.to_string()).or_default() += 1;
         (
             inner.delays.get(route).copied(),
             inner.on_route.get(route).cloned(),
+            inner.on_route_async.get(route).cloned(),
             inner.after_route.get(route).cloned(),
         )
     };
@@ -999,6 +1007,9 @@ async fn handle(
         .unwrap_or_else(|| String::from_utf8_lossy(&body).into_owned());
     if let Some(hook) = before {
         hook(&arg_text);
+    }
+    if let Some(hook) = before_async {
+        hook(&arg_text).await;
     }
     if let Some(delay) = delay {
         tokio::time::sleep(delay).await;

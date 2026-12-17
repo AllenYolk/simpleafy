@@ -2102,6 +2102,7 @@ async fn production_acp_runtime_callback_does_not_deadlock_normal_sync() {
 async fn mid_batch_dropbox_upload_suspension_blocks_unreconciled_bytes_and_manifest_while_sibling_syncs(
 ) {
     use crate::cloud::gate::{enter_agent_turn, AgentTurnGuard};
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
 
     let harness = Harness::new().await;
@@ -2121,15 +2122,28 @@ async fn mid_batch_dropbox_upload_suspension_blocks_unreconciled_bytes_and_manif
     let guard_holder: Arc<Mutex<Option<AgentTurnGuard>>> = Arc::new(Mutex::new(None));
     let guard_hook = Arc::clone(&guard_holder);
     let alpha_root = alpha.clone();
+    let entered = Arc::new(AtomicBool::new(false));
     harness.fake.with(|dropbox| {
-        dropbox.on_route.insert(
+        dropbox.on_route_async.insert(
             "files/upload_session/start".into(),
             Arc::new(move |_| {
-                let mut slot = guard_hook.lock().unwrap();
-                if slot.is_none() {
-                    *slot = Some(enter_agent_turn("alpha"));
+                let guard_hook = Arc::clone(&guard_hook);
+                let alpha_root = alpha_root.clone();
+                let entered = Arc::clone(&entered);
+                Box::pin(async move {
+                    if entered.swap(true, Ordering::SeqCst) {
+                        return;
+                    }
+                    // enter_agent_turn blocks until in-flight local cloud I/O
+                    // drains, and that I/O needs this runtime to finish, so it
+                    // must not run on the runtime thread: a synchronous hook
+                    // here deadlocks against the very reads it waits for.
+                    let guard = tokio::task::spawn_blocking(|| enter_agent_turn("alpha"))
+                        .await
+                        .expect("the agent turn guard task must not panic");
+                    *guard_hook.lock().unwrap() = Some(guard);
                     write(&alpha_root, "f19.tex", "AGENT_UNRECONCILED_SECRET");
-                }
+                })
             }),
         );
     });
@@ -2141,24 +2155,44 @@ async fn mid_batch_dropbox_upload_suspension_blocks_unreconciled_bytes_and_manif
     );
     harness
         .fake
-        .with(|dropbox| dropbox.on_route.remove("files/upload_session/start"));
+        .with(|dropbox| dropbox.on_route_async.remove("files/upload_session/start"));
     assert_eq!(first["error"], Value::Null);
     assert_eq!(first["suspended"], json!(["alpha"]));
     assert!(guard_holder.lock().unwrap().is_some());
 
     let beta_cloud = cloud_of("beta");
     let beta_prefix = format!("{}/", project_remote(beta_cloud));
+    // Whatever alpha uploaded before the turn began is pre-turn content: a turn
+    // can only stop what has not been sent yet (ADR-0007). Which round the hook
+    // lands in depends on the order the library is enumerated in, so the check
+    // holds for both: alpha has no manifest, and every object it does have is
+    // byte-for-byte what the author wrote before the turn.
+    let mut pre_turn: std::collections::BTreeMap<String, String> =
+        std::collections::BTreeMap::new();
+    pre_turn.insert(
+        "project.json".into(),
+        json!({"name": "Alpha Paper", "main_doc": "main.tex"}).to_string(),
+    );
+    for (path, content) in &alpha_files {
+        pre_turn.insert(path.clone(), content.clone());
+    }
     harness.fake.with(|dropbox| {
-        let non_beta_files: Vec<String> = dropbox
-            .all_files()
-            .into_iter()
-            .filter(|(path, _)| !path.starts_with(&beta_prefix))
-            .map(|(path, _)| path)
-            .collect();
-        assert!(
-            non_beta_files.is_empty(),
-            "alpha must have zero remote objects or manifests in Dropbox, found: {non_beta_files:?}"
-        );
+        for (path, bytes) in dropbox.all_files() {
+            if !path.starts_with("/projects/") || path.starts_with(&beta_prefix) {
+                continue;
+            }
+            assert!(
+                !path.ends_with("/version.json"),
+                "alpha must not publish a manifest while its agent turn is active, found: {path}"
+            );
+            let name = path.rsplit('/').next().unwrap_or_default();
+            let content = String::from_utf8(bytes).unwrap();
+            assert_eq!(
+                pre_turn.get(name),
+                Some(&content),
+                "alpha uploaded {path} with content the turn never reconciled"
+            );
+        }
         for bytes in dropbox.all_sessions() {
             assert!(
                 !bytes
