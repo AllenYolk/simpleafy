@@ -41,8 +41,16 @@ export function touchedFileKey(raw: string, projectPath: string | null | undefin
   return key && key !== "." ? key : null;
 }
 
-function permissionPaths(permission: AcpPermission): string[] {
-  return [...(permission.locations ?? []), ...(permission.diffs ?? []).map((diff) => diff.path)];
+function permissionPaths(locations: unknown, diffs: unknown): string[] {
+  const paths: string[] = [];
+  for (const location of Array.isArray(locations) ? locations : []) {
+    if (typeof location === "string") paths.push(location);
+  }
+  for (const diff of Array.isArray(diffs) ? diffs : []) {
+    const path = record(diff)?.path;
+    if (typeof path === "string") paths.push(path);
+  }
+  return paths;
 }
 
 function newestTurnId(events: readonly AcpEvent[] | undefined): string | null {
@@ -55,9 +63,10 @@ function newestTurnId(events: readonly AcpEvent[] | undefined): string | null {
 
 /**
  * How many files the newest turn of a session has touched, counted from the
- * paths its tool calls name in their locations and diffs. A location can name
- * a file the agent only read, so the count follows what the agent reports
- * rather than what reached the disk. `null` when the session has no turn.
+ * paths its tool calls name in their locations and diffs and from the
+ * permission requests of the same turn. A location can name a file the agent
+ * only read, so the count follows what the agent reports rather than what
+ * reached the disk. `null` when the session has no turn.
  */
 export function countTurnTouchedFiles(
   events: readonly AcpEvent[] | undefined,
@@ -72,12 +81,16 @@ export function countTurnTouchedFiles(
     if (key) files.add(key);
   };
   for (const event of events ?? []) {
-    if (event.turnId !== turnId || !TOOL_CALL_EVENTS.has(event.kind)) continue;
-    for (const path of toolCallPaths(event.data)) add(path);
+    if (event.turnId !== turnId) continue;
+    if (TOOL_CALL_EVENTS.has(event.kind)) {
+      for (const path of toolCallPaths(event.data)) add(path);
+    } else if (event.kind === "permission") {
+      for (const path of permissionPaths(event.data.locations, event.data.diffs)) add(path);
+    }
   }
   for (const permission of permissions ?? []) {
     if (permission.turnId !== turnId) continue;
-    for (const path of permissionPaths(permission)) add(path);
+    for (const path of permissionPaths(permission.locations, permission.diffs)) add(path);
   }
   return files.size;
 }

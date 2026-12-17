@@ -83,7 +83,7 @@ export function toUsageSnapshot(usage: AcpSessionUsage | null | undefined): Usag
   if (typeof usage.costAmount !== "number") {
     notes.push(i18n.t(($) => $.ai.acp.usage.costNotReported));
   }
-  if (windows.length === 0) {
+  if (windows.length === 0 && !snapshot.planMarkdown) {
     notes.push(i18n.t(($) => (
       (usage.rateLimits?.length ?? 0) > 0 ? $.ai.acp.usage.planWithoutUsage : $.ai.acp.usage.planNotReported
     )));

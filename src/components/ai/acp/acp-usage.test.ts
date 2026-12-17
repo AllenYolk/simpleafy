@@ -125,7 +125,9 @@ describe("CLI agent usage", () => {
   });
 
   it("keeps the plan text the agent printed", () => {
-    expect(toUsageSnapshot({ planMarkdown: "**Max plan**: 82% used" }).planMarkdown).toBe("**Max plan**: 82% used");
+    const snapshot = toUsageSnapshot({ planMarkdown: "**Max plan**: 82% used" });
+    expect(snapshot.planMarkdown).toBe("**Max plan**: 82% used");
+    expect(snapshot.notes).toEqual(["This agent has not reported a cost."]);
   });
 
   it("offers plan refresh only when the agent has /usage or /status", () => {

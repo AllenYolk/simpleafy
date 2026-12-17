@@ -90,6 +90,15 @@ describe("files the newest turn touched", () => {
     expect(countTurnTouchedFiles(events, permissions, "/paper")).toBe(3);
   });
 
+  it("keeps counting a permission's files once the card is answered", () => {
+    const events: AcpEvent[] = [
+      { ...event(1, "permission", { id: "p1", turnId: "turn", locations: ["refs.bib"], diffs: [{ path: "main.tex" }] }) },
+      { ...event(2, "permission_resolved", { id: "p1" }) },
+      { ...event(3, "turn_complete", { stopReason: "end_turn" }) },
+    ];
+    expect(countTurnTouchedFiles(events, [], "/paper")).toBe(2);
+  });
+
   it("ignores events that are not tool calls", () => {
     const events = [
       tool(1, { locations: [{ path: "main.tex" }] }),
