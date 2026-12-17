@@ -189,6 +189,12 @@
   },
   "toast": {
     "sharedBibliographySuspended": "Shared bibliography sync is waiting for active agent turns or unresolved changes.",
+    "suspendedTurn_one": "Sync is paused for {{count}} project while a CLI agent turn is active. It resumes by itself when the turn ends.",
+    "suspendedTurn_other": "Sync is paused for {{count}} projects while CLI agent turns are active. They resume by themselves when the turns end.",
+    "suspendedInterrupted_one": "Sync is paused for {{count}} project after an interrupted AI turn. Resolve it in the agent panel to resume sync.",
+    "suspendedInterrupted_other": "Sync is paused for {{count}} projects after interrupted AI turns. Resolve them in the agent panel to resume sync.",
+    "suspendedUnsettled_one": "Sync is paused for {{count}} project because changes an AI turn made outside the edit scope could not be reverted safely. Review them in the agent panel, then choose Resume sync in the cloud sync menu.",
+    "suspendedUnsettled_other": "Sync is paused for {{count}} projects because changes AI turns made outside the edit scope could not be reverted safely. Review them in the agent panel, then choose Resume sync in the cloud sync menu.",
     "sharedBibliographyConflict": "Shared bibliography conflict copies were saved: {{files}}",
     "synced": "Cloud sync complete.",
     "syncedHeld_one": "Synced. {{count}} project needs your attention.",
