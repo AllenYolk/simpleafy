@@ -1808,6 +1808,12 @@ impl AcpRuntime {
         if record.status != SessionStatus::Ready {
             return Err("Connect and sign in to this agent before sending a message.".into());
         }
+        if crate::agent_turns::has_unsettled_turn(&record.project_id) {
+            return Err(
+                "An interrupted turn is waiting to be resolved in this project. Resolve it before starting a new one."
+                    .into(),
+            );
+        }
         if session
             .state
             .lock()

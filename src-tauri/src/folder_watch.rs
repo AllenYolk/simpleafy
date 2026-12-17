@@ -720,6 +720,7 @@ fn watch_project_as(
     let outer_sink = Arc::clone(&sink);
     let sink: ChangeSink = Arc::new(move |change: FolderChange| {
         crate::linked_registry::note_changed(&change.project_id);
+        crate::agent_turns::note_observed_changes(&change.project_id, &change.paths);
         sink(change);
     });
     let plan = Plan {

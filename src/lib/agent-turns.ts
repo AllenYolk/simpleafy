@@ -42,6 +42,25 @@ export interface TurnChanges {
   unavailable: TurnUnavailable | null;
   scopeReconciliation?: ScopeReconciliation;
 }
+export interface PendingFile { path: string; change: TurnChangeKind | null; restorable: boolean }
+export interface InterruptedTurn {
+  snapshotId: string;
+  label: string;
+  openedMs: number;
+  changes: TurnChanges;
+  pending: PendingFile[];
+  unrecoverable?: string;
+  /** The turn's changes still have to be reviewed before it can settle. */
+  review: boolean;
+  /** Cloud sync stays paused for the project until the turn is settled. */
+  syncPaused: boolean;
+}
+export interface RestoreOutcome {
+  settled: boolean;
+  restored: number;
+  skipped: number;
+  projectState: ProjectStateChanged;
+}
 export interface TurnBegin { snapshotId: string | null; unavailable: TurnUnavailable | null }
 export type TurnFileState = "applied" | "undone" | "partial" | "edited";
 export interface TurnStatus { expired: boolean; files: { index: number; state: TurnFileState }[] }
@@ -94,6 +113,15 @@ export const agentTurnRevertUnits = (projectId: string, snapshotId: string, inde
   invoke<TurnUnitsResult>("agent_turn_revert_units", { projectId, snapshotId, index, ids, expectedGeneration });
 export const agentTurnRedoUnits = (projectId: string, snapshotId: string, index: number, ids: string[], expectedGeneration: number) =>
   invoke<TurnUnitsResult>("agent_turn_redo_units", { projectId, snapshotId, index, ids, expectedGeneration });
+
+/** Emitted with the project id once an interrupted turn has been reconciled. */
+export const AGENT_TURN_RECOVERY_EVENT = "agent-turn-recovery";
+
+export const agentTurnRecoveries = (projectId: string) => invoke<InterruptedTurn[]>("agent_turn_recoveries", { projectId });
+export const agentTurnRecoverRestore = (projectId: string, snapshotId: string, path: string, expectedGeneration: number) =>
+  invoke<RestoreOutcome>("agent_turn_recover_restore", { projectId, snapshotId, path, expectedGeneration });
+export const agentTurnRecoverSettle = (projectId: string, snapshotId: string, path: string | null) =>
+  invoke<boolean>("agent_turn_recover_settle", { projectId, snapshotId, path });
 
 const UNAVAILABLE: readonly TurnUnavailable[] = ["too_large", "too_many_files", "timeout", "error"];
 const SKIP_REASONS: readonly TurnSkipReason[] = ["too_large", "symlink", "unreadable", "cloud_placeholder", "store_full"];
@@ -187,4 +215,37 @@ export function turnChangesFrom(value: unknown): TurnChanges | null {
       ...(scopeLabel ? { scopeLabel } : {}),
     } } : {}),
   };
+}
+
+function pendingFileFrom(value: unknown): PendingFile | null {
+  const row = record(value);
+  if (!row || typeof row.path !== "string" || !row.path) return null;
+  // A file the comparison could not read or keep has no change kind.
+  const change = row.change == null ? null : oneOf(row.change, CHANGE_KINDS);
+  if (row.change != null && !change) return null;
+  return { path: row.path, change, restorable: row.restorable === true };
+}
+
+/** Reads the turns an earlier process left open, as the backend lists them. */
+export function interruptedTurnsFrom(value: unknown): InterruptedTurn[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry): InterruptedTurn[] => {
+    const row = record(entry);
+    const snapshotId = typeof row?.snapshotId === "string" && row.snapshotId ? row.snapshotId : null;
+    if (!row || !snapshotId) return [];
+    const changes = turnChangesFrom({ ...(record(row.changes) ?? {}), scopeReconciliation: row.scopeReconciliation });
+    if (!changes) return [];
+    return [{
+      snapshotId,
+      label: typeof row.label === "string" ? row.label : "",
+      openedMs: count(row.openedMs) ?? 0,
+      changes,
+      pending: Array.isArray(row.pending)
+        ? row.pending.map(pendingFileFrom).filter((file): file is PendingFile => file !== null)
+        : [],
+      ...(typeof row.unrecoverable === "string" && row.unrecoverable ? { unrecoverable: row.unrecoverable } : {}),
+      review: row.review === true,
+      syncPaused: row.syncPaused === true,
+    }];
+  });
 }

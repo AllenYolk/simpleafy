@@ -306,6 +306,17 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         }));
     }
     program_locator::start_background_probe();
+    // A turn an earlier process left open is kept out of cloud sync before
+    // anything can sync, then reconciled the way the normal path would.
+    crate::agent_turns::quarantine_interrupted_turns();
+    {
+        let handle = app.handle().clone();
+        tauri::async_runtime::spawn(async move {
+            use tauri::Manager as _;
+            let state = handle.state::<crate::state::AppState>();
+            crate::agent_turns::recover_all(&handle, &state).await;
+        });
+    }
     acp::attach(app.handle()).map_err(std::io::Error::other)?;
     if let Some(shim) = program_locator::planned_cli_shim() {
         acp::set_cli_program(shim);
@@ -560,6 +571,9 @@ pub fn run() {
             agent_turns::agent_turn_redo,
             agent_turns::agent_turn_revert_units,
             agent_turns::agent_turn_redo_units,
+            agent_turns::recovery::agent_turn_recoveries,
+            agent_turns::recovery::agent_turn_recover_restore,
+            agent_turns::recovery::agent_turn_recover_settle,
             agent::agent_complete,
             agent::agent_warm,
             agent::agent_cancel,

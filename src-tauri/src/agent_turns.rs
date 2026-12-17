@@ -1,4 +1,6 @@
 mod lines;
+mod open;
+pub(crate) mod recovery;
 mod scope;
 mod store;
 mod walk;
@@ -6,6 +8,10 @@ mod walk;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use recovery::{
+    has_unsettled_turn, quarantine_interrupted_turns, recover_all, recover_project,
+    sync_quarantined,
+};
 pub(crate) use scope::{
     format_reversion_notice, reconcile_scope, still_reverted, validate_scope, ResolvedScope,
     RevertedChange, ScopeReconciliation, TurnScope,
@@ -352,8 +358,15 @@ impl BeginTicket {
         } = std::mem::replace(&mut *state, TicketState::Abandoned)
         {
             close_turn(&project_id, &snapshot_id);
+            let _ = open::remove(&project_id, &snapshot_id);
         }
     }
+}
+
+/// Forgets every turn this process has open, the way a crash would.
+#[cfg(test)]
+pub(crate) fn forget_open_turns() {
+    open_turns().clear();
 }
 
 fn open_snapshot_ids(project_id: &str) -> BTreeSet<String> {
@@ -363,17 +376,68 @@ fn open_snapshot_ids(project_id: &str) -> BTreeSet<String> {
         .unwrap_or_default()
 }
 
+/// Snapshots that must survive retention: the turns this process has open and
+/// the turns an earlier process left open.
+fn protected_snapshot_ids(project_id: &str) -> BTreeSet<String> {
+    let mut ids = open_snapshot_ids(project_id);
+    ids.extend(
+        open::list(project_id)
+            .into_iter()
+            .map(|record| record.snapshot_id),
+    );
+    ids
+}
+
 pub(crate) fn note_app_write(project_id: &str, relative_path: &str) {
-    let mut open = open_turns();
-    let Some(turns) = open.get_mut(project_id) else {
-        return;
-    };
     let path = normalize_relative(relative_path);
     if path.is_empty() {
         return;
     }
-    for turn in turns.iter_mut() {
-        turn.app_writes.insert(path.clone());
+    let snapshot_ids: Vec<String> = {
+        let mut open = open_turns();
+        let Some(turns) = open.get_mut(project_id) else {
+            return;
+        };
+        for turn in turns.iter_mut() {
+            turn.app_writes.insert(path.clone());
+        }
+        turns.iter().map(|turn| turn.snapshot_id.clone()).collect()
+    };
+    let Ok(location) = crate::project_location::locate(project_id) else {
+        return;
+    };
+    for snapshot_id in snapshot_ids {
+        open::observe(
+            project_id,
+            &snapshot_id,
+            &location.root,
+            std::slice::from_ref(&path),
+            Limits::DEFAULT.max_file_bytes,
+            true,
+        );
+    }
+}
+
+/// What the folder watcher saw change while a turn was open. Whatever is
+/// written after the last observation cannot be told apart from the turn's own
+/// edits, so an interrupted turn never reverts it.
+pub(crate) fn note_observed_changes(project_id: &str, paths: &[String]) {
+    let snapshot_ids: Vec<String> = open_snapshot_ids(project_id).into_iter().collect();
+    if snapshot_ids.is_empty() {
+        return;
+    }
+    let Ok(location) = crate::project_location::locate(project_id) else {
+        return;
+    };
+    for snapshot_id in snapshot_ids {
+        open::observe(
+            project_id,
+            &snapshot_id,
+            &location.root,
+            paths,
+            Limits::DEFAULT.max_file_bytes,
+            false,
+        );
     }
 }
 
@@ -503,7 +567,7 @@ fn take_before(
         limits.keep_newest,
         keep_age_ms,
         now_ms,
-        &open_snapshot_ids(project_id),
+        &protected_snapshot_ids(project_id),
     );
     let started_ns = now_ns();
     let manifest_managed = manifest_is_managed(&location);
@@ -634,8 +698,19 @@ fn take_before(
         log(format!("Could not save a turn for Undo: {error}"));
         TurnUnavailable::Error
     })?;
+    // The open turn has to outlive the process: a crash before the turn settles
+    // is reconciled from this record on the next launch.
+    if let Err(error) = open::write(
+        project_id,
+        &open::OpenTurn::new(&snapshot.id, &snapshot.label, now_ms),
+    ) {
+        log(format!("Could not record the open turn: {error}"));
+        store.remove_snapshot(&snapshot.id);
+        return Err(TurnUnavailable::Error);
+    }
     if !ticket.open(project_id, &snapshot.id) {
         store.remove_snapshot(&snapshot.id);
+        let _ = open::remove(project_id, &snapshot.id);
         return Err(TurnUnavailable::Timeout);
     }
     Ok(snapshot.id)
@@ -686,10 +761,25 @@ pub(crate) fn finish_with(
         ..TurnChanges::default()
     };
     match compare_turn(project_id, snapshot_id, tool_paths, limits) {
-        Ok(changes) => changes,
+        Ok(changes) => {
+            settle_unscoped_turn(project_id, snapshot_id);
+            changes
+        }
         Err(code) => {
             close_turn(project_id, snapshot_id);
             unavailable(code)
+        }
+    }
+}
+
+/// A turn without a scope has nothing left to reconcile once it has been
+/// compared; a scoped turn stays on record until its reconciliation has run.
+fn settle_unscoped_turn(project_id: &str, snapshot_id: &str) {
+    if open::read(project_id, snapshot_id).is_some_and(|record| record.scope.is_none()) {
+        if let Err(error) = open::remove(project_id, snapshot_id) {
+            log(format!(
+                "Could not clear the record of a finished turn: {error}"
+            ));
         }
     }
 }
@@ -1592,7 +1682,7 @@ pub(crate) fn record_tool_edit(
         limits.keep_newest,
         limits.keep_age.as_millis() as u64,
         now,
-        &open_snapshot_ids(project),
+        &protected_snapshot_ids(project),
     );
     let mut budget = Budget::known(used, limits.store_bytes);
     let mut side = |text: &str| -> Result<Side, String> {
