@@ -252,6 +252,27 @@ fn split_comment(line: &str) -> (&str, &str) {
     (line, "")
 }
 
+/// Read one source file for flattening. A file that cannot be read is an error
+/// naming the file, never empty content: an empty read would make latexdiff
+/// report the whole file as added or deleted.
+fn read_source_text(root_dir: &Path, file_path: &Path) -> Result<String, String> {
+    std::fs::read_to_string(file_path).map_err(|error| {
+        let shown = file_path
+            .strip_prefix(root_dir)
+            .unwrap_or(file_path)
+            .display()
+            .to_string()
+            .replace('\\', "/");
+        let reason = match error.kind() {
+            std::io::ErrorKind::InvalidData => "it is not valid UTF-8".to_string(),
+            std::io::ErrorKind::PermissionDenied => "permission was denied".to_string(),
+            std::io::ErrorKind::NotFound => "it is no longer there".to_string(),
+            _ => error.to_string(),
+        };
+        format!("could not read {shown} ({reason})")
+    })
+}
+
 fn flatten_recursive(
     root_dir: &Path,
     file_path: &Path,
@@ -261,10 +282,7 @@ fn flatten_recursive(
     if depth > 24 || visiting.iter().any(|p| p == file_path) {
         return Ok(String::new());
     }
-    let content = match std::fs::read_to_string(file_path) {
-        Ok(text) => text,
-        Err(_) => return Ok(String::new()),
-    };
+    let content = read_source_text(root_dir, file_path)?;
     visiting.push(file_path.to_path_buf());
     let current_dir = file_path.parent().unwrap_or(root_dir);
     let mut out = String::with_capacity(content.len());
@@ -328,11 +346,24 @@ fn flatten_recursive(
 
 fn flatten_latex_document(root_dir: &Path, main_rel: &str) -> Result<String, String> {
     let main_path = root_dir.join(main_rel);
-    if !main_path.is_file() {
+    if !main_path.exists() {
         return Ok(String::new());
+    }
+    if !main_path.is_file() {
+        return Err(format!("{main_rel} is not a file"));
     }
     let mut visiting = Vec::new();
     flatten_recursive(root_dir, &main_path, &mut visiting, 0)
+}
+
+/// Flatten one revision for the diff, naming the revision and what the author
+/// can do instead when a source file cannot be read.
+fn flatten_revision(root_dir: &Path, main_rel: &str, side: &str) -> Result<String, String> {
+    flatten_latex_document(root_dir, main_rel).map_err(|error| {
+        format!(
+            "Diff PDF stopped: {error} in the {side} revision. Comparing without it would show its content as added or deleted. Fix the file and try again, or turn off Expand included files in Settings to compare the main document only."
+        )
+    })
 }
 
 fn build_latexdiff_args(opts: &ValidatedOptions, old_tex: &Path, new_tex: &Path) -> Vec<String> {
@@ -1038,8 +1069,29 @@ pub async fn latexdiff_generate(
     let (old_input, new_input) = if validated.flatten {
         let old_flat = run_dir.join("old-flattened.tex");
         let new_flat = run_dir.join("new-flattened.tex");
-        let old_text = flatten_latex_document(&old_dir, &main_doc)?;
-        let new_text = flatten_latex_document(&new_dir, &main_doc)?;
+        let flattened = flatten_revision(&old_dir, &main_doc, "left").and_then(|old_text| {
+            let new_text = flatten_revision(&new_dir, &main_doc, "right")?;
+            Ok((old_text, new_text))
+        });
+        let (old_text, new_text) = match flattened {
+            Ok(pair) => pair,
+            Err(summary) => {
+                let _ = std::fs::remove_dir_all(&run_dir);
+                return Ok(LatexdiffGenerateResult {
+                    ok: false,
+                    stage: "flatten".into(),
+                    run_id: None,
+                    has_pdf: false,
+                    has_diff_tex: false,
+                    tool_source,
+                    error_summary: Some(summary),
+                    log: String::new(),
+                    errors: Vec::new(),
+                    diagnostics: Vec::new(),
+                    elapsed_ms: elapsed(),
+                });
+            }
+        };
         std::fs::write(&old_flat, old_text)
             .map_err(|e| format!("Could not write flattened old document: {e}"))?;
         std::fs::write(&new_flat, new_text)
@@ -1384,6 +1436,56 @@ mod tests {
             b"LEGACYPNG"
         );
         assert!(build_dir.join("refs.bib").is_file());
+    }
+
+    #[test]
+    fn flatten_reports_an_unreadable_input_instead_of_treating_it_as_empty() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("sections")).unwrap();
+        std::fs::write(
+            root.join("main.tex"),
+            "\\documentclass{article}\n\\begin{document}\n\\input{sections/intro}\n\\end{document}\n",
+        )
+        .unwrap();
+        // A chapter saved in an old encoding: present, but not readable as UTF-8.
+        std::fs::write(root.join("sections/intro.tex"), b"Na\xefve introduction.\n").unwrap();
+
+        let error = flatten_revision(root, "main.tex", "left").unwrap_err();
+        assert!(error.contains("sections/intro.tex"), "{error}");
+        assert!(error.contains("not valid UTF-8"), "{error}");
+        assert!(error.contains("left revision"), "{error}");
+        assert!(error.contains("Expand included files"), "{error}");
+    }
+
+    #[test]
+    fn flatten_reports_a_main_document_that_is_not_a_file() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("main.tex")).unwrap();
+
+        let error = flatten_revision(dir.path(), "main.tex", "right").unwrap_err();
+        assert!(error.contains("main.tex is not a file"), "{error}");
+        assert!(error.contains("right revision"), "{error}");
+    }
+
+    #[test]
+    fn flatten_still_expands_readable_inputs() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("sections")).unwrap();
+        std::fs::write(
+            root.join("main.tex"),
+            "\\begin{document}\n\\input{sections/intro}\n\\end{document}\n",
+        )
+        .unwrap();
+        std::fs::write(root.join("sections/intro.tex"), "Readable introduction.\n").unwrap();
+
+        let flattened = flatten_revision(root, "main.tex", "left").unwrap();
+        assert!(flattened.contains("Readable introduction."), "{flattened}");
+        assert!(
+            !flattened.contains("\\input{sections/intro}"),
+            "{flattened}"
+        );
     }
 
     #[cfg(target_os = "macos")]

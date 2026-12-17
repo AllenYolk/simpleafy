@@ -12,7 +12,8 @@ import {
 import { CompileControlsView } from "@/components/layout/CompileControls";
 import { LogPane } from "@/components/editor/LogPane";
 import { sendPreviewCommand, type PreviewWorkspaceCommand, type PreviewWorkspaceSnapshot } from "@/lib/preview-workspace";
-import { PREVIEW_FORWARD_EVENT, type PreviewForwardJump } from "@/lib/preview-forward";
+import { PREVIEW_FORWARD_EVENT, PREVIEW_INVERSE_FAILED_EVENT, type PreviewForwardJump, type PreviewInverseFailure } from "@/lib/preview-forward";
+import { notifyForwardDropped, notifyInverseProblem } from "@/features/synctex-notice";
 import { usesNativeDockMenu } from "@/lib/native-dock-shortcuts";
 import { matchesShortcut, useShortcutStore } from "@/store/shortcuts";
 import { LATEX_ENGINE } from "@/lib/document-engine";
@@ -462,14 +463,17 @@ export function PreviewWindow({
     if (disableNativeBridge) return;
     const forwardListener = listenHere<Partial<PreviewForwardJump> | null>(PREVIEW_FORWARD_EVENT, ({ payload }) => {
       const shown = previewDocumentRef.current?.checkpoint;
+      const forThisWindow = payload?.projectId === projectIdRef.current;
+      if (!payload?.hit || !Number.isInteger(payload.hit.page) || !forThisWindow) {
+        return;
+      }
       if (
-        !payload?.hit ||
-        !Number.isInteger(payload.hit.page) ||
-        payload.projectId !== projectIdRef.current ||
         !shown ||
         !isCompileSuccessCheckpoint(payload.checkpoint) ||
         !sameCompileOutput(shown, payload.checkpoint)
       ) {
+        // The editor window found the place, but this window shows another build.
+        notifyForwardDropped(!shown);
         return;
       }
       const { hit, spot = null, typst } = payload;
@@ -477,8 +481,13 @@ export function PreviewWindow({
         .then(({ showForwardTarget }) => showForwardTarget({ hit, spot, typst: typst === true }))
         .catch((error: unknown) => logError("synctex forward", error));
     });
+    const inverseFailureListener = listenHere<Partial<PreviewInverseFailure> | null>(PREVIEW_INVERSE_FAILED_EVENT, ({ payload }) => {
+      if (payload?.projectId !== projectIdRef.current || typeof payload.problem !== "string") return;
+      notifyInverseProblem(payload.problem as PreviewInverseFailure["problem"], payload.detail ?? "");
+    });
     return () => {
       void forwardListener.then((unlisten) => unlisten());
+      void inverseFailureListener.then((unlisten) => unlisten());
     };
   }, [disableNativeBridge]);
 

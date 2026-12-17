@@ -97,7 +97,7 @@ export function startEditorFollowsPdf(): () => void {
     const at = box ? placeAtTop(box) : null;
     if (!box || at === null || before?.projectId !== projectId || Math.abs(at - before.at) < MOVED_PAGES) return;
     const center = pointAt?.(box.left + box.width / 2, box.top + box.height / 2);
-    if (center) void inverseFromClick(center.page, center.x, center.y);
+    if (center) void inverseFromClick(center.page, center.x, center.y, undefined, null, undefined, { silent: true });
   });
 
   return () => {

@@ -362,14 +362,39 @@ describe("detached compile commands", () => {
       word: "model", wordContext: { before: "the ", after: " of" }, checkpoint,
     });
     await vi.waitFor(() => expect(mocks.setFocus).toHaveBeenCalledOnce());
-    expect(mocks.inverseFromClick.mock.calls).toEqual([[2, 30, 40, "model", checkpoint, { before: "the ", after: " of" }]]);
+    expect(mocks.inverseFromClick.mock.calls).toEqual([
+      [2, 30, 40, "model", checkpoint, { before: "the ", after: " of" }, { onFailure: expect.any(Function) }],
+    ]);
 
     mocks.inverseFromClick.mockResolvedValueOnce(false);
     command({ projectId: "current", action: "inverse", page: 1, x: 1, y: 2, word: 7, wordContext: "near", checkpoint });
     await vi.waitFor(() => expect(mocks.inverseFromClick).toHaveBeenCalledTimes(2));
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(mocks.inverseFromClick.mock.calls[1]).toEqual([1, 1, 2, undefined, checkpoint, undefined]);
+    expect(mocks.inverseFromClick.mock.calls[1]).toEqual([1, 1, 2, undefined, checkpoint, undefined, { onFailure: expect.any(Function) }]);
     expect(mocks.setFocus).toHaveBeenCalledOnce();
+    cleanup();
+  });
+
+  it("tells the preview window why a click on its PDF did not jump", async () => {
+    const checkpoint = createCompileSuccessCheckpoint({
+      projectId: "current", mainDocument: "main.tex", projectRevision: 3, requestGeneration: 4,
+      outputKind: "standard", producerId: "main", outputRevision: 7, outputId: "pdf-v1:7:0123456789abcdef", previousCompletedAt: null,
+    });
+    const cleanup = await startPreviewWorkspaceBridge();
+    mocks.inverseFromClick.mockImplementationOnce(async (...args: unknown[]) => {
+      const options = args[6] as { onFailure?: (problem: string, detail: string) => void };
+      options.onFailure?.("no-hit", "");
+      return false;
+    });
+
+    mocks.handlers.get("preview:command")?.({
+      payload: { projectId: "current", action: "inverse", page: 2, x: 30, y: 40, checkpoint },
+    });
+
+    await vi.waitFor(() => expect(mocks.emitTo).toHaveBeenCalledWith("preview", "preview:inverse-failed", {
+      projectId: "current", problem: "no-hit", detail: "",
+    }));
+    expect(mocks.setFocus).not.toHaveBeenCalled();
     cleanup();
   });
 

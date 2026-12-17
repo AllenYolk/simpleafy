@@ -36,40 +36,56 @@ import {
 import { resolveEffectiveMainDoc } from "@/lib/tex-root";
 import { engineSyncsPath } from "@/lib/document-engine";
 import { resolveCompilePath } from "@/lib/compile-file-path";
+import { describeError } from "@/lib/app-error";
 import { logError } from "@/lib/log";
 import { openProjectLocation } from "@/lib/open-location";
+import {
+  notifyForwardProblem,
+  notifyInverseProblem,
+  type ContextProblem,
+  type InverseProblem,
+} from "./synctex-notice";
 
 type SyncTexContext = readonly [
   CompileSuccessCheckpoint,
   CompileSourceSnapshot | null,
 ];
 
+interface ContextResult {
+  readonly context: SyncTexContext | null;
+  readonly problem: ContextProblem | null;
+}
+
 function currentSyncTexContext(
   expectedCheckpoint: CompileSuccessCheckpoint | null = null,
-): SyncTexContext | null {
+): ContextResult {
   const compile = useCompileStore.getState();
   const checkpoint = compile.lastCompileCheckpoint;
   const files = useFilesStore.getState();
+  if (!checkpoint) return { context: null, problem: "not-compiled" };
   if (
-    !checkpoint ||
-    (expectedCheckpoint &&
-      !sameCompileOutput(checkpoint, expectedCheckpoint)) ||
-    files.projectId !== checkpoint.projectId ||
-    resolveEffectiveMainDoc().mainDoc !== checkpoint.mainDocument
+    expectedCheckpoint &&
+    !sameCompileOutput(checkpoint, expectedCheckpoint)
   ) {
-    return null;
+    return { context: null, problem: "other-output" };
+  }
+  if (files.projectId !== checkpoint.projectId) {
+    return { context: null, problem: "other-project" };
+  }
+  if (resolveEffectiveMainDoc().mainDoc !== checkpoint.mainDocument) {
+    return { context: null, problem: "main-doc-changed" };
   }
   const fresh: boolean = isCompileCheckpointCurrent(checkpoint);
   if (fresh) {
-    return [checkpoint, null];
+    return { context: [checkpoint, null], problem: null };
   }
   const snapshot = compile.compiledSources;
-  if (!snapshot) return null;
-  return [checkpoint, snapshot];
+  if (!snapshot) return { context: null, problem: "stale" };
+  return { context: [checkpoint, snapshot], problem: null };
 }
 
 function sameOutputShown(context: SyncTexContext): boolean {
-  return currentSyncTexContext(context[0]) !== null;
+  return currentSyncTexContext(context[0]).context !== null;
 }
 
 function currentSource(path: string): string | null {
@@ -113,7 +129,7 @@ async function mapStaleLine(
 export function canUseSyncTexForCheckpoint(
   checkpoint: CompileSuccessCheckpoint | null,
 ): boolean {
-  return currentSyncTexContext(checkpoint) !== null;
+  return currentSyncTexContext(checkpoint).context !== null;
 }
 
 function pdfInOwnWindow(projectId: string | null): boolean {
@@ -180,17 +196,21 @@ export async function forwardFromCursor() {
   const files = useFilesStore.getState();
   const { projectId, activePath } = files;
   const mainDoc = resolveEffectiveMainDoc().mainDoc;
-  if (!files.engineLoaded || !engineSyncsPath(files.engine, activePath)) return;
-  if (!projectId || !activePath) {
-    void logError("synctex forward", "no active project/file");
-    return;
+  if (!files.engineLoaded) return;
+  if (!engineSyncsPath(files.engine, activePath)) {
+    return notifyForwardProblem("unsupported");
   }
-  const context = currentSyncTexContext();
-  if (!context) return;
+  if (!projectId || !activePath) {
+    return notifyForwardProblem("no-file");
+  }
+  const { context, problem } = currentSyncTexContext();
+  if (!context) {
+    return notifyForwardProblem(problem ?? "stale");
+  }
   const line = getCurrentLine();
   if (line == null) {
     void logError("synctex forward", "could not determine cursor line");
-    return;
+    return notifyForwardProblem("no-line");
   }
   const spot = wordAtCursor();
   try {
@@ -198,19 +218,19 @@ export async function forwardFromCursor() {
     let compiledLine = line;
     if (context[1]) {
       const mapped = await mapStaleLine(context[1], activePath, line, true);
-      if (!mapped) return;
+      if (!mapped) return notifyForwardProblem("unmapped");
       compiledPath = mapped[0];
       compiledLine = mapped[2];
     }
     const rect = await synctexForward(projectId, mainDoc, compiledPath, compiledLine);
     const stillCurrent = () => sameOutputShown(context);
-    if (!stillCurrent()) return;
+    if (!stillCurrent()) return notifyForwardProblem("superseded");
     if (!rect) {
       void logError(
         "synctex forward",
         `no SyncTeX rect for ${compiledPath}:${compiledLine}`,
       );
-      return;
+      return notifyForwardProblem("no-hit");
     }
     if (pdfInOwnWindow(projectId)) {
       await sendPreviewForward({ projectId, checkpoint: context[0], hit: rect, spot, typst: false });
@@ -220,6 +240,7 @@ export async function forwardFromCursor() {
     if (stillCurrent()) gotoRect(target);
   } catch (e) {
     void logError("synctex forward", e);
+    notifyForwardProblem("failed", describeError(e));
   }
 }
 
@@ -243,25 +264,30 @@ export async function openFileAndGotoLine(file: string | null, line: number, col
 
 const INVERSE_MAP_ATTEMPTS = 4;
 
+type InverseResolution =
+  | { readonly target: { path: string | null; line: number } }
+  | { readonly problem: "outside-project" | "unmapped" | "superseded" };
+
 async function resolveInverseTarget(
   context: SyncTexContext,
   hitFile: string,
   hitLine: number,
-): Promise<{ path: string | null; line: number } | null> {
+): Promise<InverseResolution> {
   const snapshot = context[1];
   if (!snapshot) {
     const path = hitFile
       ? resolveCompilePath(hitFile, currentProjectSourcePaths())
       : useFilesStore.getState().activePath;
-    if (hitFile && !path) return null;
-    return { path, line: hitLine };
+    if (hitFile && !path) return { problem: "outside-project" };
+    return { target: { path, line: hitLine } };
   }
   for (let attempt = 0; attempt < INVERSE_MAP_ATTEMPTS; attempt += 1) {
     const mapped = await mapStaleLine(snapshot, hitFile, hitLine, false);
-    if (!mapped || !sameOutputShown(context)) return null;
-    if (currentSource(mapped[1]) === mapped[3]) return { path: mapped[1], line: mapped[2] };
+    if (!mapped) return { problem: "unmapped" };
+    if (!sameOutputShown(context)) return { problem: "superseded" };
+    if (currentSource(mapped[1]) === mapped[3]) return { target: { path: mapped[1], line: mapped[2] } };
   }
-  return null;
+  return { problem: "unmapped" };
 }
 
 async function focusInverseTarget(
@@ -299,31 +325,37 @@ interface InverseTarget {
   column: number | null;
 }
 
+interface InverseProblemResult {
+  readonly problem: InverseProblem;
+  readonly detail?: string;
+}
+
 async function resolveInverse(
   page: number,
   x: number,
   y: number,
   expectedCheckpoint: CompileSuccessCheckpoint | null,
   beforeLookup?: () => void,
-): Promise<{ context: SyncTexContext; target: InverseTarget } | null> {
+): Promise<{ context: SyncTexContext; target: InverseTarget } | InverseProblemResult | null> {
   const store = useFilesStore.getState();
   const { projectId } = store;
   if (!projectId) return null;
   if (!store.engineLoaded || !store.engine.capabilities.supports_synctex) return null;
-  const context = currentSyncTexContext(expectedCheckpoint);
-  if (!context) return null;
+  const { context, problem } = currentSyncTexContext(expectedCheckpoint);
+  if (!context) return { problem: problem ?? "stale" };
   beforeLookup?.();
   const mainDoc = resolveEffectiveMainDoc().mainDoc;
   try {
     const hit = await synctexInverse(projectId, mainDoc, page, x, y);
-    const latest = hit && currentSyncTexContext(context[0]);
-    if (!hit || !latest) return null;
-    const target = await resolveInverseTarget(latest, hit.file, hit.line);
-    if (!target) return null;
-    return { context: latest, target: { ...target, column: null } };
+    if (!hit) return { problem: "no-hit" };
+    const latest = currentSyncTexContext(context[0]).context;
+    if (!latest) return { problem: "superseded" };
+    const resolved = await resolveInverseTarget(latest, hit.file, hit.line);
+    if ("problem" in resolved) return { problem: resolved.problem, detail: hit.file };
+    return { context: latest, target: { ...resolved.target, column: null } };
   } catch (e) {
     void logError("synctex inverse", e);
-    return null;
+    return { problem: "failed", detail: describeError(e) };
   }
 }
 
@@ -333,7 +365,14 @@ export async function sourceLineAt(
   y: number,
   expectedCheckpoint: CompileSuccessCheckpoint | null = null,
 ): Promise<InverseTarget | null> {
-  return (await resolveInverse(page, x, y, expectedCheckpoint))?.target ?? null;
+  const resolved = await resolveInverse(page, x, y, expectedCheckpoint);
+  return resolved && "target" in resolved ? resolved.target : null;
+}
+
+export interface InverseOptions {
+  /** Skip the notice, for a jump the author did not ask for. */
+  readonly silent?: boolean;
+  readonly onFailure?: (problem: InverseProblem, detail: string) => void;
 }
 
 export async function inverseFromClick(
@@ -343,6 +382,7 @@ export async function inverseFromClick(
   word?: string,
   expectedCheckpoint: CompileSuccessCheckpoint | null = null,
   wordContext?: WordContext,
+  options: InverseOptions = {},
 ) {
   const store = useFilesStore.getState();
   const resolved = await resolveInverse(page, x, y, expectedCheckpoint, () => {
@@ -350,13 +390,23 @@ export async function inverseFromClick(
     if (word && currentLine != null) selectWordNearLine(currentLine, word, wordContext);
   });
   if (!resolved) return false;
+  if ("problem" in resolved) {
+    const detail = resolved.detail ?? "";
+    if (!options.silent) notifyInverseProblem(resolved.problem, detail);
+    options.onFailure?.(resolved.problem, detail);
+    return false;
+  }
   const { context, target } = resolved;
   try {
-    if (!(await focusInverseTarget(store, context, target.path))) return false;
+    if (!(await focusInverseTarget(store, context, target.path))) {
+      if (!options.silent) notifyInverseProblem("superseded");
+      return false;
+    }
     placeInverseCursor(target.line, target.column, word, wordContext);
     return true;
   } catch (e) {
     void logError("synctex inverse", e);
+    if (!options.silent) notifyInverseProblem("failed", describeError(e));
     return false;
   }
 }
@@ -373,7 +423,7 @@ export function compiledSourceText(
   path: string,
   expectedCheckpoint: CompileSuccessCheckpoint | null = null,
 ): CompiledSource | null {
-  const context = currentSyncTexContext(expectedCheckpoint);
+  const context = currentSyncTexContext(expectedCheckpoint).context;
   const snapshot = context?.[1] ?? useCompileStore.getState().compiledSources;
   const compiledPath = snapshot ? resolveCompilePath(path, Object.keys(snapshot.texts)) : null;
   const current = currentSource(path);

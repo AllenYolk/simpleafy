@@ -267,6 +267,13 @@
     "skip": "Don't update",
     "failed_one": "{{count}} file changed after the move or couldn't be saved. It still uses the old path.",
     "failed_other": "{{count}} files changed after the move or couldn't be saved. They still use the old path.",
-    "close": "Close without updating references"
+    "close": "Close without updating references",
+    "alwaysUpdated_one": "Updated {{count}} reference in {{files}} after moving {{from}} to {{to}}.",
+    "alwaysUpdated_other": "Updated {{count}} references in {{files}} after moving {{from}} to {{to}}.",
+    "alwaysIncomplete_one": "Updated {{count}} reference after moving {{from}} to {{to}}. Not updated, may still use the old path: {{notUpdated}}.",
+    "alwaysIncomplete_other": "Updated {{count}} references after moving {{from}} to {{to}}. Not updated, may still use the old path: {{notUpdated}}.",
+    "alwaysFailed": "Nothing was updated after moving {{from}} to {{to}}. Not updated, may still use the old path: {{notUpdated}}.",
+    "alwaysScanFailed": "Could not check references after moving {{from}} to {{to}}. Files may still use the old path.",
+    "moreCount": "+{{count}} more"
   }
 }

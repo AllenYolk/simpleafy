@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EntryRenamedEvent } from "@/store/files";
 import { useFileReferencesStore } from "@/store/file-references";
 import { useSettingsStore } from "@/store/settings";
+import { useToastStore } from "@/store/toast";
 
 const mocks = vi.hoisted(() => ({
   readProjectSources: vi.fn(),
@@ -98,6 +99,7 @@ beforeEach(() => {
   mocks.getEditorDocumentPath.mockReturnValue(null);
   useFileReferencesStore.getState().clear();
   useSettingsStore.getState().setFileMoveReferences("ask");
+  useToastStore.getState().reset();
 });
 
 afterEach(() => {
@@ -122,7 +124,7 @@ describe("followRename", () => {
     expect(mocks.writeProjectFile).not.toHaveBeenCalled();
   });
 
-  it("updates silently when set to always", async () => {
+  it("updates without a prompt when set to always", async () => {
     useSettingsStore.getState().setFileMoveReferences("always");
     disk({ "main.tex": "\\input{chapters/a}", "chapters/a.tex": "" });
     await followRename(renameEvent("chapters/a.tex", "chapters/b.tex", ["main.tex", "chapters/a.tex"]));
@@ -147,6 +149,74 @@ describe("followRename", () => {
     await vi.waitFor(() => expect(useFileReferencesStore.getState().queue).toHaveLength(1));
     stop();
     expect(mocks.listeners).toHaveLength(0);
+  });
+});
+
+describe("always update notifications", () => {
+  it("names the files it rewrote", async () => {
+    useSettingsStore.getState().setFileMoveReferences("always");
+    disk({ "main.tex": "\\input{chapters/a}", "chapters/a.tex": "" });
+    await followRename(renameEvent("chapters/a.tex", "chapters/b.tex", ["main.tex", "chapters/a.tex"]));
+
+    const [notice] = useToastStore.getState().toasts;
+    expect(notice).toMatchObject({ kind: "info" });
+    expect(notice.message).toBe(
+      "Updated 1 reference in main.tex after moving chapters/a.tex to chapters/b.tex.",
+    );
+  });
+
+  it("names files it could not update instead of only logging them", async () => {
+    useSettingsStore.getState().setFileMoveReferences("always");
+    disk({ "main.tex": "\\includegraphics{figs/a}", "figs/a.png": "" });
+    mocks.readFileContent.mockResolvedValue("\\includegraphics{figs/a}\nnew text");
+    await followRename(renameEvent("figs/a.png", "figs/b.png", ["main.tex", "figs/a.png"]));
+
+    expect(mocks.writeProjectFile).not.toHaveBeenCalled();
+    const [notice] = useToastStore.getState().toasts;
+    expect(notice).toMatchObject({ kind: "error", sticky: true });
+    expect(notice.message).toBe(
+      "Nothing was updated after moving figs/a.png to figs/b.png. Not updated, may still use the old path: main.tex.",
+    );
+  });
+
+  it("names reference sources it could not read", async () => {
+    useSettingsStore.getState().setFileMoveReferences("always");
+    disk({ "main.tex": "\\input{chapters/a}", "chapters/a.tex": "", "notes.tex": "\\input{chapters/a}" });
+    mocks.readProjectSources.mockImplementation(async (_projectId: string, paths: readonly string[]) => ({
+      texts: Object.fromEntries(
+        paths.flatMap((path) => (path === "notes.tex" ? [] : [[path, path === "main.tex" ? "\\input{chapters/a}" : ""]])),
+      ),
+      unreadable: new Set(["notes.tex"]),
+    }));
+    await followRename(
+      renameEvent("chapters/a.tex", "chapters/b.tex", ["main.tex", "chapters/a.tex", "notes.tex"]),
+    );
+
+    const [notice] = useToastStore.getState().toasts;
+    expect(notice).toMatchObject({ kind: "error", sticky: true });
+    expect(notice.message).toBe(
+      "Updated 1 reference after moving chapters/a.tex to chapters/b.tex. Not updated, may still use the old path: notes.tex.",
+    );
+  });
+
+  it("reports a scan that failed", async () => {
+    useSettingsStore.getState().setFileMoveReferences("always");
+    mocks.readProjectSources.mockRejectedValueOnce(new Error("read failed"));
+    await followRename(renameEvent("chapters/a.tex", "chapters/b.tex", ["main.tex", "chapters/a.tex"]));
+
+    const [notice] = useToastStore.getState().toasts;
+    expect(notice).toMatchObject({ kind: "error", sticky: true });
+    expect(notice.message).toBe(
+      "Could not check references after moving chapters/a.tex to chapters/b.tex. Files may still use the old path.",
+    );
+  });
+
+  it("says nothing while the author is still asked", async () => {
+    disk({ "main.tex": "\\input{chapters/a}", "chapters/a.tex": "" });
+    await followRename(renameEvent("chapters/a.tex", "chapters/b.tex", ["main.tex", "chapters/a.tex"]));
+
+    expect(useFileReferencesStore.getState().queue).toHaveLength(1);
+    expect(useToastStore.getState().toasts).toEqual([]);
   });
 });
 

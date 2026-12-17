@@ -9,6 +9,8 @@ Press ⌘Enter to compile. Press ⌥⌘P to show or hide the preview. In a narro
 
 SyncTeX uses the last successful build. Simpleafy adjusts jumps for nearby edits. If a jump lands in the wrong paragraph after a large change, compile again.
 
+When a jump cannot be made, Simpleafy says why and what to do instead: compile again after a large change, click on typeset text, or open a source file first.
+
 ## Read and search
 
 | Task | Action |
