@@ -21,9 +21,10 @@ export function ResearchAssistant() {
 
   return (
     <AssistantShellProvider leading={null}>
-      <div className="flex h-full min-h-0 flex-col bg-[var(--surface-card)]" data-testid="research-assistant">
+      <div className="flex h-full min-h-0 flex-col bg-[var(--surface-card)]" data-testid="research-assistant" data-tour="ai-panel">
         <AssistantShellHeader
           data-testid="acp-assistant-header"
+          data-tour="ai-panel-header"
           leading={<AssistantShellAcpIdentity projectId={projectId} />}
           actions={<AssistantShellAcpActions projectId={projectId} />}
         />

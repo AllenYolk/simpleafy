@@ -46,6 +46,8 @@ To check the manuscript as a whole, run [Consistency check](Preflight.md#run-a-c
 
 Agents use their own models and sign-in. In **Settings → CLI Agents**, use **Find more agents** to search the registry or **Register a custom agent** to enter a command.
 
+The first time the agent panel opens, a short tour points out the panel, the CLI agent, the three-track timeline, the scope bar and the instruction box. It sends nothing, stops when the panel closes and starts over the next time the panel opens. It does not run while **Disable AI** is on.
+
 ## Install a CLI agent
 
 When Simpleafy can't find an agent's command line tool, the agent's card shows the vendor's own install command and a link to its instructions, in Settings and in the agent panel. The commands below are the vendors' installers for macOS.

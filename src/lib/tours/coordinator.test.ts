@@ -33,17 +33,16 @@ describe("tour coordinator", () => {
     ).toBe("blocked");
   });
 
-  it("does not auto-start a tour inside Settings or on the Agent panel", () => {
+  it("does not auto-start a tour inside Settings, and starts the Agent panel tour on its panel", () => {
     const state = defaultPersistedTourState();
-    for (const context of ["settings", "ai"] as const) {
-      expect(evaluateTour(state, context, ready)).toEqual({
-        tourId: null,
-        reason: "not-pending",
-      });
-    }
+    expect(evaluateTour(state, "settings", ready)).toEqual({
+      tourId: null,
+      reason: "not-pending",
+    });
+    expect(evaluateTour(state, "ai", ready)).toEqual({ tourId: "ai", reason: "ready" });
   });
 
-  it("keeps the AI settings tour out of the settings context while AI is off", () => {
+  it("keeps the AI tours out of their contexts while AI is off", () => {
     const state = defaultPersistedTourState();
     const aiOff = { ...ready, aiEnabled: false };
     expect(toursForContext("settings", true).map((tour) => tour.id)).toEqual([
@@ -52,6 +51,11 @@ describe("tour coordinator", () => {
     ]);
     expect(toursForContext("settings", false).map((tour) => tour.id)).toEqual(["settings"]);
     expect(evaluateTour(state, "settings", aiOff)).toEqual({
+      tourId: null,
+      reason: "not-pending",
+    });
+    expect(toursForContext("ai", false)).toEqual([]);
+    expect(evaluateTour(state, "ai", aiOff)).toEqual({
       tourId: null,
       reason: "not-pending",
     });
