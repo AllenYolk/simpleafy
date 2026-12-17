@@ -8,7 +8,7 @@
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 [![Platform: macOS Apple Silicon](https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-111111.svg)](https://github.com/AllenYolk/simpleafy/releases)
 
-Simpleafy is a LaTeX editor for Apple Silicon Macs. Open a folder of `.tex` files, compile with the bundled Tectonic engine and review the PDF alongside the source. The interface is in English.
+Simpleafy is a LaTeX editor for Apple Silicon Macs with macOS 11 or later. Open a folder of `.tex` files, compile with the bundled Tectonic engine and review the PDF alongside the source. The interface is in English.
 
 [**Compile your first PDF**](docs/README.md#compile-your-first-pdf) · [Keyboard shortcuts](docs/KeyboardShortcuts.md) · [Troubleshooting](docs/features.md)
 

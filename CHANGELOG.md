@@ -2,6 +2,75 @@
 
 All notable changes to Simpleafy are documented in this file.
 
+## [Unreleased]
+
+Everything merged after the 0.7.2 version bump, plus the distribution preparation in this branch.
+
+### Added
+- **Bibliography verification after agent turns**: changed entries are verified against authoritative records, and the findings can be reviewed and applied (#266, #267).
+- **Bibliography freeze**: project bibliography files can be frozen and unfrozen, so a turn cannot rewrite them (#270).
+- **latexdiff Diff PDF**: a marked-up PDF of two versions, compiled in isolation and shown in a preview mode (#271).
+- **Shared bibliography**: entries shared across projects, synced through cloud sync with conflict copies (#272, #273).
+- **MiniMax China** as a writing AI provider through the Anthropic Messages API (#292).
+- **Engine settings hierarchy**: engine defaults are separate from TeX and latexdiff details, package search is scoped to the active TeX environment, and latexdiff styles and advanced options appear on search or errors (#293).
+- **CLI agent access**: Full access can be authorized per session or for a trusted project, and offered from the permission picker (#298).
+- **Disable AI master switch**: one switch in **Settings → General** turns every AI feature off (#311).
+- **First run**: the welcome screen can be dismissed and leads to the writing paths, and the settings tours start on request (#313).
+- **Licences in the app bundle**: `LICENSE`, `NOTICE`, `THIRD_PARTY_LICENSES.md` and the notice, licence text and hardening script of the modified Biber sidecar ship in `Contents/Resources/resources/licenses/`.
+
+### Changed
+- The bibliography is tidied after a turn is reconciled (#269).
+- The Diff view wraps lines, reverts single hunks and compares several versions and files (#268).
+- The citations sidebar opens the bibliography directly (#294).
+- Appearance keeps only the Simpleafy light and dark palettes (#286).
+- A checkpoint restore first saves a **Before restore** checkpoint, and a failed save keeps Simpleafy open and asks before it quits (#310).
+- A turn interrupted by a crash is reconciled on the next launch and kept out of cloud sync until it is settled (#312).
+- An unanswered permission card expires and stops its own turn, **Settings → CLI Agents** has the silent-agent cap and two experimental toggles, and the top bar shows why sync is held with a way to resume it (#315).
+- The minimum macOS version is 11.0. An Intel Mac or an older macOS gets an alert that names the requirement instead of a system error.
+- **Settings → Help & About** says that Simpleafy does not update itself, where projects and checkpoints live, and that nothing backs them up automatically.
+- The user guide explains the first launch on a Mac that has not seen Simpleafy before, and the release notes state which Developer ID and notarization steps a distributed build needs.
+
+### Fixed
+- The editor no longer indents wrapped lines (#274).
+- Reference tab tooltips show view names and counts (#277).
+- The welcome card is sized to its content and the stale preview status is simpler (#278).
+- Explorer icons for sibling files and folders are aligned (#283).
+- Failed commands stay out of collapsed step summaries (#298).
+- A scoped turn is no longer blocked by an unrelated skipped file, a retargeted symbolic link is reported, and CLI agent setup says where to install each agent (#314).
+- Returning to an unchanged source keeps the mapped scope, and the editor and preview do less redundant work (#307).
+
+### Removed
+- Inert collaboration controls in single-user views and the disconnected built-in chat rollout storage (#304, #306).
+- Custom provider suggestions in settings (#287).
+
+## [0.7.2] - 2026-12-12
+
+### Added
+- **Bibliography verification**: BibTeX entries are verified against authoritative records, resolving an exact Crossref DOI before a title search (#249).
+- **Project source export**: a `.zip` of the project's source from the backend and the UI (#250).
+- **Agent bibliography workflow**: the bibliography skill requires resolved records (#251).
+- **Word-count bar**: a persistent bar under the editor with a statistics popover (#252).
+- **Library surfaces**: floating card surfaces with a centred search (#255).
+
+### Changed
+- Input focus rings are unified and composite inputs show an outer focus ring (#257, #258, #261).
+- The editor offers the classic high-contrast system syntax palette and a Studio Muted theme (#259).
+- Preflight run chips, batch action, cards and signal checkboxes are calmer (#260).
+- Sidebar section headers and parent-child indents are clearer (#263).
+
+### Fixed
+- Collinear pane splits are flattened, so a divider resizes only the adjacent panes (#248).
+- The library header keeps room for the window controls and bulk delete at 900 px (#256).
+- Source Control no longer shows the sidebar background (#262).
+- Baseline frontend tests and the rem-scalable text and tooltip guards were repaired (#264).
+
+### Removed
+- **Conference deadlines**: the module, its seed data and the library's DEADLINE column are gone (#254). The countdown listed under 0.5.0 no longer exists.
+
+## [0.7.1] - 2026-12-11 and [0.7.0] - 2026-12-10
+
+These two versions were built before the first Simpleafy commit in this repository, so their changes are not listed here.
+
 ## [0.6.0] - 2026-12-09
 
 ### Added
@@ -15,7 +84,7 @@ All notable changes to Simpleafy are documented in this file.
 ### Added
 - **Scope contract & frozen-region reconciliation** (M2, ADR-0004): `Selection`, `Section`, `File`, and `Project` edit scopes for CLI agent turns, hatched frozen-region editor styling, automatic post-turn reversion of out-of-bounds change units, and dedicated out-of-bounds reversion badges.
 - **Three-track writing workflow** (M3, ADR-0003): Structure track (CLI agent + per-unit review), Paragraph track (inline selection rewrite diff), and Sentence track (paraphrase-gated candidates and annotate-only mode), unified into a single per-turn timeline with an honest turn summary.
-- **Minimalist workspace surfaces**: manuscript list home view with status, word count, and conference deadline countdown; monochrome single-accent design language; command-palette-first keyboard navigation across scopes, compilation, preflight, and sync.
+- **Minimalist workspace surfaces**: manuscript list home view with status, word count, and conference deadline countdown (removed in 0.7.2); monochrome single-accent design language; command-palette-first keyboard navigation across scopes, compilation, preflight, and sync.
 
 ### Removed
 - **M1 focused subtraction**: removed real-time multi-user collaboration, self-hosted server and browser app, Notes, Research Tasks, WYSIWYG visual editor, Typst/Quarto/Markdown engines, template marketplace, non-PDF export formats, updater/release matrices, and 21 non-English UI locales (ADR-0002).

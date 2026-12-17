@@ -1247,6 +1247,18 @@ function HelpSection() {
         </div>
       </section>
 
+      <section aria-labelledby="help-data-heading" className="space-y-2">
+        <h4
+          id="help-data-heading"
+          className="text-[0.6875rem] font-semibold uppercase tracking-wider text-muted-foreground"
+        >
+          {t(($) => $.shell.settings.help.dataTitle)}
+        </h4>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          {t(($) => $.shell.settings.help.dataNote)}
+        </p>
+      </section>
+
       <UpstreamAcknowledgmentCard />
     </div>
   );
