@@ -21,6 +21,7 @@
 //!      never self-deadlock.
 
 use super::store::{StoreError, StoreResult};
+use serde::Serialize;
 use std::collections::HashMap;
 use std::future::Future;
 use std::path::Path;
@@ -69,6 +70,19 @@ fn gate_for(project_id: &str) -> Arc<ProjectGate> {
 fn shared_gate() -> Arc<ProjectGate> {
     static SHARED: OnceLock<Arc<ProjectGate>> = OnceLock::new();
     Arc::clone(SHARED.get_or_init(|| Arc::new(ProjectGate::new())))
+}
+
+/// Why cloud sync is held for a project.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum BusyReason {
+    /// A primary CLI agent turn or its post-turn reconciliation is in flight.
+    Turn,
+    /// Frozen-region reconciliation is unsettled: it failed, timed out, left
+    /// unresolved files, or a scoped turn was aborted before settling. Sync
+    /// stays paused until a later clean scoped reconciliation or an explicit
+    /// resume by the author.
+    Quarantine,
 }
 
 /// RAII guard held for the entire duration of a primary CLI agent turn or
@@ -156,13 +170,26 @@ pub(crate) fn is_reconcile_blocked(project_id: &str) -> bool {
 /// unfinished background turn/reconciliation work, or unsettled frozen-region
 /// reconciliation quarantine.
 pub(crate) fn is_project_busy(project_id: &str) -> bool {
+    project_busy_reason(project_id).is_some()
+}
+
+/// Why cloud sync is held for `project_id`, or `None` when it is not held.
+/// An agent turn in flight outranks an older quarantine: the turn's own
+/// reconciliation either clears the quarantine or leaves it in place.
+pub(crate) fn project_busy_reason(project_id: &str) -> Option<BusyReason> {
     let gate = {
         let map = gates().lock().unwrap_or_else(PoisonError::into_inner);
         map.get(project_id).cloned()
     };
-    gate.is_some_and(|gate| {
+    gate.and_then(|gate| {
         let state = gate.state.lock().unwrap_or_else(PoisonError::into_inner);
-        state.active_turns > 0 || state.reconcile_blocked
+        if state.active_turns > 0 {
+            Some(BusyReason::Turn)
+        } else if state.reconcile_blocked {
+            Some(BusyReason::Quarantine)
+        } else {
+            None
+        }
     })
 }
 
@@ -402,7 +429,7 @@ pub(crate) async fn read_chunk_guarded(
 mod tests {
     use super::{
         clear_reconcile_blocked, enter_agent_turn, is_project_busy, is_reconcile_blocked,
-        mark_reconcile_blocked, SyncLease,
+        mark_reconcile_blocked, project_busy_reason, BusyReason, SyncLease,
     };
     use std::sync::{Arc, Barrier};
     use std::time::Duration;
@@ -460,5 +487,24 @@ mod tests {
         assert!(!is_reconcile_blocked(&project));
         assert!(!is_project_busy(&project));
         assert!(SyncLease::begin(&project, Some(reentrant)).is_some());
+    }
+
+    #[test]
+    fn a_busy_project_says_whether_a_turn_or_a_quarantine_holds_sync() {
+        let project = format!("gate-reason-{}", crate::cloud::engine::now_ms());
+        assert_eq!(project_busy_reason(&project), None);
+
+        let turn = enter_agent_turn(&project);
+        assert_eq!(project_busy_reason(&project), Some(BusyReason::Turn));
+        // A turn that starts over an older quarantine is still the reason.
+        mark_reconcile_blocked(&project);
+        assert_eq!(project_busy_reason(&project), Some(BusyReason::Turn));
+        drop(turn);
+        assert_eq!(project_busy_reason(&project), Some(BusyReason::Quarantine));
+        assert!(is_project_busy(&project));
+
+        clear_reconcile_blocked(&project);
+        assert_eq!(project_busy_reason(&project), None);
+        assert!(!is_project_busy(&project));
     }
 }

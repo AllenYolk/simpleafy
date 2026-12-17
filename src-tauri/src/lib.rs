@@ -1020,6 +1020,7 @@ pub fn run() {
             cloud::commands::cloud_set_enabled,
             cloud::commands::cloud_set_device_name,
             cloud::commands::cloud_sync_now,
+            cloud::commands::cloud_sync_suspension,
             cloud::commands::cloud_project_set_mode,
             cloud::commands::cloud_project_resolve_hold,
             cloud::commands::cloud_project_remove,

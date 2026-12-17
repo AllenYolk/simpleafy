@@ -368,6 +368,8 @@
     "notice": {
       "empty_turn": "The agent ended its turn without replying.",
       "empty_turn_advice": "Check the agent's model and sign-in, then try again.",
+      "permission_expired": "Permission request expired",
+      "permission_expired_advice": "The permission request was not answered before it expired, so Simpleafy stopped this turn. Send a new message to continue.",
       "outside_project": "Simpleafy refused a request outside this project.",
       "outside_project_path": "The agent asked to use {{path}}. Agents can only use files inside the project.",
       "outside_project_rule": "Agents can only use files inside the project.",

@@ -6,8 +6,8 @@ use crate::cloud::commands::{
     cloud_project_dismiss_conflicts, cloud_project_remove, cloud_project_replace_remote,
     cloud_project_resolve_hold, cloud_project_set_mode, cloud_remove_remote, cloud_set_device_name,
     cloud_set_enabled, cloud_settings_applied, cloud_settings_defer, cloud_settings_download,
-    cloud_settings_keep_local, cloud_settings_sync, cloud_state, cloud_wait_for_changes,
-    sync_now_inner, DirtyFile,
+    cloud_settings_keep_local, cloud_settings_sync, cloud_state, cloud_sync_suspension,
+    cloud_wait_for_changes, sync_now_inner, DirtyFile,
 };
 use crate::cloud::engine::{now_ms, project_remote, tombstone_remote, version_remote};
 use crate::cloud::provider::ProviderKind;
@@ -2003,6 +2003,70 @@ async fn suspended_projects_are_skipped_while_idle_siblings_sync_and_resume_when
     assert_eq!(second["error"], Value::Null);
     assert!(second.get("suspended").is_none());
     assert_eq!(report_for(&second, "busy")["uploaded"], 2);
+}
+
+#[tokio::test]
+async fn a_project_held_from_sync_says_why_and_can_be_resumed() {
+    let harness = Harness::new().await;
+    harness.connect().await;
+    harness.project("alpha", "Alpha", &[("main.tex", "alpha v1")]);
+    let id = "alpha";
+
+    assert_eq!(view(cloud_sync_suspension(id.into()).await), Value::Null);
+
+    let turn = crate::cloud::gate::enter_agent_turn(id);
+    let during = view(cloud_sync_suspension(id.into()).await.unwrap());
+    assert_eq!(during["reason"], "turn");
+    assert_eq!(during["resumable"], false);
+    drop(turn);
+
+    crate::cloud::gate::mark_reconcile_blocked(id);
+    let held = view(cloud_sync_suspension(id.into()).await.unwrap());
+    assert_eq!(held["reason"], "unsettledReconciliation");
+    assert_eq!(held["resumable"], true);
+
+    // A round leaves the held project alone, and says nothing that would
+    // suggest it synced.
+    let round = sync().await;
+    assert_eq!(round["error"], Value::Null, "{round}");
+    assert_eq!(round["suspended"], json!([id]), "{round}");
+    assert_eq!(report_for(&round, id), Value::Null, "{round}");
+
+    // Resuming is the author's explicit choice, and lifts the quarantine.
+    cloud_project_set_mode(id.into(), "sync".into())
+        .await
+        .unwrap();
+    assert_eq!(view(cloud_sync_suspension(id.into()).await), Value::Null);
+    let resumed = sync().await;
+    assert_eq!(resumed["error"], Value::Null, "{resumed}");
+    assert_eq!(report_for(&resumed, id)["uploaded"], 2, "{resumed}");
+}
+
+#[tokio::test]
+async fn a_project_with_an_interrupted_turn_cannot_resume_sync_yet() {
+    let harness = Harness::new().await;
+    harness.connect().await;
+    harness.project("alpha", "Alpha", &[("main.tex", "alpha v1")]);
+    let id = "alpha";
+
+    // A turn an earlier process left open: nothing is known about it yet, so
+    // its edits must not reach cloud sync.
+    let began = crate::agent_turns::begin(id, "Test agent");
+    assert!(began.snapshot_id.is_some());
+    assert!(crate::agent_turns::quarantine_interrupted_turns().contains(&id.to_string()));
+
+    let held = view(cloud_sync_suspension(id.into()).await.unwrap());
+    assert_eq!(held["reason"], "interruptedTurn");
+    assert_eq!(held["resumable"], false);
+
+    let error = cloud_project_set_mode(id.into(), "sync".into())
+        .await
+        .unwrap_err();
+    assert!(error.contains("interrupted turn"), "{error}");
+    assert_eq!(
+        view(cloud_sync_suspension(id.into()).await.unwrap())["reason"],
+        "interruptedTurn"
+    );
 }
 
 #[tokio::test]

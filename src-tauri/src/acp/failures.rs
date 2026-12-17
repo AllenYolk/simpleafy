@@ -22,6 +22,8 @@ pub(super) const STOPPED_EARLY: &str = "acp.turn.stopped_early";
 pub(super) const CODEX_TURN_ERROR: &str = "acp.turn.codex_error";
 pub(super) const EMPTY_TURN: &str = "acp.notice.empty_turn";
 pub(super) const EMPTY_TURN_ADVICE: &str = "acp.notice.empty_turn_advice";
+pub(super) const PERMISSION_EXPIRED: &str = "acp.notice.permission_expired";
+pub(super) const PERMISSION_EXPIRED_ADVICE: &str = "acp.notice.permission_expired_advice";
 pub(super) const OUTSIDE_PROJECT: &str = "acp.notice.outside_project";
 pub(super) const OUTSIDE_PROJECT_PATH: &str = "acp.notice.outside_project_path";
 pub(super) const OUTSIDE_PROJECT_RULE: &str = "acp.notice.outside_project_rule";
@@ -310,6 +312,11 @@ mod tests {
             (
                 EMPTY_TURN_ADVICE,
                 "Check the agent's model and sign-in, then try again.",
+            ),
+            (PERMISSION_EXPIRED, "Permission request expired"),
+            (
+                PERMISSION_EXPIRED_ADVICE,
+                "The permission request was not answered before it expired, so Simpleafy stopped this turn. Send a new message to continue.",
             ),
             (
                 OUTSIDE_PROJECT,

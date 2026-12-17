@@ -322,6 +322,7 @@ function SyncStatusIcon({ status }: Readonly<{ status: ProjectCloudStatus }>) {
         <ArrowDown aria-hidden="true" strokeWidth={1.75} className="size-3 shrink-0" />
       );
     case "held":
+    case "quarantined":
       return <ShieldAlert aria-hidden="true" strokeWidth={1.75} className="size-3 shrink-0" />;
     case "conflict":
       return <Copy aria-hidden="true" strokeWidth={1.75} className="size-3 shrink-0" />;

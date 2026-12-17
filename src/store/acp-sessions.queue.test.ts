@@ -162,10 +162,11 @@ describe("what the store keeps in memory", () => {
     ]);
     let state = useAcpSessionsStore.getState();
     expect(state.permissions.child.map((value) => value.id)).toEqual(["perm"]);
-    expect(state.elicitations.child.map((value) => value.id)).toEqual(["ask"]);
+    // The repeat is ignored; an expired question stays until the backend resolves it.
+    expect(state.elicitations.child.map((value) => value.id)).toEqual(["ask", "late"]);
     expect(state.events.child).toBeUndefined();
     useAcpSessionsStore.getState().ingest([event(5, "elicitation_resolved", { id: "ask" }, "child")]);
-    expect(useAcpSessionsStore.getState().elicitations.child).toEqual([]);
+    expect(useAcpSessionsStore.getState().elicitations.child.map((value) => value.id)).toEqual(["late"]);
     useAcpSessionsStore.getState().ingest([event(6, "elicitation", { ...elicitation, id: "again" }, "child"), event(7, "status", { status: "disconnected" }, "child")]);
     state = useAcpSessionsStore.getState();
     expect(state.elicitations.child).toEqual([]);

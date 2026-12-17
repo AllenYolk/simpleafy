@@ -290,7 +290,7 @@ async fn a_resumed_conversation_never_goes_back_into_a_blocked_mode() {
 }
 
 #[tokio::test]
-async fn an_open_permission_card_waits_for_the_user() {
+async fn an_open_permission_card_waits_for_the_user_until_its_deadline() {
     let (_temp, runtime, snapshot) = runtime(vec![String::new(), "--echo-option".into()]).await;
     let id = snapshot.session.id;
     let turn = {
@@ -299,14 +299,11 @@ async fn an_open_permission_card_waits_for_the_user() {
         tokio::spawn(async move { runtime.prompt(&id, "permission".into(), Vec::new()).await })
     };
     let request = first_permission(&runtime, &id).await;
-    assert!(request.expires_at > now_ms() + 60 * 60 * 1000);
-    let live = runtime.get_live(&id).await.unwrap();
-    live.state
-        .lock()
-        .unwrap()
-        .permissions
-        .values_mut()
-        .for_each(|pending| pending.request.expires_at = 1);
+    let wait = request.expires_at.saturating_sub(now_ms());
+    assert!(
+        wait > 29 * 60 * 1000 && wait <= 30 * 60 * 1000,
+        "a card stays open for half an hour, not {wait} ms"
+    );
     runtime
         .resolve_permission(&id, &request.id, Some("yes".into()))
         .await
@@ -317,6 +314,80 @@ async fn an_open_permission_card_waits_for_the_user() {
         .unwrap()
         .unwrap();
     assert!(texts(&runtime, &id).contains("Permission outcome: selected yes"));
+    runtime.close(&id).await.unwrap();
+}
+
+#[tokio::test]
+async fn a_permission_card_past_its_deadline_cannot_be_answered() {
+    let (_temp, runtime, snapshot) = runtime(vec![String::new(), "--echo-option".into()]).await;
+    let id = snapshot.session.id;
+    let turn = {
+        let runtime = runtime.clone();
+        let id = id.clone();
+        tokio::spawn(async move { runtime.prompt(&id, "permission".into(), Vec::new()).await })
+    };
+    let request = first_permission(&runtime, &id).await;
+    let live = runtime.get_live(&id).await.unwrap();
+    live.state
+        .lock()
+        .unwrap()
+        .permissions
+        .values_mut()
+        .for_each(|pending| pending.request.expires_at = 1);
+    let error = runtime
+        .resolve_permission(&id, &request.id, Some("yes".into()))
+        .await
+        .unwrap_err();
+    assert_eq!(error, "This permission request has expired.");
+    assert_eq!(runtime.snapshot(&id).await.unwrap().permissions.len(), 1);
+    runtime.cancel(&id).await.unwrap();
+    let _ = tokio::time::timeout(Duration::from_secs(10), turn)
+        .await
+        .unwrap()
+        .unwrap();
+    runtime.close(&id).await.unwrap();
+}
+
+#[tokio::test]
+async fn a_permission_card_nobody_answers_lapses_and_stops_the_turn() {
+    let (_temp, runtime, snapshot) = runtime(vec![String::new(), "--echo-option".into()]).await;
+    runtime.set_interactive_card_ms(200);
+    let id = snapshot.session.id;
+    let turn = {
+        let runtime = runtime.clone();
+        let id = id.clone();
+        tokio::spawn(async move { runtime.prompt(&id, "permission".into(), Vec::new()).await })
+    };
+    first_permission(&runtime, &id).await;
+    let ended = tokio::time::timeout(Duration::from_secs(10), turn)
+        .await
+        .expect("the turn ends when its permission card lapses")
+        .unwrap();
+    assert!(ended.is_ok(), "{ended:?}");
+    assert!(runtime.snapshot(&id).await.unwrap().permissions.is_empty());
+    assert!(texts(&runtime, &id).contains("Permission outcome: cancelled"));
+    let notices = notices(&runtime, &id);
+    let expired = notices
+        .iter()
+        .find(|notice| {
+            crate::app_error::code(notice["title"].as_str().unwrap_or_default()).as_deref()
+                == Some("acp.notice.permission_expired")
+        })
+        .unwrap_or_else(|| panic!("the timeline says the card expired: {notices:?}"));
+    assert_eq!(expired["severity"], "warning");
+    assert_eq!(
+        crate::app_error::english(expired["description"].as_str().unwrap_or_default()).as_deref(),
+        Some("The permission request was not answered before it expired, so Simpleafy stopped this turn. Send a new message to continue.")
+    );
+    let complete = runtime
+        .events_all(&id)
+        .unwrap()
+        .into_iter()
+        .find(|event| event.kind == "turn_complete")
+        .expect("the turn completed");
+    assert_eq!(complete.data["stopReason"], "cancelled");
+    let after = runtime.snapshot(&id).await.unwrap();
+    assert_eq!(after.session.status, SessionStatus::Ready);
     runtime.close(&id).await.unwrap();
 }
 

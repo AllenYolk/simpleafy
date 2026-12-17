@@ -30,7 +30,7 @@ use std::{
     collections::{HashMap, HashSet},
     path::{Component, Path, PathBuf},
     sync::{
-        atomic::{AtomicBool, AtomicU32, Ordering},
+        atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
         Arc, Mutex, OnceLock, Weak,
     },
     time::{Duration, Instant},
@@ -39,7 +39,10 @@ use tokio::sync::{broadcast, watch, Mutex as AsyncMutex};
 
 pub(super) const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
 const PERMISSION_TIMEOUT_MS: u64 = 120_000;
-const OPEN_CARD_MS: u64 = 24 * 60 * 60 * 1000;
+/// How long a permission card waits for the author. A card that lapses is
+/// answered as cancelled and the turn is stopped, so a card nobody saw cannot
+/// hold the turn, its message queue and cloud sync open forever.
+const INTERACTIVE_CARD_MS: u64 = 30 * 60 * 1000;
 const CANCEL_GRACE: Duration = Duration::from_secs(10);
 const RELEASE_WAIT: Duration = Duration::from_secs(25);
 const MAX_SESSION_BYTES: usize = 64 * 1024 * 1024;
@@ -52,7 +55,6 @@ pub(super) struct PendingPermission {
     pub(super) request: PermissionRequest,
     /// Answers the agent's request (the SDK keeps its JSON-RPC id).
     pub(super) responder: IncomingRequest,
-    pub(super) untimed: bool,
 }
 
 pub(super) struct PendingElicitation {
@@ -321,6 +323,7 @@ pub struct AcpRuntime {
     v1_only: Mutex<HashSet<(String, PathBuf)>>,
     pids: OnceLock<simpleafy_acp::orphans::PidRegistry>,
     pending_starts: Mutex<Vec<Arc<PendingStart>>>,
+    interactive_card_ms: AtomicU64,
     this: Weak<AcpRuntime>,
 }
 
@@ -366,6 +369,13 @@ impl AcpRuntime {
         Self::with_review_hooks(root, ReviewHooks::inert())
     }
 
+    /// Shortens the wait for an interactive permission card, so a test can let
+    /// one lapse without waiting half an hour.
+    #[cfg(test)]
+    pub fn set_interactive_card_ms(&self, ms: u64) {
+        self.interactive_card_ms.store(ms, Ordering::Relaxed);
+    }
+
     pub(crate) fn with_review_hooks(
         root: PathBuf,
         review: ReviewHooks,
@@ -394,6 +404,7 @@ impl AcpRuntime {
             v1_only: Mutex::new(HashSet::new()),
             pids: OnceLock::new(),
             pending_starts: Mutex::new(Vec::new()),
+            interactive_card_ms: AtomicU64::new(INTERACTIVE_CARD_MS),
             this: this.clone(),
         });
         let _ = std::fs::rename(
@@ -3140,8 +3151,9 @@ impl AcpRuntime {
             &policy,
         );
         let interactive = session.task_temp.is_none() && record.parent_session_id.is_none();
+        let interactive_ms = self.interactive_card_ms.load(Ordering::Relaxed);
         if interactive {
-            request.expires_at = now_ms() + OPEN_CARD_MS;
+            request.expires_at = now_ms() + interactive_ms;
         }
         let reject_once = request
             .options
@@ -3181,7 +3193,6 @@ impl AcpRuntime {
                 PendingPermission {
                     request,
                     responder: incoming,
-                    untimed: interactive,
                 },
             );
             self.update_hold(session, &state);
@@ -3193,6 +3204,16 @@ impl AcpRuntime {
             return self.resolve_permission_in(session, &permission_id, None);
         }
         if interactive {
+            let weak = Arc::downgrade(self);
+            let session_id = record.id;
+            tokio::spawn(async move {
+                tokio::time::sleep(Duration::from_millis(interactive_ms)).await;
+                if let Some(runtime) = weak.upgrade() {
+                    runtime
+                        .expire_permission_card(&session_id, &permission_id)
+                        .await;
+                }
+            });
             return Ok(());
         }
         let weak = Arc::downgrade(self);
@@ -3323,7 +3344,7 @@ impl AcpRuntime {
                 .permissions
                 .get(permission_id)
                 .ok_or("This permission request has expired.")?;
-            let expired = (!pending.untimed && pending.request.expires_at <= now_ms())
+            let expired = pending.request.expires_at <= now_ms()
                 || state.record.status != SessionStatus::Running
                 || state.record.turn_id.as_deref() != Some(&pending.request.turn_id);
             if option_id.is_some() && expired {
@@ -3364,6 +3385,35 @@ impl AcpRuntime {
 
     pub(super) async fn expire_permissions(&self, session: &LiveSession) {
         self.expire_permissions_now(session);
+    }
+
+    /// Answers a permission card that nobody answered in time and stops the
+    /// turn, so the card cannot hold the turn open forever. A card the author
+    /// has answered, or one from a turn that has ended, is left alone.
+    async fn expire_permission_card(self: &Arc<Self>, id: &str, permission_id: &str) {
+        let Ok(session) = self.get_live(id).await else {
+            return;
+        };
+        let lapsed = session.state.lock().is_ok_and(|state| {
+            state.record.status == SessionStatus::Running
+                && state.permissions.get(permission_id).is_some_and(|pending| {
+                    state.record.turn_id.as_deref() == Some(pending.request.turn_id.as_str())
+                })
+        });
+        if !lapsed {
+            return;
+        }
+        if let Ok(mut state) = session.state.lock() {
+            let _ = self.emit_locked(
+                &session,
+                &mut state,
+                "notice",
+                json!({"severity": "warning",
+                    "title": coded(failures::PERMISSION_EXPIRED),
+                    "description": coded(failures::PERMISSION_EXPIRED_ADVICE)}),
+            );
+        }
+        let _ = self.cancel(id).await;
     }
 
     fn expire_permissions_now(&self, session: &LiveSession) {

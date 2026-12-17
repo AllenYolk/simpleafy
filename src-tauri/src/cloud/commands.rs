@@ -2052,6 +2052,49 @@ pub async fn cloud_sync_now(
     Ok(report)
 }
 
+#[derive(Clone, Copy, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SyncSuspensionReason {
+    /// A CLI agent turn or its post-turn reconciliation is in flight.
+    Turn,
+    /// An interrupted turn still has edits that must not reach cloud sync.
+    InterruptedTurn,
+    /// Frozen-region reconciliation is unsettled; the author may resume sync.
+    UnsettledReconciliation,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CloudSyncSuspension {
+    reason: SyncSuspensionReason,
+    /// Whether resuming sync now is allowed: it lifts the quarantine, and an
+    /// interrupted turn that still waits for the author refuses it.
+    resumable: bool,
+}
+
+/// Why cloud sync is held for a project, or `None` when it is not held. The
+/// toolbar shows the real reason and offers to resume sync once the author
+/// has settled the turn.
+#[tauri::command]
+pub async fn cloud_sync_suspension(local_id: String) -> Option<CloudSyncSuspension> {
+    match super::gate::project_busy_reason(&local_id)? {
+        super::gate::BusyReason::Turn => Some(CloudSyncSuspension {
+            reason: SyncSuspensionReason::Turn,
+            resumable: false,
+        }),
+        super::gate::BusyReason::Quarantine if crate::agent_turns::sync_quarantined(&local_id) => {
+            Some(CloudSyncSuspension {
+                reason: SyncSuspensionReason::InterruptedTurn,
+                resumable: false,
+            })
+        }
+        super::gate::BusyReason::Quarantine => Some(CloudSyncSuspension {
+            reason: SyncSuspensionReason::UnsettledReconciliation,
+            resumable: true,
+        }),
+    }
+}
+
 #[tauri::command]
 pub async fn cloud_project_set_mode(local_id: String, mode: String) -> Result<(), String> {
     let paused = match mode.as_str() {

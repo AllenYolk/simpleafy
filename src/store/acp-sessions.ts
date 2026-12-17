@@ -330,7 +330,10 @@ function clearsPermissions(event: AcpEvent): boolean {
 function nextPermissions(current: AcpPermission[], event: AcpEvent): AcpPermission[] {
   if (event.kind === "permission") {
     const permission = event.data as unknown as AcpPermission;
-    if (permission.expiresAt <= Date.now() || current.some((value) => value.id === permission.id)) return current;
+    // An expired card is kept, not dropped: the backend answers it and stops
+    // the turn, and until its resolved event arrives the card says it expired
+    // instead of vanishing without a trace.
+    if (current.some((value) => value.id === permission.id)) return current;
     return [...current, permission];
   }
   if (event.kind === "permission_resolved") return current.filter((value) => value.id !== event.data.id);
@@ -349,7 +352,9 @@ function applyPermissionEvent(
 function nextElicitations(current: AcpElicitation[], event: AcpEvent): AcpElicitation[] {
   if (event.kind === "elicitation") {
     const request = event.data as unknown as AcpElicitation;
-    if (request.expiresAt <= Date.now() || current.some((value) => value.id === request.id)) return current;
+    // Kept like an expired permission card, so the question says it expired
+    // instead of disappearing before its resolved event arrives.
+    if (current.some((value) => value.id === request.id)) return current;
     return [...current, request];
   }
   if (event.kind === "elicitation_resolved") return current.filter((value) => value.id !== event.data.id);

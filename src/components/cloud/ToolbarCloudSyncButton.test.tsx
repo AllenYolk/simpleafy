@@ -2,12 +2,23 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CloudProject, CloudState } from "@/lib/cloud";
+import type { CloudProject, CloudState, CloudSyncSuspension } from "@/lib/cloud";
 import type { ProjectInfo } from "@/lib/tauri";
 import { useCloudStore } from "@/store/cloud";
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
 import { ToolbarCloudSyncButton } from "./ToolbarCloudSyncButton";
+
+const { suspensionMock, setModeMock } = vi.hoisted(() => ({
+  suspensionMock: vi.fn<(localId: string) => Promise<CloudSyncSuspension | null>>(),
+  setModeMock: vi.fn<(localId: string, mode: string) => Promise<void>>(),
+}));
+
+vi.mock("@/lib/cloud", async (original) => ({
+  ...await original<typeof import("@/lib/cloud")>(),
+  cloudSyncSuspension: (localId: string) => suspensionMock(localId),
+  cloudProjectSetMode: (localId: string, mode: string) => setModeMock(localId, mode),
+}));
 
 vi.mock("@/components/cloud/ConflictCopyDialog", () => ({
   default: ({
@@ -91,6 +102,10 @@ const syncNowMock = vi.fn().mockResolvedValue(undefined);
 
 beforeEach(() => {
   syncNowMock.mockClear();
+  suspensionMock.mockReset();
+  suspensionMock.mockResolvedValue(null);
+  setModeMock.mockReset();
+  setModeMock.mockResolvedValue(undefined);
   useFilesStore.setState({
     projectId: "proj-1",
     projectName: "NeurIPS Paper",
@@ -242,6 +257,54 @@ describe("ToolbarCloudSyncButton", () => {
     expect(errorBox).toHaveTextContent(/Check your network connection/i);
     expect(errorBox).not.toHaveTextContent(/retry automatically/i);
     expect(screen.queryByTestId("toolbar-cloud-retry-hint")).not.toBeInTheDocument();
+  });
+
+  it("shows why sync is held after an AI turn and resumes it", async () => {
+    // Nothing is running: only the backend knows the reconciliation is unsettled.
+    suspensionMock.mockImplementation(async () =>
+      setModeMock.mock.calls.length > 0
+        ? null
+        : { reason: "unsettledReconciliation", resumable: true },
+    );
+    const user = userEvent.setup();
+    render(<ToolbarCloudSyncButton />);
+
+    await user.click(screen.getByTestId("toolbar-cloud-sync-button"));
+    const block = await screen.findByTestId("toolbar-cloud-agent-suspended");
+    expect(block).toHaveTextContent("Paused after an AI turn");
+    expect(block).toHaveTextContent(/could not be reverted safely/);
+    expect(block).not.toHaveTextContent("Paused during AI turn");
+    expect(suspensionMock).toHaveBeenCalledWith("proj-1");
+
+    await user.click(screen.getByTestId("toolbar-cloud-resume-sync"));
+    await waitFor(() => expect(setModeMock).toHaveBeenCalledWith("proj-1", "sync"));
+    await waitFor(() =>
+      expect(screen.queryByTestId("toolbar-cloud-agent-suspended")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("does not offer to resume while an interrupted turn is waiting", async () => {
+    suspensionMock.mockResolvedValue({ reason: "interruptedTurn", resumable: false });
+    const user = userEvent.setup();
+    render(<ToolbarCloudSyncButton />);
+
+    await user.click(screen.getByTestId("toolbar-cloud-sync-button"));
+    const block = await screen.findByTestId("toolbar-cloud-agent-suspended");
+    expect(block).toHaveTextContent("Paused after an interrupted AI turn");
+    expect(block).toHaveTextContent(/waiting to be resolved/);
+    expect(screen.queryByTestId("toolbar-cloud-resume-sync")).not.toBeInTheDocument();
+    expect(setModeMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps the turn copy while the backend reports a turn in flight", async () => {
+    suspensionMock.mockResolvedValue({ reason: "turn", resumable: false });
+    const user = userEvent.setup();
+    render(<ToolbarCloudSyncButton />);
+
+    await user.click(screen.getByTestId("toolbar-cloud-sync-button"));
+    const block = await screen.findByTestId("toolbar-cloud-agent-suspended");
+    expect(block).toHaveTextContent("Paused during AI turn");
+    expect(screen.queryByTestId("toolbar-cloud-resume-sync")).not.toBeInTheDocument();
   });
 
   it("opens ConflictCopyDialog directly when conflict copies exist and keeps popover free of write toggles", async () => {
