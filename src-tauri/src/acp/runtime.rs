@@ -1070,6 +1070,10 @@ impl AcpRuntime {
         allowed_paths: Option<Vec<String>>,
         generation: Option<u64>,
     ) -> Result<SessionSnapshot, String> {
+        // The command checked the switch when it was admitted; check it again
+        // here, before anything is tracked, so a start that was still waiting
+        // when the switch moved cannot connect an agent afterwards.
+        crate::ai_gate::require_ai()?;
         let _startup = self.begin_startup()?;
         if !self.owner_is_current(owner.as_deref(), generation) {
             return Err(coded(failures::OWNER_CLOSED));

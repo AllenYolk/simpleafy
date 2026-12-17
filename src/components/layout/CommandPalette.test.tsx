@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerCommand, registry } from "@simpleafy/registry";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
+import { aiEnabled, useAiGateStore } from "@/store/ai-gate";
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
 import { useShortcutStore } from "@/store/shortcuts";
@@ -63,10 +64,12 @@ beforeEach(() => {
   } as unknown as ReturnType<typeof useFilesStore.getState>);
   useSettingsStore.setState({ paletteOpen: true });
   useTourStore.setState({ activeTourId: null });
+  useAiGateStore.setState({ disabled: false, loaded: false });
 });
 
 afterEach(() => {
   registry.commands.length = 0;
+  useAiGateStore.setState({ disabled: false, loaded: false });
 });
 
 describe("CommandPalette", () => {
@@ -87,6 +90,24 @@ describe("CommandPalette", () => {
     await waitFor(() =>
       expect(screen.queryByText("Loose action")).not.toBeInTheDocument(),
     );
+    expect(screen.getByText("Recompile now")).toBeInTheDocument();
+  });
+
+  it("drops an AI command when the switch turns off while the palette is open", () => {
+    registerCommand({
+      id: "test.ai",
+      surfaces: ["palette"],
+      label: () => "Ask AI",
+      when: () => aiEnabled(),
+      order: 40,
+      run: vi.fn(),
+    });
+    renderPalette();
+    expect(screen.getByText("Ask AI")).toBeInTheDocument();
+
+    act(() => useAiGateStore.setState({ disabled: true, loaded: true }));
+
+    expect(screen.queryByText("Ask AI")).not.toBeInTheDocument();
     expect(screen.getByText("Recompile now")).toBeInTheDocument();
   });
 

@@ -252,7 +252,7 @@ function keydown(target: EventTarget, init: KeyboardEventInit) {
 }
 
 async function renderApp(
-  saved: { viewMode?: string; showTree?: boolean; assistantOpen?: boolean } = {},
+  saved: { viewMode?: string; showTree?: boolean; assistantOpen?: boolean; workspaceHidden?: boolean } = {},
   after: Partial<ReturnType<typeof useSettingsStore.getState>> = {},
 ) {
   localStorage.setItem(
@@ -584,6 +584,16 @@ describe("the workspace with AI turned off", () => {
     act(() => useAiGateStore.setState({ disabled: false, loaded: true }));
 
     expect(screen.getByTestId("chat-surface")).toBeInTheDocument();
+  });
+
+  it("fills the panes of a saved agent-only layout instead of leaving them empty", async () => {
+    useAiGateStore.setState({ disabled: true, loaded: true });
+
+    await renderApp({ workspaceHidden: true, assistantOpen: true });
+
+    expect(screen.queryByTestId("chat-surface")).not.toBeInTheDocument();
+    expect(screen.getByTestId("editor-surface")).toBeInTheDocument();
+    expect(screen.getByTestId("preview-surface")).toBeInTheDocument();
   });
 });
 

@@ -2,7 +2,7 @@
 //! that can send text to a model or spawn an agent, so a hidden button cannot
 //! still fire a request.
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
@@ -42,6 +42,40 @@ pub struct AiSwitchReport {
     pub mcp_stopped: bool,
 }
 
+/// One transition at a time, so two windows moving the switch at once cannot
+/// publish an event that disagrees with what is on disk.
+static SWITCH_LOCK: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
+
+fn switch_lock() -> &'static tokio::sync::Mutex<()> {
+    SWITCH_LOCK.get_or_init(|| tokio::sync::Mutex::new(()))
+}
+
+/// One whole transition: persist, stop or restore, then tell every window.
+/// Nothing runs before the lock is held, so the last event always matches the
+/// last value written.
+pub(crate) async fn apply_switch(
+    disabled: bool,
+    stop: impl std::future::Future<Output = AiSwitchReport>,
+    restore: impl std::future::Future<Output = ()>,
+    publish: impl FnOnce(bool),
+) -> Result<AiSwitchReport, String> {
+    let _transition = switch_lock().lock().await;
+    // Persist first: from here on every gated command refuses, whatever
+    // happens while the running work is being stopped.
+    crate::config::update_config(|config| {
+        config.ai_disabled = disabled;
+        Ok(())
+    })?;
+    let report = if disabled {
+        stop.await
+    } else {
+        restore.await;
+        AiSwitchReport::default()
+    };
+    publish(disabled);
+    Ok(report)
+}
+
 #[tauri::command]
 pub async fn set_ai_disabled(
     app: AppHandle,
@@ -50,20 +84,15 @@ pub async fn set_ai_disabled(
     exec: State<'_, AgentExecState>,
     disabled: bool,
 ) -> Result<AiSwitchReport, String> {
-    // Persist first: from here on every gated command refuses, whatever
-    // happens while the running work is being stopped.
-    crate::config::update_config(|config| {
-        config.ai_disabled = disabled;
-        Ok(())
-    })?;
-    let report = if disabled {
-        stop_everything(&app, acp.inner(), agent.inner(), exec.inner()).await
-    } else {
-        restore(&app).await;
-        AiSwitchReport::default()
-    };
-    let _ = app.emit(AI_DISABLED_EVENT, disabled);
-    Ok(report)
+    apply_switch(
+        disabled,
+        stop_everything(&app, acp.inner(), agent.inner(), exec.inner()),
+        restore(&app),
+        |value| {
+            let _ = app.emit(AI_DISABLED_EVENT, value);
+        },
+    )
+    .await
 }
 
 async fn stop_everything(
@@ -181,5 +210,57 @@ mod tests {
                     .unwrap();
             assert_eq!(stored["ai_disabled"], serde_json::Value::Bool(true));
         });
+    }
+
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn two_windows_moving_the_switch_at_once_never_publish_a_stale_value() {
+        let _env_guard = crate::paths::data_dir_env_lock();
+        let dir = tempfile::tempdir().unwrap();
+        std::env::set_var("SIMPLEAFY_DATA_DIR", dir.path());
+        let _guard = DataDirGuard;
+
+        let published = std::sync::Arc::new(std::sync::Mutex::new(Vec::<(bool, bool)>::new()));
+        let first_published = published.clone();
+        let second_published = published.clone();
+
+        let first = apply_switch(
+            true,
+            async {
+                tokio::time::sleep(std::time::Duration::from_millis(60)).await;
+                AiSwitchReport::default()
+            },
+            async {},
+            move |value| {
+                first_published
+                    .lock()
+                    .unwrap()
+                    .push((value, crate::config::ai_disabled()));
+            },
+        );
+        let second = apply_switch(
+            false,
+            async { AiSwitchReport::default() },
+            async { tokio::time::sleep(std::time::Duration::from_millis(10)).await },
+            move |value| {
+                second_published
+                    .lock()
+                    .unwrap()
+                    .push((value, crate::config::ai_disabled()));
+            },
+        );
+        let (first, second) = tokio::join!(first, second);
+        first.unwrap();
+        second.unwrap();
+
+        let published = published.lock().unwrap().clone();
+        assert_eq!(published.len(), 2);
+        for (value, on_disk) in &published {
+            assert_eq!(
+                value, on_disk,
+                "a window was told {value} while the file says {on_disk}"
+            );
+        }
+        assert_eq!(published.last().unwrap().0, crate::config::ai_disabled());
     }
 }

@@ -2130,6 +2130,49 @@ async fn stopping_every_session_closes_an_idle_agent_and_reports_no_turn() {
     assert!(runtime.assert_owner(&id, "fixture-window").await.is_err());
 }
 
+#[tokio::test]
+#[allow(clippy::await_holding_lock)]
+async fn a_start_admitted_before_the_switch_moved_does_not_connect_after_it() {
+    struct DataDirGuard;
+
+    impl Drop for DataDirGuard {
+        fn drop(&mut self) {
+            std::env::remove_var("SIMPLEAFY_DATA_DIR");
+        }
+    }
+
+    let _env_guard = crate::paths::data_dir_env_lock();
+    let data = tempfile::tempdir().unwrap();
+    std::env::set_var("SIMPLEAFY_DATA_DIR", data.path());
+    let _guard = DataDirGuard;
+    crate::config::update_config(|config| {
+        config.ai_disabled = true;
+        Ok(())
+    })
+    .unwrap();
+
+    let temp = fixture_temp();
+    let project = temp.path().join("project");
+    std::fs::create_dir(&project).unwrap();
+    let runtime = AcpRuntime::new(temp.path().join("acp")).unwrap();
+    runtime
+        .register(&serde_json::to_string(&fixture_definition(Vec::new(), temp.path())).unwrap())
+        .unwrap();
+
+    let refused = runtime
+        .start(StartSession {
+            project_id: "test-project".into(),
+            project_path: project,
+            agent_id: "fixture-agent".into(),
+            owner: Some("fixture-window".into()),
+            ..StartSession::default()
+        })
+        .await;
+
+    let refusal = refused.expect_err("an agent connected with AI turned off");
+    assert!(refusal.contains("AI is turned off"), "{refusal}");
+}
+
 mod controls;
 mod lifecycle;
 mod live_turns;
