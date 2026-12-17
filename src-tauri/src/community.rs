@@ -24,11 +24,13 @@ pub async fn discord_community_stats() -> Result<DiscordCommunityStats, String> 
 }
 
 fn http_client() -> Result<reqwest::Client, String> {
-    reqwest::Client::builder()
-        .user_agent("Simpleafy")
-        .timeout(std::time::Duration::from_secs(10))
-        .build()
-        .map_err(|error| format!("could not build HTTP client: {error}"))
+    simpleafy_core::environment::proxied(
+        reqwest::Client::builder()
+            .user_agent("Simpleafy")
+            .timeout(std::time::Duration::from_secs(10)),
+    )
+    .build()
+    .map_err(|error| format!("could not build HTTP client: {error}"))
 }
 
 async fn fetch_discord_community_stats(

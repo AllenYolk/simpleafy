@@ -219,13 +219,15 @@ fn client() -> Result<reqwest::Client, String> {
             None => attempt.follow(),
         }
     });
-    reqwest::Client::builder()
-        .connect_timeout(CONNECT_TIMEOUT)
-        .timeout(DOWNLOAD_TIMEOUT)
-        .user_agent("Simpleafy-dictionaries")
-        .redirect(policy)
-        .build()
-        .map_err(|_| UNREACHABLE.to_string())
+    simpleafy_core::environment::proxied(
+        reqwest::Client::builder()
+            .connect_timeout(CONNECT_TIMEOUT)
+            .timeout(DOWNLOAD_TIMEOUT)
+            .user_agent("Simpleafy-dictionaries")
+            .redirect(policy),
+    )
+    .build()
+    .map_err(|_| UNREACHABLE.to_string())
 }
 
 fn verify_bytes(file: &DictionaryFile, received: u64, digest: &str) -> Result<(), String> {

@@ -234,8 +234,7 @@ fn base_url(host: &str) -> String {
 }
 
 fn http_client() -> Result<reqwest::Client, String> {
-    reqwest::Client::builder()
-        .connect_timeout(TAGS_TIMEOUT)
+    simpleafy_core::environment::proxied(reqwest::Client::builder().connect_timeout(TAGS_TIMEOUT))
         .build()
         .map_err(|e| format!("could not build HTTP client: {e}"))
 }

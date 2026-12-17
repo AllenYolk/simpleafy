@@ -457,12 +457,14 @@ impl RemoteTransport {
                 .map_err(|_| protocol_error("a configured header value is invalid"))?;
             request_headers.insert(key, value);
         }
-        let client = reqwest::Client::builder()
-            .redirect(reqwest::redirect::Policy::none())
-            .connect_timeout(Duration::from_secs(5))
-            .timeout(timeout)
-            .build()
-            .map_err(|_| protocol_error("remote HTTP client could not be created"))?;
+        let client = simpleafy_core::environment::proxied(
+            reqwest::Client::builder()
+                .redirect(reqwest::redirect::Policy::none())
+                .connect_timeout(Duration::from_secs(5))
+                .timeout(timeout),
+        )
+        .build()
+        .map_err(|_| protocol_error("remote HTTP client could not be created"))?;
         Ok(Self {
             client,
             url,

@@ -333,10 +333,12 @@ pub(crate) mod test_endpoints {
 }
 
 fn client(read_timeout: Option<Duration>) -> reqwest::Client {
-    let mut builder = reqwest::Client::builder()
-        .user_agent("Simpleafy")
-        .connect_timeout(Duration::from_secs(15))
-        .pool_idle_timeout(Duration::from_secs(90));
+    let mut builder = simpleafy_core::environment::proxied(
+        reqwest::Client::builder()
+            .user_agent("Simpleafy")
+            .connect_timeout(Duration::from_secs(15))
+            .pool_idle_timeout(Duration::from_secs(90)),
+    );
     if let Some(read_timeout) = read_timeout {
         builder = builder.read_timeout(read_timeout);
     }

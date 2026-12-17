@@ -102,7 +102,7 @@ fn apply(config: &mut AppConfig, input: &DownloadSettingsInput) -> Result<(), St
 }
 
 fn environment(name: &str) -> Option<String> {
-    std::env::var(name).ok()
+    simpleafy_core::environment::var(name).and_then(|value| value.into_string().ok())
 }
 
 #[tauri::command]
@@ -233,6 +233,20 @@ mod tests {
         }
         assert_eq!(config.download_source, None);
         assert_eq!(config.download_mirror_url, None);
+    }
+
+    #[test]
+    fn the_view_reports_settings_made_in_the_login_shell() {
+        crate::inherited_env::install_fake_login_env();
+        let shown = view(&AppConfig::default(), environment);
+        assert_eq!(
+            shown.environment_source.as_deref(),
+            Some("https://login.example")
+        );
+        assert_eq!(
+            shown.environment_tex_repository.as_deref(),
+            Some("https://login.example/systems/texlive/tlnet")
+        );
     }
 
     #[test]

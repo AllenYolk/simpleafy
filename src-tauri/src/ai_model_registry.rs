@@ -206,9 +206,9 @@ pub(crate) fn run_refusal(
     }
 }
 
-fn registry_url() -> Option<String> {
-    std::env::var("SIMPLEAFY_AI_MODELS_URL")
-        .ok()
+pub(crate) fn registry_url() -> Option<String> {
+    simpleafy_core::environment::var("SIMPLEAFY_AI_MODELS_URL")
+        .and_then(|url| url.into_string().ok())
         .filter(|url| !url.trim().is_empty())
         .map(|url| url.trim().to_string())
 }

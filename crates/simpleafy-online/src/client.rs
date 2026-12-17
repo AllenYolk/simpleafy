@@ -89,10 +89,12 @@ fn build_client(
     user_agent: &str,
     read_timeout: Option<Duration>,
 ) -> Result<reqwest::Client, OnlineError> {
-    let builder = reqwest::Client::builder()
-        .connect_timeout(crate::net::CONNECT_TIMEOUT)
-        .user_agent(user_agent)
-        .redirect(reqwest::redirect::Policy::none());
+    let builder = simpleafy_core::environment::proxied(
+        reqwest::Client::builder()
+            .connect_timeout(crate::net::CONNECT_TIMEOUT)
+            .user_agent(user_agent)
+            .redirect(reqwest::redirect::Policy::none()),
+    );
     let builder = match read_timeout {
         Some(timeout) => builder.read_timeout(timeout),
         None => builder,

@@ -78,7 +78,7 @@ pub(crate) fn configured(kind: LanguageServiceKind) -> Option<Result<ExternalSer
 
 #[cfg(not(test))]
 fn configured_value(kind: LanguageServiceKind) -> Option<OsString> {
-    std::env::var_os(variable(kind))
+    simpleafy_core::environment::var(variable(kind))
 }
 
 #[cfg(test)]

@@ -387,9 +387,9 @@ impl MetadataService {
     }
 }
 
-fn metadata_url() -> Option<String> {
-    std::env::var("SIMPLEAFY_MODEL_METADATA_URL")
-        .ok()
+pub(crate) fn metadata_url() -> Option<String> {
+    simpleafy_core::environment::var("SIMPLEAFY_MODEL_METADATA_URL")
+        .and_then(|url| url.into_string().ok())
         .filter(|url| !url.trim().is_empty())
         .map(|url| url.trim().to_string())
 }

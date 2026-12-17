@@ -92,8 +92,8 @@ pub struct EngineFlags {
 }
 
 pub fn tex_bundle_url() -> String {
-    std::env::var(TEX_BUNDLE_URL_VARIABLE)
-        .ok()
+    crate::environment::var(TEX_BUNDLE_URL_VARIABLE)
+        .and_then(|value| value.into_string().ok())
         .filter(|value| !value.trim().is_empty())
         .unwrap_or_else(|| {
             crate::download_sources::preferred(TEX_BUNDLE_MIRROR_URL, TEX_BUNDLE_UPSTREAM_URL)

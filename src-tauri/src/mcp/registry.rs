@@ -111,12 +111,14 @@ async fn fetch_registry(request: &McpRegistrySearchRequest) -> Result<Vec<u8>, S
             query.append_pair("cursor", cursor);
         }
     }
-    let client = reqwest::Client::builder()
-        .redirect(redirect::Policy::none())
-        .connect_timeout(REQUEST_TIMEOUT)
-        .timeout(REQUEST_TIMEOUT)
-        .build()
-        .map_err(|error| format!("Could not prepare MCP registry search: {error}"))?;
+    let client = simpleafy_core::environment::proxied(
+        reqwest::Client::builder()
+            .redirect(redirect::Policy::none())
+            .connect_timeout(REQUEST_TIMEOUT)
+            .timeout(REQUEST_TIMEOUT),
+    )
+    .build()
+    .map_err(|error| format!("Could not prepare MCP registry search: {error}"))?;
     let response = client
         .get(url)
         .header(reqwest::header::ACCEPT, "application/json")

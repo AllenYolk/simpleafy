@@ -48,6 +48,7 @@ mod git;
 mod i18n;
 mod icons;
 mod import_cancel;
+mod inherited_env;
 mod initial_state;
 mod known_folders;
 mod language_service;
@@ -307,6 +308,7 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         }));
     }
     program_locator::start_background_probe();
+    inherited_env::install();
     // A turn an earlier process left open is kept out of cloud sync before
     // anything can sync, then reconciled the way the normal path would.
     crate::agent_turns::quarantine_interrupted_turns();

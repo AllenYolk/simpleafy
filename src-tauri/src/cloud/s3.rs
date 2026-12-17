@@ -214,10 +214,12 @@ pub(crate) struct S3Store {
 }
 
 fn client(read_timeout: Option<Duration>) -> reqwest::Result<reqwest::Client> {
-    let mut builder = reqwest::Client::builder()
-        .user_agent("Simpleafy")
-        .connect_timeout(Duration::from_secs(15))
-        .redirect(reqwest::redirect::Policy::none());
+    let mut builder = simpleafy_core::environment::proxied(
+        reqwest::Client::builder()
+            .user_agent("Simpleafy")
+            .connect_timeout(Duration::from_secs(15))
+            .redirect(reqwest::redirect::Policy::none()),
+    );
     if let Some(read_timeout) = read_timeout {
         builder = builder.read_timeout(read_timeout);
     }

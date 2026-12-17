@@ -33,6 +33,10 @@ Target `AllenYolk/simpleafy` explicitly for issues and PRs.
   `Contents/MacOS/simpleafy-cli`. The compiler sidecars are `tectonic` and
   `tectonic-biber`. The linker's ad-hoc executable signature does not cover
   the whole app bundle.
+- The Tauri bundler produces `Contents/MacOS/simpleafy-cli` by itself. It builds
+  every binary of the app package and copies each one into `Contents/MacOS/`, and
+  `src-tauri/src/bin/simpleafy-cli.rs` is that helper. No script stages it, and a
+  file added under `src-tauri/src/bin/` is packaged the same way.
 
 **Local release: bundle-level ad-hoc signing and DMG repack** (verified on `mbp`, 2026-12-11, for 0.7.0)
 
