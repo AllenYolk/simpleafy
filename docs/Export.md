@@ -16,7 +16,7 @@ Run **Export source (.zip)…** from the command palette, **More actions** in th
 
 Simpleafy saves pending edits before creating the ZIP. For a read-only folder, the ZIP contains the files on disk. Copy the project into the library first if you need to edit it.
 
-The ZIP includes `.bib`, `.bbl`, styles and figures in the project. It skips `.simpleafy/`, `.git/`, `.DS_Store`, the root `project.json`, symbolic links and build files such as `.aux`, `.log` and `.synctex.gz`.
+The ZIP includes `.bib`, `.bbl`, styles and figures in the project. It skips `.simpleafy/`, `.git/`, `.DS_Store`, the root `project.json`, symbolic links and build files such as `.aux`, `.log` and `.synctex.gz`. When it leaves out symbolic links, the warning names them.
 
 Check the ZIP for notes, unused figures and old drafts before sharing. For blind review, run [Preflight](Preflight.md).
 

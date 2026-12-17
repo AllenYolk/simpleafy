@@ -20,6 +20,7 @@ Everything merged after the 0.7.2 version bump, plus the distribution preparatio
 - **Licences in the app bundle**: `LICENSE`, `NOTICE`, `THIRD_PARTY_LICENSES.md` and the notice, licence text and hardening script of the modified Biber sidecar ship in `Contents/Resources/resources/licenses/`.
 
 ### Changed
+- Symbolic links are listed in the Explorer as read-only rows that name what they point to, and project search reads a link whose target is inside the project and marks its hits.
 - The bibliography is tidied after a turn is reconciled (#269).
 - The Diff view wraps lines, reverts single hunks and compares several versions and files (#268).
 - The citations sidebar opens the bibliography directly (#294).
@@ -38,6 +39,7 @@ Everything merged after the 0.7.2 version bump, plus the distribution preparatio
 - Explorer icons for sibling files and folders are aligned (#283).
 - Failed commands stay out of collapsed step summaries (#298).
 - A scoped turn is no longer blocked by an unrelated skipped file, a retargeted symbolic link is reported, and CLI agent setup says where to install each agent (#314).
+- Saving through a symbolic link is refused with a message that names the link and its target, instead of replacing the link with a regular file.
 - Returning to an unchanged source keeps the mapped scope, and the editor and preview do less redundant work (#307).
 
 ### Removed

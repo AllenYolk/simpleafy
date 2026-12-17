@@ -12,6 +12,8 @@ export const BACKEND_CAPABILITIES = [
 export type BackendCapability = (typeof BACKEND_CAPABILITIES)[number];
 export interface ProjectZipReport {
     skippedLinks: number;
+    /** The first few links the archive left out, sorted by path. */
+    skippedLinkPaths: string[];
 }
 export interface BackendProtocolInfo {
     protocol_version: number;
@@ -222,6 +224,8 @@ export interface FileEntry {
     placeholder?: boolean;
     read_only?: boolean;
     partial?: boolean;
+    /** The text a symbolic link was created with. Present on every link row. */
+    link?: string;
 }
 export interface FileTreeListing {
     entries: FileEntry[];
@@ -582,6 +586,8 @@ export interface SearchHit {
     path: string;
     line: number;
     preview: string;
+    /** The line was read through a symbolic link inside the project. */
+    link?: boolean;
 }
 export interface ZoteroAccount {
     userId: string;

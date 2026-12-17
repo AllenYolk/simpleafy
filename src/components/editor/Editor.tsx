@@ -16,6 +16,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { getEditorView, wrapSelection } from "./cm/controller";
 import { useFilesStore } from "@/store/files";
 import { isManagedProjectPath, isReadOnlyLink } from "@/lib/project-paths";
+import { useLinkedFileNotice } from "@/lib/read-only-files";
 import { inWidgetControl } from "@/lib/field-history";
 import { ChangedOnDiskBanner } from "./ChangedOnDiskBanner";
 import { CloseAssistantTabsButton, EditorTabStrip } from "./EditorTabStrip";
@@ -110,6 +111,7 @@ export function Editor() {
   const linkedFile = useFilesStore(
     (s) => !!s.activePath && isReadOnlyLink(s.activePath, s.tree),
   );
+  const linkedNotice = useLinkedFileNotice(activePath);
   const diffs = useDiffStore((s) => s.diffs);
   const activeKey = useDiffStore((s) => s.activeKey);
   const diffFocused = activeKey !== null && diffs.some((d) => diffKey(d) === activeKey);
@@ -177,12 +179,12 @@ export function Editor() {
         </output>
       ) : null}
       <ChangedOnDiskBanner />
-      {linkedFile && !managedFile ? (
+      {linkedNotice && !managedFile ? (
         <output
           data-testid="linked-file-notice"
           className="border-b px-4 py-2 text-sm text-muted-foreground"
         >
-          {t(($) => $.editor.shell.linkedFileReadOnly, { file: activePath })}
+          {linkedNotice}
         </output>
       ) : null}
       <div className="relative min-h-0 flex-1 overflow-hidden">

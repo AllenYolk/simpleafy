@@ -911,6 +911,7 @@
   },
   "projectSearch": {
     "hint": "Search across this project's files.",
+    "linkHit": "Symbolic link",
     "noResults": "No results.",
     "placeholder": "Find in project…",
     "title": "Search"

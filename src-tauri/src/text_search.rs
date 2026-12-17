@@ -83,6 +83,9 @@ pub struct TextSearchHit {
     pub ranges: Vec<[u32; 2]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub columns: Option<[u32; 2]>,
+    /// The line was read through a symbolic link inside the project.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub link: bool,
 }
 
 type MatchingLine = (u32, String, Vec<[u32; 2]>, Option<[u32; 2]>);
@@ -431,7 +434,10 @@ impl<'a> Walk<'a> {
             if files >= MAX_FILES || self.done() {
                 return;
             }
-            if !entry.file_type().is_some_and(|kind| kind.is_file()) {
+            let Some(file_type) = entry.file_type() else {
+                continue;
+            };
+            if !file_type.is_file() && !file_type.is_symlink() {
                 continue;
             }
             files += 1;
@@ -445,6 +451,14 @@ impl<'a> Walk<'a> {
             if SKIPPED_EXTENSIONS.contains(&extension.as_str()) {
                 continue;
             }
+            let (read_path, link) = if file_type.is_symlink() {
+                match crate::sandbox::linked_file_within(root, &rel) {
+                    Some(target) => (target, true),
+                    None => continue,
+                }
+            } else {
+                (path.to_path_buf(), false)
+            };
             let file = Candidate {
                 project: name,
                 rel: &rel,
@@ -463,7 +477,11 @@ impl<'a> Walk<'a> {
             let wants_text = open
                 .iter()
                 .any(|branch| branch.all.iter().chain(&branch.none).any(needs_text));
-            let text = if wants_text { read_text(path) } else { None };
+            let text = if wants_text {
+                read_text(&read_path)
+            } else {
+                None
+            };
             self.scanned += text.as_ref().map_or(0, String::len);
             let mut best: Option<f64> = None;
             let mut patterns: Vec<&TextPattern> = Vec::new();
@@ -501,6 +519,7 @@ impl<'a> Walk<'a> {
                     preview,
                     ranges,
                     columns,
+                    link,
                 })
                 .collect();
             self.keep(Scored { score, hits });
@@ -922,6 +941,39 @@ mod tests {
         ));
         assert_eq!(named.len(), 1);
         assert_eq!(named[0].columns, None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_inside_the_project_is_searched_and_its_hits_are_marked() {
+        let dir = folder(&[
+            ("main.tex", "mask here\n"),
+            ("shared/preamble.tex", "mask there\n"),
+        ]);
+        std::os::unix::fs::symlink("shared/preamble.tex", dir.path().join("preamble.tex")).unwrap();
+        std::os::unix::fs::symlink("shared/missing.tex", dir.path().join("dangling.tex")).unwrap();
+        let compiled = compile(&query(
+            SearchMode::Exact,
+            vec![branch(vec![text("mask")], vec![])],
+        ))
+        .unwrap();
+        let mut walk = Walk::new(&compiled);
+        walk.root("p", "Paper", dir.path());
+        let mut hits: Vec<_> = walk
+            .hits()
+            .into_iter()
+            .map(|hit| (hit.path, hit.line, hit.link))
+            .collect();
+        hits.sort();
+
+        assert_eq!(
+            hits,
+            [
+                ("main.tex".to_string(), 1, false),
+                ("preamble.tex".to_string(), 1, true),
+                ("shared/preamble.tex".to_string(), 1, false),
+            ]
+        );
     }
 
     #[test]

@@ -1,5 +1,10 @@
 import { i18n } from "@/i18n";
-import { isManagedProjectPath, isReadOnlyLink, isReadOnlyProjectPath } from "@/lib/project-paths";
+import {
+  isManagedProjectPath,
+  isReadOnlyLink,
+  isReadOnlyProjectPath,
+  symbolicLinkTarget,
+} from "@/lib/project-paths";
 import { useReferencesStore } from "@/store/references";
 import { useFilesStore } from "@/store/files";
 import {
@@ -25,6 +30,25 @@ export function useActiveFileReadOnly(): boolean {
   return readOnlyFolder || readOnlyPath;
 }
 
+/** Why a file the tree marks read-only can't be edited here. */
+export function linkedFileNotice(path: string, target?: string): string {
+  const linkTarget = target ?? symbolicLinkTarget(path, useFilesStore.getState().tree);
+  if (linkTarget === undefined) {
+    return i18n.t(($) => $.editor.shell.linkedFileReadOnly, { file: path });
+  }
+  return linkTarget
+    ? i18n.t(($) => $.editor.shell.symbolicLinkReadOnly, { file: path, target: linkTarget })
+    : i18n.t(($) => $.editor.shell.symbolicLinkReadOnlyUnnamed, { file: path });
+}
+
+/** The same notice for a rendered file, kept current when the tree changes. */
+export function useLinkedFileNotice(path: string | null): string | null {
+  const readOnly = useFilesStore((s) => !!path && isReadOnlyLink(path, s.tree));
+  const target = useFilesStore((s) => (path ? symbolicLinkTarget(path, s.tree) : undefined));
+  if (!path || !readOnly) return null;
+  return linkedFileNotice(path, target);
+}
+
 export function readOnlyEditMessage(path: string | null): string | null {
   const { projectId, manifestHome, tree } = useFilesStore.getState();
   if (projectFolderIsReadOnly(projectId)) return readOnlyFolderMessage();
@@ -37,7 +61,7 @@ export function readOnlyEditMessage(path: string | null): string | null {
     return i18n.t(($) => $.editor.shell.managedFileReadOnly, { file: path });
   }
   if (isReadOnlyLink(path, tree)) {
-    return i18n.t(($) => $.editor.shell.linkedFileReadOnly, { file: path });
+    return linkedFileNotice(path);
   }
   return null;
 }

@@ -62,10 +62,70 @@ pub fn resolve_within(root: &Path, rel: &str) -> Result<PathBuf, String> {
     if let Some(anchor) = nearest_existing(&joined) {
         let real = anchor.canonicalize().map_err(|e| e.to_string())?;
         if !real.starts_with(&real_root) {
-            return Err(format!("illegal path: {rel}"));
+            return Err(match escaping_link(root, &joined, &real_root) {
+                Some(target) => format!(
+                    "illegal path: {rel} is a symbolic link to {target}, which is outside this folder"
+                ),
+                None => format!("illegal path: {rel}"),
+            });
         }
     }
     Ok(joined)
+}
+
+/// The text of the first symbolic link on the way from `root` to `joined`
+/// that leads outside `real_root`, when there is one.
+fn escaping_link(root: &Path, joined: &Path, real_root: &Path) -> Option<String> {
+    let relative = joined.strip_prefix(root).ok()?;
+    let mut current = root.to_path_buf();
+    for component in relative.components() {
+        current.push(component);
+        if !std::fs::symlink_metadata(&current)
+            .is_ok_and(|metadata| metadata.file_type().is_symlink())
+        {
+            continue;
+        }
+        if current
+            .canonicalize()
+            .is_ok_and(|real| !real.starts_with(real_root))
+        {
+            return Some(link_text(&current));
+        }
+    }
+    None
+}
+
+pub(crate) fn link_text(path: &Path) -> String {
+    std::fs::read_link(path)
+        .map(|target| target.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+/// The regular file a symbolic link at `rel` points to, when that file is
+/// inside `root`. A link that dangles or leads outside `root` has none.
+pub(crate) fn linked_file_within(root: &Path, rel: &str) -> Option<PathBuf> {
+    let path = root.join(rel);
+    if !std::fs::symlink_metadata(&path).is_ok_and(|metadata| metadata.file_type().is_symlink()) {
+        return None;
+    }
+    let real_root = root.canonicalize().ok()?;
+    let target = path.canonicalize().ok()?;
+    (target.starts_with(&real_root)
+        && std::fs::metadata(&target).is_ok_and(|metadata| metadata.is_file()))
+    .then_some(target)
+}
+
+/// A destination that is a symbolic link is never replaced by a regular file:
+/// the link and the file it points to both stay as they are.
+fn refuse_symlink_destination(destination: &Path) -> Result<(), WriteFailure> {
+    match std::fs::symlink_metadata(destination) {
+        Ok(metadata) if metadata.file_type().is_symlink() => Err(format!(
+            "{} is a symbolic link, so Simpleafy won't replace it",
+            destination.display()
+        )
+        .into()),
+        _ => Ok(()),
+    }
 }
 
 fn nearest_existing(path: &Path) -> Option<PathBuf> {
@@ -155,6 +215,7 @@ impl AtomicFile {
             .and_then(std::ffi::OsStr::to_str)
             .ok_or_else(|| "file destination name is not valid Unicode".to_string())?;
         let destination = parent.join(name);
+        refuse_symlink_destination(&destination)?;
 
         for _ in 0..10_000 {
             let sequence = ATOMIC_FILE_SEQUENCE.fetch_add(1, Ordering::Relaxed);
@@ -258,6 +319,7 @@ impl AtomicFile {
         drop(bound_staging);
         drop(current_staging);
         drop(self.staging_file.take());
+        refuse_symlink_destination(&self.destination)?;
         let published = if self.preserve_metadata {
             replace_file_preserving(&self.staging, &self.destination)
         } else {
@@ -755,6 +817,46 @@ mod tests {
         std::fs::remove_dir_all(&root).ok();
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn an_atomic_write_never_replaces_a_symbolic_link() {
+        let root = temp_root();
+        let target = root.join("target.tex");
+        std::fs::write(&target, b"target").unwrap();
+        let link = root.join("link.tex");
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+
+        let error = atomic_write(&link, b"new").unwrap_err();
+        assert!(error.contains("is a symbolic link"), "{error}");
+        let preserving =
+            atomic_write_preserving(&link, b"new", &|| Ok(root.join("backups"))).unwrap_err();
+        assert!(
+            preserving.to_string().contains("is a symbolic link"),
+            "{preserving}"
+        );
+
+        let late = root.join("late.tex");
+        let mut transaction = AtomicFile::new(&late).unwrap();
+        transaction.staging_file_mut().write_all(b"new").unwrap();
+        std::os::unix::fs::symlink(&target, &late).unwrap();
+        let planted = transaction.commit().unwrap_err();
+        assert!(planted.contains("is a symbolic link"), "{planted}");
+
+        for path in [&link, &late] {
+            assert!(
+                std::fs::symlink_metadata(path)
+                    .unwrap()
+                    .file_type()
+                    .is_symlink(),
+                "{}",
+                path.display()
+            );
+        }
+        assert_eq!(std::fs::read(&target).unwrap(), b"target");
+        assert_eq!(std::fs::read_dir(&root).unwrap().count(), 3);
+        std::fs::remove_dir_all(&root).ok();
+    }
+
     #[test]
     fn sync_parent_is_best_effort_and_never_panics() {
         sync_parent(Path::new("/dev/null-simpleafy-export-probe"));
@@ -1110,7 +1212,23 @@ mod tests {
         let root = temp_root();
         let outside = temp_root();
         std::os::unix::fs::symlink(&outside, root.join("escape")).unwrap();
-        assert!(resolve_within(&root, "escape/x.tex").is_err());
+        std::fs::write(outside.join("secret.tex"), "secret").unwrap();
+        std::os::unix::fs::symlink(outside.join("secret.tex"), root.join("secret.tex")).unwrap();
+        assert_eq!(
+            resolve_within(&root, "escape/x.tex").unwrap_err(),
+            format!(
+                "illegal path: escape/x.tex is a symbolic link to {}, which is outside this folder",
+                outside.display()
+            )
+        );
+        assert_eq!(
+            resolve_within(&root, "secret.tex").unwrap_err(),
+            format!(
+                "illegal path: secret.tex is a symbolic link to {}, which is outside this folder",
+                outside.join("secret.tex").display()
+            )
+        );
+        assert!(resolve_within(&root, "escape").is_err());
         std::fs::remove_dir_all(&outside).ok();
         std::fs::remove_dir_all(&root).ok();
     }
