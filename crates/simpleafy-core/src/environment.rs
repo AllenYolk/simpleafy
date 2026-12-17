@@ -97,8 +97,9 @@ pub fn proxy_variables() -> Vec<(String, OsString)> {
 
 /// A client that sends through the proxy the environment names, and keeps
 /// loopback addresses direct. reqwest's own detection reads the process
-/// environment only, so it is replaced by the resolved list. An address
-/// reqwest can't use, such as a SOCKS proxy, is left out.
+/// environment only, so it is replaced by the resolved list. Only the
+/// schemes reqwest can dial are registered: a SOCKS address builds a proxy
+/// that fails every request, so it is left out and the request goes direct.
 pub fn proxied(builder: reqwest::ClientBuilder) -> reqwest::ClientBuilder {
     proxied_with(builder, &process_env, &login_env)
 }
@@ -119,6 +120,12 @@ pub fn proxied_with(
         } else {
             format!("http://{value}")
         };
+        let Ok(url) = reqwest::Url::parse(&url) else {
+            continue;
+        };
+        if !matches!(url.scheme(), "http" | "https") {
+            continue;
+        }
         let proxy = match *upper {
             "HTTP_PROXY" => reqwest::Proxy::http(url),
             "HTTPS_PROXY" => reqwest::Proxy::https(url),
@@ -324,14 +331,34 @@ mod tests {
         );
     }
 
-    #[test]
-    fn an_address_reqwest_cannot_use_leaves_the_client_working() {
-        let client = proxied_with(
-            reqwest::Client::builder(),
-            &env(&[]),
-            &env(&[("ALL_PROXY", "socks5://127.0.0.1:1080")]),
-        )
-        .build();
-        assert!(client.is_ok());
+    /// Answers for any name with this computer's loopback address, so a
+    /// request has somewhere to go without a name server or a network.
+    struct LoopbackResolver;
+
+    impl reqwest::dns::Resolve for LoopbackResolver {
+        fn resolve(&self, _name: reqwest::dns::Name) -> reqwest::dns::Resolving {
+            let addresses: reqwest::dns::Addrs = Box::new(std::iter::once(
+                std::net::SocketAddr::from(([127, 0, 0, 1], 0)),
+            ));
+            Box::pin(async move { Ok(addresses) })
+        }
+    }
+
+    #[tokio::test]
+    async fn an_address_reqwest_cannot_use_leaves_the_request_direct() {
+        let (port, served) = server().await;
+        let unreachable = closed_port().await;
+        let login = env(&[("ALL_PROXY", &format!("socks5://127.0.0.1:{unreachable}"))]);
+        let client = proxied_with(reqwest::Client::builder(), &env(&[]), &login)
+            .dns_resolver(std::sync::Arc::new(LoopbackResolver))
+            .build()
+            .unwrap();
+        let response = client
+            .get(format!("http://proxy-test.invalid:{port}/"))
+            .send()
+            .await
+            .expect("the request should go direct instead of to the SOCKS address");
+        assert_eq!(response.status().as_u16(), 200);
+        assert_eq!(served.await.unwrap(), "GET / HTTP/1.1");
     }
 }
