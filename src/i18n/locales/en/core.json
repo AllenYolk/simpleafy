@@ -399,7 +399,7 @@
     "updatedOn": "Updated {{date}}",
     "updatedToday": "Updated today",
     "updatedYesterday": "Updated yesterday",
-    "autosaveFailed": "Could not save your changes. They are still in the editor.",
+    "autosaveFailed": "Could not save {{file}} ({{reason}}). Your changes are still in the editor, and Simpleafy will try again.",
     "openFileEncoding": "Could not open \"{{path}}\" because it is not a UTF-8 text file. If it is text, save it as UTF-8 and open it again.",
     "openFileFailed": "Could not open \"{{path}}\". See the app log for details.",
     "changedOnDiskElsewhere": "{{path}} changed on disk, so Simpleafy didn't save it. Open it to pick which version to keep."

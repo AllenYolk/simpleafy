@@ -302,7 +302,8 @@
   "checkpoint": {
     "library_history_for_folder": "This checkpoint history comes from a project in your Simpleafy library, so it can't be used with a folder you opened in place.",
     "folder_history_for_library": "This checkpoint history comes from a folder you opened in place, so it can't be used with a project in your Simpleafy library.",
-    "restore_path_blocked": "Simpleafy can't restore {{path}} because a link or something else that isn't a file is in the way. Move it and try again."
+    "restore_path_blocked": "Simpleafy can't restore {{path}} because a link or something else that isn't a file is in the way. Move it and try again.",
+    "restore_safety_copy_failed": "Simpleafy didn't restore this version because it couldn't save a checkpoint of your current files first. Nothing was overwritten."
   },
   "acp": {
     "program": {

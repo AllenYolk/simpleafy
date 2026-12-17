@@ -696,6 +696,80 @@ pub async fn checkpoint_verify(
     .map_err(|error| format!("Checkpoint verification task failed: {error}"))?
 }
 
+const BEFORE_RESTORE_LABEL: &str = "Before restore";
+
+fn restore_refused(detail: impl ToString) -> String {
+    String::from(AppError::new("checkpoint.restore_safety_copy_failed").detail(detail))
+}
+
+/// Reads a capture outcome as a safety copy: `Ok(Some(root))` when a new
+/// checkpoint holds the working files and should be labelled, `Ok(None)` when an
+/// existing checkpoint already holds them, and `Err` when nothing in the store
+/// can bring them back.
+fn safety_copy_to_label(
+    outcome: crate::checkpoint_publication::CheckpointPublicationOutcome,
+) -> Result<Option<String>, String> {
+    use crate::checkpoint_publication::CheckpointPublicationOutcome as Outcome;
+    match outcome {
+        // The newest checkpoint already holds exactly these files.
+        Outcome::Unchanged => Ok(None),
+        Outcome::Published {
+            snapshot_root,
+            created,
+        }
+        | Outcome::PublishedDurabilityUncertain {
+            snapshot_root,
+            created,
+        } => {
+            // An existing checkpoint already holds exactly these files.
+            if created {
+                Ok(Some(snapshot_root))
+            } else {
+                Ok(None)
+            }
+        }
+        Outcome::Failed => Err(restore_refused(
+            "The checkpoint of your current files could not be saved. See the app log for details.",
+        )),
+        Outcome::Paused { files, bytes } => Err(restore_refused(format!(
+            "This project holds {files} files and {bytes} bytes, more than a checkpoint can take."
+        ))),
+        Outcome::Skipped { message, .. } => Err(restore_refused(message)),
+    }
+}
+
+/// Saves what the working files hold right now so a restore can be undone, and
+/// refuses the restore when that copy is not in the store. Overwriting the
+/// working files without it would throw away every edit since the newest
+/// checkpoint, including edits that never compiled.
+async fn capture_before_restore(project_id: &str) -> Result<(), String> {
+    let outcome = crate::checkpoint_publication::save_version(project_id, None)
+        .await
+        .map_err(restore_refused)?;
+    let Some(snapshot_root) = safety_copy_to_label(outcome)? else {
+        return Ok(());
+    };
+    let operation = checkpoint_operation_lock(project_id)?;
+    let _operation = operation.lock().await;
+    let label_project_id = project_id.to_owned();
+    let labelled = tokio::task::spawn_blocking(move || {
+        checkpoint_set_label_sync(&label_project_id, &snapshot_root, BEFORE_RESTORE_LABEL)
+    })
+    .await;
+    let label_failure = match labelled {
+        Ok(Ok(_)) => None,
+        Ok(Err(error)) => Some(error),
+        Err(error) => Some(format!("Checkpoint label task failed: {error}")),
+    };
+    if let Some(error) = label_failure {
+        // The copy is in the store, so the restore stays safe without its label.
+        let _ = crate::project::append_app_log(format!(
+            "Could not label the checkpoint saved before a restore: {error}"
+        ));
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn checkpoint_restore(
     project_id: String,
@@ -705,6 +779,7 @@ pub async fn checkpoint_restore(
     state: tauri::State<'_, crate::state::AppState>,
 ) -> Result<crate::project::ProjectStateChanged, String> {
     let root = parse_snapshot_root(&snapshot_root)?;
+    capture_before_restore(&project_id).await?;
     let restore_project_id = project_id.clone();
     let mutation = crate::project::mutate_project_worktree_recovering(
         &state,
@@ -2507,9 +2582,64 @@ mod tests {
 
     use super::{
         checkpoint_keep_latest_sync, checkpoint_list_sync, checkpoint_reset_sync,
-        checkpoint_set_label_sync, checkpoint_stats_sync, restore_checkpoint_sync, CheckpointStats,
-        CheckpointStoreInspection, RestoreFault,
+        checkpoint_set_label_sync, checkpoint_stats_sync, restore_checkpoint_sync,
+        safety_copy_to_label, CheckpointStats, CheckpointStoreInspection, RestoreFault,
     };
+
+    #[test]
+    fn a_restore_waits_for_a_safety_copy_that_can_bring_the_files_back() {
+        use crate::checkpoint_publication::{
+            CheckpointPublicationOutcome as Outcome, CheckpointSkipReason,
+        };
+
+        assert_eq!(safety_copy_to_label(Outcome::Unchanged), Ok(None));
+        assert_eq!(
+            safety_copy_to_label(Outcome::Published {
+                snapshot_root: "root-1".into(),
+                created: false,
+            }),
+            Ok(None),
+            "an existing checkpoint already holds the files"
+        );
+        assert_eq!(
+            safety_copy_to_label(Outcome::Published {
+                snapshot_root: "root-1".into(),
+                created: true,
+            }),
+            Ok(Some("root-1".to_owned()))
+        );
+        assert_eq!(
+            safety_copy_to_label(Outcome::PublishedDurabilityUncertain {
+                snapshot_root: "root-2".into(),
+                created: true,
+            }),
+            Ok(Some("root-2".to_owned()))
+        );
+
+        for outcome in [
+            Outcome::Failed,
+            Outcome::Paused {
+                files: 6_000,
+                bytes: 1,
+            },
+            Outcome::Skipped {
+                reason: CheckpointSkipReason::StorageUnavailable,
+                message: "Checkpoint not saved.".into(),
+                suggestion: "Free some disk space.".into(),
+            },
+        ] {
+            let refusal = safety_copy_to_label(outcome).unwrap_err();
+            assert_eq!(
+                crate::app_error::code(&refusal).as_deref(),
+                Some("checkpoint.restore_safety_copy_failed")
+            );
+            let english = crate::app_error::english(&refusal).unwrap();
+            assert!(
+                english.contains("Nothing was overwritten"),
+                "the refusal must say the files are untouched: {english}"
+            );
+        }
+    }
 
     fn isolated_project_dir(data_dir: &std::path::Path, project_id: &str) -> std::path::PathBuf {
         let project = crate::paths::create_project_dir(project_id).unwrap();
@@ -2642,6 +2772,65 @@ mod tests {
         assert_eq!(
             super::checkpoint_read_text_sync("note", &root, "missing.tex").unwrap_err(),
             "The selected Checkpoint does not hold that file."
+        );
+
+        std::env::remove_var("SIMPLEAFY_DATA_DIR");
+    }
+
+    #[test]
+    fn a_restore_capture_saves_the_working_files_first_and_labels_them() {
+        let _env_guard = crate::paths::data_dir_env_lock();
+        let directory = tempfile::tempdir().unwrap();
+        std::env::set_var("SIMPLEAFY_DATA_DIR", directory.path());
+        let project = isolated_project_dir(directory.path(), "restore");
+        fs::write(
+            project.join("project.json"),
+            br#"{"name":"Paper","main_doc":"main.tex","engine":"latex"}"#,
+        )
+        .unwrap();
+        fs::write(project.join("main.tex"), "% Plan\n\nFirst draft.\n").unwrap();
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let list = || checkpoint_list_sync("restore").unwrap();
+        let text_of =
+            |root: &str| super::checkpoint_read_text_sync("restore", root, "main.tex").unwrap();
+
+        runtime
+            .block_on(super::capture_before_restore("restore"))
+            .unwrap();
+
+        assert_eq!(list().len(), 1);
+        assert_eq!(
+            list()[0].label.as_deref(),
+            Some(super::BEFORE_RESTORE_LABEL)
+        );
+        assert_eq!(
+            text_of(&list()[0].snapshot_root),
+            "% Plan\n\nFirst draft.\n"
+        );
+
+        // Files that already match a checkpoint need no second copy.
+        runtime
+            .block_on(super::capture_before_restore("restore"))
+            .unwrap();
+        assert_eq!(list().len(), 1);
+
+        fs::write(project.join("main.tex"), "% Plan\n\nSecond draft.\n").unwrap();
+        runtime
+            .block_on(super::capture_before_restore("restore"))
+            .unwrap();
+
+        assert_eq!(list().len(), 2);
+        assert_eq!(
+            list()[0].label.as_deref(),
+            Some(super::BEFORE_RESTORE_LABEL)
+        );
+        assert_eq!(
+            text_of(&list()[0].snapshot_root),
+            "% Plan\n\nSecond draft.\n",
+            "the copy must hold what the working files held before the restore"
         );
 
         std::env::remove_var("SIMPLEAFY_DATA_DIR");

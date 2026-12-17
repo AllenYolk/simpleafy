@@ -698,7 +698,7 @@
       "idCopied": "Checkpoint id copied",
       "copyId": "Copy full checkpoint id",
       "copyIdFor": "Copy checkpoint id {{id}}",
-      "restoreTooltip": "Overwrite your current copies with the files in {{version}}. Files added since are left in place.",
+      "restoreConfirm": "Restoring {{version}} overwrites your current files and discards unsaved edits and every change made since. Files you added since are left in place. Simpleafy saves a checkpoint of your current files first, so you can get them back.",
       "restoreFiles": "Restore files",
       "deleteTooltip": "Delete {{version}} permanently",
       "deleteCheckpoint": "Delete checkpoint",

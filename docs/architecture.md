@@ -278,10 +278,15 @@ offers a Set up button. A dot on the panel's toolbar button shows that setup is
 waiting.
 
 Two background failures can lose the user's work: a failed autosave and a
-checkpoint that could not be saved. Each one gets a single toast per project for
-the whole app session. The toast closes when a later save or checkpoint works,
-and it does not come back for that project even if the failure does. A save the
-user asks for still reports every failure.
+checkpoint that could not be saved. A failed autosave keeps a sticky toast that
+names the file and the reason, warns again at most every 30 seconds while the
+save keeps failing, and retries on its own with a backoff that doubles from 1.5
+seconds to a minute. The toast closes when a later save works. While edits stay
+unsaved because a save failed, the window reports that to the quit gate, which
+then never quits without an answer from the page. A save the user asks for still
+reports every failure. A checkpoint that could not be saved gets a single toast
+per project for the whole app session. That toast closes when a later checkpoint
+works, and it does not come back for that project even if the failure does.
 
 Compiles follow the same split. When the user starts a compile with the
 Compile button, the shortcut or the command palette, a failure gets a toast or

@@ -745,6 +745,7 @@ pub fn run() {
             quit_gate::confirm_window_close,
             quit_gate::cancel_window_close,
             quit_gate::window_answers_close,
+            quit_gate::report_save_failing,
             project_windows::window_claim_project,
             project_windows::window_settle_project,
             project_windows::window_take_launch,
