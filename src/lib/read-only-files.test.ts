@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import enEditor from "@/i18n/locales/en/editor.json" with { type: "json" };
 import { i18n } from "@/i18n";
@@ -8,6 +8,7 @@ import {
   activeFileReadOnly,
   readOnlyEditMessage,
   useActiveFileReadOnly,
+  useLinkedFileNotice,
 } from "./read-only-files";
 
 const copy = enEditor.shell;
@@ -52,5 +53,26 @@ describe("read-only files", () => {
       fill(copy.linkedFileReadOnly, { file: "refs.bib" }),
     );
     expect(readOnlyEditMessage("main.tex")).toBeNull();
+  });
+
+  it("follows a link that is retargeted while its file is open", () => {
+    useFilesStore.setState({
+      activePath: "preamble.tex",
+      tree: [{ path: "preamble.tex", is_dir: false, read_only: true, link: "shared/preamble.tex" }],
+    });
+    const { result } = renderHook(() => useLinkedFileNotice("preamble.tex"));
+    expect(result.current).toBe(
+      fill(copy.symbolicLinkReadOnly, { file: "preamble.tex", target: "shared/preamble.tex" }),
+    );
+
+    act(() =>
+      useFilesStore.setState({
+        tree: [{ path: "preamble.tex", is_dir: false, read_only: true, link: "shared/other.tex" }],
+      }),
+    );
+
+    expect(result.current).toBe(
+      fill(copy.symbolicLinkReadOnly, { file: "preamble.tex", target: "shared/other.tex" }),
+    );
   });
 });

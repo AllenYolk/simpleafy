@@ -1603,13 +1603,23 @@ function TreeRow({
   const onDragOver = (e: ReactDragEvent<HTMLDivElement>) => {
     const external = externalDrag(e.dataTransfer);
     if (!external && !carriesTreePath(e.dataTransfer)) return;
-    if ((unreadable || isLink) && node.isDir) return;
+    if (isLink && node.isDir) {
+      // A folder link takes no drops, and the tree around it must not take
+      // this one as a drop on the project root.
+      e.stopPropagation();
+      return;
+    }
+    if (unreadable && node.isDir) return;
     e.preventDefault();
     e.stopPropagation();
     e.dataTransfer.dropEffect = external ? "copy" : "move";
     ctx.setDragOver(dropDir || ROOT);
   };
   const onDrop = (e: ReactDragEvent<HTMLDivElement>) => {
+    if (isLink && node.isDir) {
+      e.stopPropagation();
+      return;
+    }
     e.preventDefault();
     e.stopPropagation();
     ctx.setDragOver(null);
