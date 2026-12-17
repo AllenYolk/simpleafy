@@ -175,46 +175,26 @@
     }
   },
   "ai": {
-    "label": "AI Assistant",
-    "assistant": {
-      "title": "AI Assistant",
-      "content": "Work with a project-aware assistant without sending anything during this tour."
+    "label": "Agent panel",
+    "panel": {
+      "title": "Agent panel",
+      "content": "Send instructions to a CLI agent, follow each turn on the timeline, and review what it changed. This tour never sends a request."
     },
-    "runtime": {
-      "title": "Two kinds of agent",
-      "content": "The Simpleafy agent runs on the model provider you configure. The CLI agent drives a coding agent already installed on this computer."
+    "agent": {
+      "title": "CLI agent",
+      "content": "The header names the CLI agent working on this project. Its menu resets the agent context or reopens a past session."
     },
-    "connectProvider": {
-      "title": "Connect a provider",
-      "content": "If no provider is configured, start here. The tour never asks for or changes credentials."
+    "timeline": {
+      "title": "Three-track timeline",
+      "content": "Each turn appears here on the structure, paragraph and sentence tracks. Open a structure turn to review or undo each change unit."
     },
-    "providerModel": {
-      "title": "Provider and model",
-      "content": "Switch models for this conversation. Changes apply to this session only. Your default model is set in Settings. Logos identify each model's provider."
-    },
-    "prompts": {
-      "title": "Prompt shortcuts",
-      "content": "Choose a ready-made prompt to place it in the chat input."
+    "scope": {
+      "title": "Scope",
+      "content": "Choose the selection, section, file or whole project this instruction may change. Source outside the scope is frozen, and edits there are reverted when the turn ends."
     },
     "input": {
-      "title": "Chat input",
-      "content": "Describe what you need. The assistant can use project context, but this tour never sends a request."
-    },
-    "attachments": {
-      "title": "Attachments",
-      "content": "Attach images, PDFs, and source files when a conversation needs extra context."
-    },
-    "history": {
-      "title": "Conversation history",
-      "content": "Reopen recent and full chat history while keeping each conversation tied to its project state."
-    },
-    "usage": {
-      "title": "Usage",
-      "content": "Configured conversations show run, token, and estimated-cost usage here when available."
-    },
-    "restore": {
-      "title": "Review agent changes",
-      "content": "When a turn changes files, open Review to see each change. Undo puts a file back, and Redo brings the change back."
+      "title": "Instruction",
+      "content": "Describe the change you want, mention files with @, and attach files when a request needs them. Nothing is sent until you press Enter, and this tour never sends a request."
     }
   },
   "diagram": {

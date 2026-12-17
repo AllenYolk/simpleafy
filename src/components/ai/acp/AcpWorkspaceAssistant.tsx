@@ -615,10 +615,12 @@ export function AcpWorkspaceAssistant({
       className="flex h-full min-h-0 flex-col bg-[var(--surface-card)] text-foreground"
       aria-label={t(($) => $.ai.acp.assistantAriaLabel)}
       data-composer-panel
+      data-tour="ai-panel-body"
     >
       <div
         ref={scrollRef}
         data-testid="acp-transcript"
+        data-tour="ai-timeline"
         className="min-h-0 flex-1 overflow-y-auto px-[14px] pt-[10px] pb-[8px]"
         onScroll={trackScroll}
       >

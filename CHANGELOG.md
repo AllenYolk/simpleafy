@@ -16,6 +16,7 @@ Everything merged after the 0.7.2 version bump, plus the distribution preparatio
 - **CLI agent access**: Full access can be authorized per session or for a trusted project, and offered from the permission picker (#298).
 - **Disable AI master switch**: one switch in **Settings → General** turns every AI feature off (#311).
 - **First run**: the welcome screen can be dismissed and leads to the writing paths, and the settings tours start on request (#313).
+- **Agent panel tour**: the first time the Agent panel opens, a short tour points out the panel, its CLI agent, the three-track timeline, the scope bar and the instruction box. It sends nothing, stops when the panel closes, and does not run while **Disable AI** is on.
 - **Licences in the app bundle**: `LICENSE`, `NOTICE`, `THIRD_PARTY_LICENSES.md` and the notice, licence text and hardening script of the modified Biber sidecar ship in `Contents/Resources/resources/licenses/`.
 
 ### Changed

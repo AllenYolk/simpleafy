@@ -287,6 +287,7 @@ export const AcpComposer = forwardRef<ChatComposerHandle, AcpComposerProps>(func
       controlsTestId="acp-composer-controls"
       controls={controls}
       trailingControls={trailingControls}
+      dataTour="ai-input"
     />
   );
 });

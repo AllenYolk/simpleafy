@@ -5,8 +5,6 @@ import {
   type TourStepDefinition,
 } from "@/lib/tours/registry";
 import {
-  isAiStepApplicable,
-  isTourTargetReady,
   missingTargetAction,
   resolveTourPlacement,
   shouldCompleteTourAfterStep,
@@ -224,51 +222,6 @@ describe("tour arrow placement", () => {
   it("uses a safe side when Joyride omits placement", () => {
     expect(tourArrowSide()).toBe("top");
     expect(tourArrowSide("bottom-end")).toBe("bottom");
-  });
-});
-
-describe("tour target hydration", () => {
-  it("does not make AI eligible until configuration reaches an explicit ready state", () => {
-    const element = { dataset: { tourReady: "false" } } as unknown as HTMLElement;
-    expect(isTourTargetReady('[data-tour="ai-assistant"]', element)).toBe(false);
-    expect(isTourTargetReady('[data-tour="ai-assistant-header"]', element)).toBe(false);
-    element.dataset.tourReady = "true";
-    expect(isTourTargetReady('[data-tour="ai-assistant"]', element)).toBe(true);
-    expect(isTourTargetReady('[data-tour="ai-assistant-header"]', element)).toBe(true);
-    expect(isTourTargetReady('[data-tour="home"]', element)).toBe(true);
-    expect(isTourTargetReady('[data-tour="ai-assistant"]', null)).toBe(false);
-  });
-
-  it("skips history when the keyless assistant does not render its history control", () => {
-    const root = {
-      dataset: {
-        tourConfigured: "false",
-        tourHasUsage: "false",
-        tourHasRestore: "false",
-      },
-    } as unknown as HTMLElement;
-    expect(isAiStepApplicable("ai-connect-provider", root)).toBe(true);
-    expect(isAiStepApplicable("ai-history", root)).toBe(false);
-    root.dataset.tourConfigured = "true";
-    expect(isAiStepApplicable("ai-connect-provider", root)).toBe(false);
-    expect(isAiStepApplicable("ai-history", root)).toBe(true);
-  });
-
-  it("shows usage and restore only for a configured assistant that has them", () => {
-    const root = {
-      dataset: { tourConfigured: "true", tourHasUsage: "false", tourHasRestore: "false" },
-    } as unknown as HTMLElement;
-    expect(isAiStepApplicable("ai-usage", root)).toBe(false);
-    expect(isAiStepApplicable("ai-restore", root)).toBe(false);
-    root.dataset.tourHasUsage = "true";
-    root.dataset.tourHasRestore = "true";
-    expect(isAiStepApplicable("ai-usage", root)).toBe(true);
-    expect(isAiStepApplicable("ai-restore", root)).toBe(true);
-    root.dataset.tourConfigured = "false";
-    expect(isAiStepApplicable("ai-usage", root)).toBe(false);
-    expect(isAiStepApplicable("ai-restore", root)).toBe(false);
-    expect(isAiStepApplicable("ai-input", root)).toBe(false);
-    expect(isAiStepApplicable("ai-persona", root)).toBe(true);
   });
 });
 

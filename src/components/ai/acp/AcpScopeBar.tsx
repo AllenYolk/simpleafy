@@ -53,7 +53,7 @@ export function AcpScopeBar({ projectId, slot }: Readonly<{ projectId: string; s
   };
   return (
     <div className="flex min-w-0 flex-col gap-[2px]">
-      <fieldset data-testid="acp-scope-bar" className="flex min-w-0 items-center gap-[4px]">
+      <fieldset data-testid="acp-scope-bar" data-tour="ai-scope" className="flex min-w-0 items-center gap-[4px]">
         <legend className="sr-only">{t(($) => $.ai.acp.scope.label)}</legend>
         <div className="inline-flex max-w-full shrink-0 items-center gap-px rounded-[7px] bg-[rgba(15,23,42,0.05)] p-[1.5px] dark:bg-[rgba(255,255,255,0.05)]">
           {KINDS.map((option) => {
