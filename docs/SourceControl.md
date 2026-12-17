@@ -25,6 +25,7 @@ Run ⌘K → **Git history**. In **Graph**, hover over a commit.
 - **View commit changes** compares the commit with its parent.
 - **Compare with working tree** compares the commit with your current files.
 - **Generate Diff PDF** uses `latexdiff` to mark changes in a PDF. If it is missing, install it in your TeX distribution. For a macro conflict, try **Retry in Safe Mode** or **Export diff.tex** to inspect the generated source.
+- With **Expand included files** on, a chapter that cannot be read (for example it is not UTF-8) stops the Diff PDF and names the file, instead of showing the chapter as added or deleted. Save the file as UTF-8, or turn the option off to compare the main document only.
 
 Use **Regenerate** after editing the paper. **Export Diff PDF** saves the comparison. **Back to normal preview** returns to the manuscript.
 

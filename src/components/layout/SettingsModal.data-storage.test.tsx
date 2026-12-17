@@ -2,6 +2,7 @@
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { useFilesStore } from "@/store/files";
 import { useSettingsStore } from "@/store/settings";
 
@@ -125,6 +126,14 @@ describe("Settings Data Storage recycle bin", () => {
       settingsOpen: true,
       settingsInitialSection: "data",
     });
+  });
+
+  it("says what reaches the network instead of promising that nothing leaves", async () => {
+    render(<SettingsModal />);
+
+    expect(await screen.findByText(enShell.settings.data.network)).toBeInTheDocument();
+    expect(screen.queryByText(/nothing leaves your machine/i)).not.toBeInTheDocument();
+    expect(enShell.settings.data.network).toContain("no telemetry and no update check");
   });
 
   it("lists recycled projects and restores them", async () => {

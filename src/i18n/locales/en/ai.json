@@ -34,7 +34,7 @@
       },
       "custom": {
         "label": "Custom (approvals.toml)",
-        "description": "Use the rules in approvals.toml. Edit them under Settings, AI Assistant."
+        "description": "Use the rules in approvals.toml. Edit them under Settings → CLI Agents → MCP."
       }
     },
     "selectorAriaLabel": "Approval mode. {{mode}}",
@@ -47,11 +47,11 @@
       "researchTask": "Confirm research task"
     },
     "headline": {
-      "command": "The assistant wants to run this command",
-      "externalTool": "The assistant wants to use an external tool",
-      "internet": "The assistant wants to access the internet",
-      "edit": "The assistant wants to change your files",
-      "researchTask": "The assistant wants to create a research task"
+      "command": "The agent wants to run this command",
+      "externalTool": "The agent wants to use an external tool",
+      "internet": "The agent wants to access the internet",
+      "edit": "The agent wants to change your files",
+      "researchTask": "The agent wants to create a research task"
     },
     "mcpNote": "This sends the arguments below to the configured MCP server.",
     "line": "line {{line}}",
@@ -102,7 +102,7 @@
     "unsupported": "{{name}} can't be attached. Attach images, PDFs or text files.",
     "unreadableImage": "Simpleafy can't read the image format of {{name}}. Save it as PNG or JPEG and attach it again.",
     "unreadablePdf": "{{name}} could not be opened as a PDF.",
-    "storeFailed": "{{name}} could not be saved for this chat.",
+    "storeFailed": "{{name}} could not be saved for this conversation.",
     "visionUnsupported": "{{model}} can't read images, so the images in this message won't be sent.",
     "scannedPdf": "{{name}} has no text layer, and {{model}} can't read images.",
     "dropFiles": "Drop files to attach them",
@@ -198,17 +198,17 @@
     "toolOutputError": "Error: {{message}}",
     "errorHints": {
       "emptyReply": "The model sent back an empty reply. Try again, or switch models {{where}}.",
-      "invalidKey": "Your API key looks invalid or expired. Update it in Settings → AI Assistant, or switch providers {{where}}.",
+      "invalidKey": "Your API key looks invalid or expired. Update it in Settings → Writing AI, or switch providers {{where}}.",
       "invalidRequest": "The provider rejected this request. Try another model {{where}}.",
       "outOfCredits": "Your AI provider is out of credits or quota. Top up the account, or switch to another provider (or local Ollama) {{where}}.",
       "overloaded": "The provider's servers are overloaded right now (this was already retried). Wait a minute and try again, or switch to a sibling model {{where}}.",
       "rateLimited": "The provider is rate-limiting requests. Wait a moment and retry, or switch providers {{where}}.",
-      "retiredModel": "The provider retired or restricted this model. Pick a newer model {{where}} (Settings → AI Assistant lists what your key can use).",
+      "retiredModel": "The provider retired or restricted this model. Pick a newer model {{where}} (Settings → Writing AI lists what your key can use).",
       "serverError": "The provider had a server error. Wait a minute and try again, or switch models {{where}}.",
       "timedOut": "The provider took too long to answer. Try again, or switch models {{where}}.",
-      "unreachable": "Couldn't reach the AI provider. Check your connection, or if you're using Ollama, make sure it's running (Settings → AI Assistant → Check for Ollama).",
+      "unreachable": "Couldn't reach the AI provider. Check your connection, or if you're using Ollama, make sure it's running (Settings → Writing AI → Check for Ollama).",
       "where": {
-        "inSettings": "in Settings, AI Assistant",
+        "inSettings": "in Settings → Writing AI",
         "modelMenu": "from the model menu above"
       }
     }
@@ -253,15 +253,15 @@
     },
     "archive": {
       "label": "Archive",
-      "description": "Archive this chat"
+      "description": "Archive this conversation"
     },
     "forkChat": {
-      "label": "Fork chat",
-      "description": "Create a new chat from this conversation"
+      "label": "Fork conversation",
+      "description": "Create a new conversation from this one"
     },
     "goal": {
       "label": "Goal",
-      "description": "Set what the assistant should keep working toward"
+      "description": "Set what the agent should keep working toward"
     },
     "mcp": {
       "label": "MCP",
@@ -269,7 +269,7 @@
     },
     "model": {
       "label": "Model",
-      "description": "Choose the model for this chat"
+      "description": "Choose the model for this conversation"
     },
     "planMode": {
       "enableLabel": "Enable Plan Mode",
@@ -278,7 +278,7 @@
     },
     "recordSkill": {
       "label": "Record a skill",
-      "description": "Save this chat's approach as an editable draft"
+      "description": "Save this conversation's approach as an editable draft"
     },
     "files": {
       "label": "Files",
@@ -299,9 +299,9 @@
       "blocked": "Blocked"
     },
     "trustTitle": {
-      "verified": "Simpleafy has run the assistant on this model",
-      "untested": "Not tried with the assistant yet. It is checked on first use",
-      "blocked": "The assistant cannot run on this model"
+      "verified": "Simpleafy has run the agent on this model",
+      "untested": "Not tried with the agent yet. It is checked on first use",
+      "blocked": "The agent cannot run on this model"
     },
     "chatOnlyHint": "Chat only, this model cannot use tools",
     "checkingHint": "Checking this model",
@@ -339,7 +339,7 @@
   "tools": {
     "approval": {
       "never": "Never",
-      "everyTime": "Every time, in the chat",
+      "everyTime": "Every time, in the conversation",
       "askModeOnly": "Only in Ask for approval mode",
       "unlessAllowed": "Yes, unless allowed for the project"
     },
@@ -518,7 +518,7 @@
     },
     "installing": "Installing",
     "installBridge": "Install bridge",
-    "assistantAriaLabel": "CLI agent assistant",
+    "assistantAriaLabel": "Agent panel",
     "loadEarlier": "Load earlier activity",
     "starting": "Starting {{agent}}",
     "startingFallback": "the agent",
@@ -939,7 +939,7 @@
     "steps": "Steps",
     "input": "Input",
     "output": "Output",
-    "thisChat": "This chat",
+    "thisChat": "This conversation",
     "runs": "Runs",
     "tokens": "Tokens",
     "cacheNote": "Cache usage and cost estimates are in the usage report.",
@@ -969,7 +969,7 @@
     "refreshing": "Refreshing…",
     "historyTrimmed_one": "Only the last {{count}} turn of this chat was sent to the model.",
     "historyTrimmed_other": "Only the last {{count}} turns of this chat were sent to the model.",
-    "empty": "No usage in this chat yet.",
+    "empty": "No usage in this conversation yet.",
     "agentReportedNothing": "This agent has not reported usage for this session.",
     "loading": "Loading usage…"
   },
@@ -989,7 +989,7 @@
     "noResponse": "No response arrived for this message. The stream was interrupted. Send it again, or start a new chat.",
     "scrollToBottom": "Scroll to bottom",
     "projectSubtitle": "Working on \"{{project}}\"",
-    "noOutput": "The model returned no output. Check Settings → AI Assistant.",
+    "noOutput": "The model returned no output. Check Settings → Writing AI.",
     "planMissing": "No plan to approve yet. Ask the assistant for one, or turn Plan off.",
     "planUnchanged": "The plan is unchanged.",
     "stillWorking": "Still working ({{seconds}} s). Reasoning models and local models can be slow. Click Stop to cancel.",

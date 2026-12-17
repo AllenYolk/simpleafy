@@ -344,6 +344,7 @@
     "stageLatexdiff": "latexdiff stage failed",
     "stageCompile": "LaTeX compilation failed",
     "stageExtract": "Snapshot extraction failed",
+    "stageFlatten": "A source file could not be read",
     "retrySafeMode": "Retry in Safe Mode",
     "retrySafeModeHint": "Uses --math-markup=0 and conservative flags to avoid macro conflicts.",
     "switchToSourceDiff": "Switch to Source Diff",
@@ -360,5 +361,23 @@
     "prevMatch": "Previous match",
     "nextMatch": "Next match",
     "pageIndicator": "{{page}} / {{total}}"
+  },
+  "synctex": {
+    "forwardUnsupported": "SyncTeX is not available for this file with the current engine. Scroll the PDF to find the page.",
+    "forwardNoFile": "No source file is open. Open a file and put the cursor on the line you want to find in the PDF.",
+    "forwardNotCompiled": "This project has not been compiled yet. Compile it, then jump to the PDF.",
+    "forwardStale": "The PDF no longer matches the sources. Compile again, then jump to the PDF.",
+    "forwardNoLine": "Could not find the cursor line. Click in the editor on the line you want to find in the PDF.",
+    "forwardUnmapped": "This file changed since the last compile and the line can no longer be found in the PDF. Compile again, then try again.",
+    "forwardNoHit": "The PDF has no typeset text for this line. It may be a comment or a command. Put the cursor on typeset text and try again.",
+    "forwardFailed": "Could not use SyncTeX ({{message}}). Compile again, then try again.",
+    "forwardDropped": "The preview window is showing a PDF from an earlier compile. Compile again, then jump to the PDF.",
+    "forwardDroppedLoading": "The preview window is still loading the PDF. Try again in a moment.",
+    "inverseStale": "This PDF no longer matches the sources. Compile again, then click to jump to the source.",
+    "inverseNoHit": "No source line for this spot in the PDF. Click on typeset text.",
+    "inverseOutsideProject": "The source for this spot ({{file}}) is not in the project. Compile again if you renamed or removed it.",
+    "inverseUnmapped": "The source for this spot has changed since the last compile and the line can no longer be found. Compile again, then click to jump.",
+    "inverseFailed": "Could not use SyncTeX ({{message}}). Compile again, then try again.",
+    "superseded": "The PDF changed while jumping. Try again."
   }
 }

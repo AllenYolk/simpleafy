@@ -20,6 +20,7 @@ const EVERY_WINDOW: &[&str] = &[
     "log_frontend_entry",
     "log_frontend_error",
     "read_app_log",
+    "read_redacted_app_log",
 ];
 
 const PREVIEW: &[&str] = &[

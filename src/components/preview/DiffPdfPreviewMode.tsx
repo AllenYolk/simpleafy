@@ -110,6 +110,7 @@ export function DiffPdfPreviewMode() {
     if (stage === "latexdiff") return t(($) => $.preview.diffPdf.stageLatexdiff);
     if (stage === "compile") return t(($) => $.preview.diffPdf.stageCompile);
     if (stage === "extract") return t(($) => $.preview.diffPdf.stageExtract);
+    if (stage === "flatten") return t(($) => $.preview.diffPdf.stageFlatten);
     return t(($) => $.preview.diffPdf.errorTitle);
   })();
 

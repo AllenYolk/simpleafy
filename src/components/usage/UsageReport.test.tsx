@@ -352,14 +352,14 @@ describe("UsageReportDialog", () => {
     );
 
     await user.click(screen.getByRole("combobox", { name: "Agent" }));
-    expect(await screen.findByRole("option", { name: "Simpleafy assistant" })).toBeVisible();
+    expect(await screen.findByRole("option", { name: "Writing AI" })).toBeVisible();
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("combobox", { name: "Provider" }));
     expect(await screen.findByRole("option", { name: "OpenAI" })).toBeVisible();
     await user.keyboard("{Escape}");
 
     const agents = sectionByHeading("Agents");
-    await user.click(within(agents).getByRole("button", { name: "Simpleafy assistant" }));
+    await user.click(within(agents).getByRole("button", { name: "Writing AI" }));
     await waitFor(() =>
       expect(query.mock.calls.at(-1)?.[0]).toMatchObject({
         projectIds: ["project"],
@@ -367,7 +367,7 @@ describe("UsageReportDialog", () => {
         page: 0,
       }),
     );
-    expect(screen.getByRole("combobox", { name: "Agent" })).toHaveTextContent("Simpleafy assistant");
+    expect(screen.getByRole("combobox", { name: "Agent" })).toHaveTextContent("Writing AI");
   }, 15_000);
 
   it("applies quick ranges immediately and marks the active one", async () => {

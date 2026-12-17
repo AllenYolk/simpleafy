@@ -40,7 +40,7 @@ describe("ToolConfirm", () => {
       }),
     );
 
-    expect(html).toContain("The assistant wants to access the internet");
+    expect(html).toContain("The agent wants to access the internet");
     expect(html).toContain('aria-label="Confirm internet access"');
   });
 
@@ -81,7 +81,7 @@ describe("ToolConfirm", () => {
       }),
     );
 
-    expect(html).toContain("The assistant wants to use an external tool");
+    expect(html).toContain("The agent wants to use an external tool");
     expect(html).toContain("This sends the arguments below to the configured MCP server.");
     expect(html).toContain('aria-label="Confirm external tool action"');
     expect(html).toContain("MCP server");
@@ -115,7 +115,7 @@ describe("ToolConfirm", () => {
       createElement(ToolConfirm, { req, onApprove: vi.fn(), onReject: vi.fn() }),
     );
 
-    expect(html).toContain("The assistant wants to create a research task");
+    expect(html).toContain("The agent wants to create a research task");
     expect(html).toContain('aria-label="Confirm research task"');
     expect(html).not.toContain("change your files");
     expect(html).toContain("Sparse attention survey");

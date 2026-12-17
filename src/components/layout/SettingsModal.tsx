@@ -287,20 +287,20 @@ export function SettingsModal() {
   // With AI off there is nothing to configure: the writing and agent sections
   // go away, and the switch in General is the only AI control left.
   const navItems = aiEnabled ? NAV : NAV.filter((item) => item.id !== "ai" && item.id !== "cliAgents");
-  const navigation = import.meta.env.DEV && developerSettings
-    ? [
-        ...navItems.slice(0, -1),
-        {
-          id: "logs" as const,
-          get label() {
-            return i18n.t(($) => $.shell.settings.nav.logs);
-          },
-          icon: Logs,
-        },
-        developerSettings.DEVELOPER_NAV_ITEM,
-        ...navItems.slice(-1),
-      ]
-    : navItems;
+  // Logs is how someone gets a diagnostic out of a release build, so it is
+  // always there. Developer stays a development-only page.
+  const navigation = [
+    ...navItems.slice(0, -1),
+    {
+      id: "logs" as const,
+      get label() {
+        return i18n.t(($) => $.shell.settings.nav.logs);
+      },
+      icon: Logs,
+    },
+    ...(import.meta.env.DEV && developerSettings ? [developerSettings.DEVELOPER_NAV_ITEM] : []),
+    ...navItems.slice(-1),
+  ];
   const settingsInitialSection = useSettingsStore((s) => s.settingsInitialSection);
   const selectSection = (next: Section) => {
     openedFor.current = { requested: settingsInitialSection };
@@ -357,7 +357,7 @@ export function SettingsModal() {
     }
     if (openedFor.current?.requested === settingsInitialSection) return;
     const wanted = settingsInitialSection ?? useSettingsStore.getState().settingsLastSection;
-    if (developerSettings === undefined && (wanted === "logs" || wanted === "developer")) return;
+    if (developerSettings === undefined && wanted === "developer") return;
     selectSection(openingSection(settingsInitialSection, navigation));
   }, [open, settingsInitialSection, navigation, developerSettings, selectSection]);
 
@@ -701,7 +701,7 @@ export function SettingsModal() {
         <developerSettings.DeveloperSettings />
       ) : null}
 
-      {section === "logs" && import.meta.env.DEV && developerSettings && <LogsSection />}
+      {section === "logs" && <LogsSection />}
       {section === "help" && <HelpSection />}
     </div>
   );
@@ -787,6 +787,9 @@ export function SettingsModal() {
         </div>
         <p className="text-xs text-muted-foreground">
           {t(($) => $.shell.settings.data.plainFolders)}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {t(($) => $.shell.settings.data.network)}
         </p>
         {renderStorageUsageCard()}
         <DamagedSettingsCard />

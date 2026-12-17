@@ -454,7 +454,7 @@
     "quotedPrompt": "\"{{prompt}}\"",
     "promptPlaceholder": "Describe the document, e.g. a two-column workshop paper with an abstract and numbered sections",
     "run": "Generate",
-    "noProvider": "Connect an AI provider in Settings, AI Assistant, before generating templates.",
+    "noProvider": "Connect an AI provider in Settings → Writing AI, before generating templates.",
     "examplesTitle": "Try one of these",
     "examples": {
       "workshopPaper": "A two-column workshop paper with an abstract and numbered sections",
@@ -550,7 +550,7 @@
     },
     "remove": {
       "title": "Remove “<name>{{name}}</name>” from Simpleafy?",
-      "description": "Your files stay where they are. Simpleafy deletes its build files for this folder and resets its trust, approvals and linked folders. Open the folder again within 30 days to get its chats and history back. You'll need to set up the rest again.",
+      "description": "Your files stay where they are. Simpleafy deletes its build files for this folder and resets its trust, approvals and linked folders. Open the folder again within 30 days to get its conversations and history back. You'll need to set up the rest again.",
       "confirm": "Remove from Simpleafy",
       "done": "Removed “{{name}}” from Simpleafy. Its files are still in the folder.",
       "failed": "Couldn't remove “{{name}}” from Simpleafy."
@@ -558,7 +558,7 @@
     "unavailable": {
       "missing": {
         "title": "Can't find “{{name}}”",
-        "body": "It was at <path>{{path}}</path> and might have been moved or deleted. Locate it to keep its chats and history."
+        "body": "It was at <path>{{path}}</path> and might have been moved or deleted. Locate it to keep its conversations and history."
       },
       "offline": {
         "title": "“{{name}}” is on a drive that isn't connected",

@@ -692,6 +692,9 @@ export const appIconSet = (variant: string) => invoke<void>("app_icon_set", { va
 export const readAppLog = (maxBytes: number) =>
   invoke<string>("read_app_log", { maxBytes });
 
+export const readRedactedAppLog = (maxBytes: number) =>
+  invoke<string>("read_redacted_app_log", { maxBytes });
+
 export const readAppLogChunked = (maxBytes: number) =>
   receiveChunkedText((channel) =>
     invoke<void>("read_app_log_chunked", { maxBytes, channel }),
