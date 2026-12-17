@@ -120,6 +120,8 @@ interface TreeNode {
   unreadable: boolean;
   readOnly: boolean;
   partial: boolean;
+  /** The text a symbolic link was created with. Set on every link row. */
+  link?: string;
   children: TreeNode[];
 }
 
@@ -182,7 +184,7 @@ function directoryPaths(nodes: readonly TreeNode[]): Set<string> {
   while (pending.length) {
     const node = pending.pop();
     if (!node) continue;
-    if (node.isDir) paths.add(node.path);
+    if (node.isDir && node.link === undefined) paths.add(node.path);
     pending.push(...node.children);
   }
   return paths;
@@ -226,6 +228,7 @@ function buildTree(
     unreadable?: boolean;
     read_only?: boolean;
     partial?: boolean;
+    link?: string;
   }[],
 ): TreeNode[] {
   const root: TreeNode = {
@@ -237,7 +240,7 @@ function buildTree(
     partial: false,
     children: [],
   };
-  for (const { path, is_dir, unreadable, read_only, partial } of paths) {
+  for (const { path, is_dir, unreadable, read_only, partial, link } of paths) {
     const parts = path.split("/").filter(Boolean);
     let node = root;
     parts.forEach((part, i) => {
@@ -252,6 +255,7 @@ function buildTree(
           unreadable: isLast && unreadable === true,
           readOnly: isLast && read_only === true,
           partial: isLast && partial === true,
+          link: isLast ? link : undefined,
           children: [],
         };
         node.children.push(child);
@@ -1063,7 +1067,7 @@ export function FileTree({
                 readOnlyLink={menuNode.readOnly && !menuNode.isDir}
                 afterClose={rootMenu.afterClose}
               />
-              {menuNode.readOnly && !menuNode.isDir ? (
+              {menuNode.readOnly ? (
                 <>
                   <ContextMenuSeparator />
                   <FilePathMenuItems path={menuNode.path} icons />
@@ -1304,8 +1308,10 @@ function treeRowHintKey(
   unreadable: boolean,
   readOnlyLink: boolean,
   partial: boolean,
-): "unreadableHint" | "linkedReadOnly" | "partialFolder" | null {
+  link: string | undefined,
+): "unreadableHint" | "symbolicLink" | "symbolicLinkUnnamed" | "linkedReadOnly" | "partialFolder" | null {
   if (unreadable) return "unreadableHint";
+  if (link !== undefined) return link ? "symbolicLink" : "symbolicLinkUnnamed";
   if (readOnlyLink) return "linkedReadOnly";
   if (partial) return "partialFolder";
   return null;
@@ -1325,7 +1331,7 @@ function TreeRowIcon({
   return (
     <span className="flex shrink-0 items-center gap-[3px]">
       <span className="flex w-[11px] shrink-0 justify-center">
-        {!node.unreadable && node.isDir && (
+        {!node.unreadable && node.isDir && node.link === undefined && (
           <ChevronRight
             aria-hidden
             className={cn(
@@ -1382,6 +1388,28 @@ function TreeRowKindMenuItems({
 }>) {
   const { t } = useTranslation(["common", "workspace"]);
   if (node.unreadable) return null;
+  if (node.link !== undefined) {
+    return (
+      <>
+        {!node.isDir && (
+          <ContextMenuItem onClick={() => ctx.onOpen(node.path)}>
+            <SquareArrowOutUpRight className="mr-2 size-4" /> {t(($) => $.common.actions.open)}
+          </ContextMenuItem>
+        )}
+        {!node.isDir && (
+          <ContextMenuItem
+            disabled={linkLanguageFor(ctx.activePath) === null}
+            onClick={() => void import("@/features/file-links").then((links) => links.insertFileLink(node.path))}
+          >
+            <Link className="mr-2 size-4" /> {t(($) => $.workspace.files.insertLink)}
+          </ContextMenuItem>
+        )}
+        <ContextMenuItem onClick={() => copyReference(node.path, "link")}>
+          <ClipboardCopy className="mr-2 size-4" /> {t(($) => $.workspace.files.copyLink)}
+        </ContextMenuItem>
+      </>
+    );
+  }
   if (node.isDir) {
     return (
       <>
@@ -1517,10 +1545,13 @@ function TreeRow({
   const isDropTarget = ctx.dragOver === node.path && node.isDir;
   const unreadable = node.unreadable;
   const readOnlyLink = node.readOnly && !node.isDir;
-  const expandable = node.isDir && !unreadable;
+  const isLink = node.link !== undefined;
+  const expandable = node.isDir && !unreadable && !isLink;
   const partial = expandable && node.partial;
-  const hintKey = treeRowHintKey(unreadable, readOnlyLink, partial);
-  const hint = hintKey ? t(($) => $.workspace.files[hintKey]) : undefined;
+  const hintKey = treeRowHintKey(unreadable, readOnlyLink, partial, node.link);
+  const hint = hintKey
+    ? t(($) => $.workspace.files[hintKey], { target: node.link ?? "" })
+    : undefined;
   const rowRef = useRef<HTMLDivElement>(null);
 
   const dropDir = node.isDir ? node.path : parentOf(node.path);
@@ -1540,7 +1571,8 @@ function TreeRow({
 
   const activate = () => {
     ctx.onSelect(node.path, node.isDir);
-    if (unreadable) return;
+    // A link to a folder is listed as one row and is never opened.
+    if (unreadable || (isLink && node.isDir)) return;
     node.isDir ? ctx.toggle(node.path) : ctx.onOpen(node.path);
   };
 
@@ -1571,6 +1603,12 @@ function TreeRow({
   const onDragOver = (e: ReactDragEvent<HTMLDivElement>) => {
     const external = externalDrag(e.dataTransfer);
     if (!external && !carriesTreePath(e.dataTransfer)) return;
+    if (isLink && node.isDir) {
+      // A folder link takes no drops, and the tree around it must not take
+      // this one as a drop on the project root.
+      e.stopPropagation();
+      return;
+    }
     if (unreadable && node.isDir) return;
     e.preventDefault();
     e.stopPropagation();
@@ -1578,6 +1616,10 @@ function TreeRow({
     ctx.setDragOver(dropDir || ROOT);
   };
   const onDrop = (e: ReactDragEvent<HTMLDivElement>) => {
+    if (isLink && node.isDir) {
+      e.stopPropagation();
+      return;
+    }
     e.preventDefault();
     e.stopPropagation();
     ctx.setDragOver(null);
@@ -1593,7 +1635,7 @@ function TreeRow({
       data-path={node.path}
       data-main-document={String(isMain)}
       tabIndex={0}
-      draggable={!isRenaming && !readOnlyLink}
+      draggable={!isRenaming && !readOnlyLink && !isLink}
       aria-expanded={expandable ? ctx.expanded.has(node.path) : undefined}
       aria-level={depth + 1}
       aria-posinset={position}
@@ -1617,7 +1659,7 @@ function TreeRow({
       >
         {node.name}
       </span>
-      <TreeRowLink readOnly={readOnlyLink} />
+      <TreeRowLink readOnly={readOnlyLink || isLink} />
       <span className="ml-auto flex shrink-0 items-center gap-1">
         {isMain && !node.isDir && (
           <span

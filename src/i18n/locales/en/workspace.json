@@ -53,6 +53,8 @@
     "confirmPermanentDelete": "Simpleafy couldn't move {{path}} to the Trash. Delete it permanently instead? You can't undo this.",
     "confirmPermanentDeleteWindows": "Simpleafy couldn't move {{path}} to the Recycle Bin. Delete it permanently instead? You can't undo this.",
     "linkedReadOnly": "Links to a file outside this folder, so it's read-only.",
+    "symbolicLink": "Symbolic link to {{target}}. Simpleafy doesn't save through symbolic links, so it's read-only.",
+    "symbolicLinkUnnamed": "Symbolic link. Simpleafy doesn't save through symbolic links, so it's read-only.",
     "partialFolder": "Some items in this folder aren't listed.",
     "insertLink": "Insert link",
     "copyLink": "Copy link",

@@ -370,7 +370,8 @@ function sameTreeEntries(left: readonly FileEntry[], right: readonly FileEntry[]
         Boolean(entry.unreadable) === Boolean(other.unreadable) &&
         Boolean(entry.placeholder) === Boolean(other.placeholder) &&
         Boolean(entry.read_only) === Boolean(other.read_only) &&
-        Boolean(entry.partial) === Boolean(other.partial)
+        Boolean(entry.partial) === Boolean(other.partial) &&
+        entry.link === other.link
       );
     })
   );

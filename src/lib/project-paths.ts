@@ -35,6 +35,26 @@ export function isReadOnlyLink(path: string, tree: readonly FileEntry[]): boolea
   return readOnlyLinksIn(tree).has(path);
 }
 
+const symbolicLinks = new WeakMap<readonly FileEntry[], ReadonlyMap<string, string>>();
+
+function symbolicLinksIn(tree: readonly FileEntry[]): ReadonlyMap<string, string> {
+  let links = symbolicLinks.get(tree);
+  if (!links) {
+    links = new Map(
+      tree.flatMap((entry) =>
+        entry.link === undefined ? [] : [[entry.path, entry.link] as const],
+      ),
+    );
+    symbolicLinks.set(tree, links);
+  }
+  return links;
+}
+
+/** The text the symbolic link at `path` was created with, when the tree lists it as a link. */
+export function symbolicLinkTarget(path: string, tree: readonly FileEntry[]): string | undefined {
+  return symbolicLinksIn(tree).get(path);
+}
+
 export function isReadOnlyProjectPath(
   path: string,
   home: ManifestHome,

@@ -267,6 +267,22 @@ describe("FileTree drag and drop", () => {
     await waitFor(() => expect(row("chapters")).toHaveAttribute("aria-expanded", "true"));
   });
 
+  it("never moves a file into a folder that is a symbolic link", async () => {
+    useFilesStore.setState({
+      tree: [...TREE, { path: "alias", is_dir: true, read_only: true, link: "shared" }],
+    });
+    render(<FileTree />);
+    const data = transfer();
+
+    fireEvent.dragStart(row("main.tex"), { dataTransfer: data });
+    expect(fireEvent.dragOver(row("alias"), { dataTransfer: data })).toBe(true);
+    expect(tree()).not.toHaveClass("bg-primary/10");
+    fireEvent.drop(row("alias"), { dataTransfer: data });
+
+    await waitFor(() => expect(renameCalls()).toEqual([]));
+    expect(mocks.invoke.mock.calls.some(([command]) => command === "rename_file")).toBe(false);
+  });
+
   it("moves a nested file back to the project root when dropped on the tree", async () => {
     backend({ rename_file: { status: "renamed", path: "intro.tex", generation: 1 } });
     render(<FileTree />);

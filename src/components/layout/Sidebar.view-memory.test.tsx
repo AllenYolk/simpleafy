@@ -177,6 +177,20 @@ describe("ProjectSearch view memory", () => {
     vi.useRealTimers();
   });
 
+  it("marks a hit that was read through a symbolic link", async () => {
+    mocks.textSearch.mockResolvedValue([HIT, { ...HIT, path: "preamble.tex", link: true }]);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<ProjectSearch />);
+    await search(user, "matching");
+
+    expect(await screen.findByText("preamble.tex")).toBeInTheDocument();
+    const marks = screen.getAllByText(copy.linkHit);
+    expect(marks).toHaveLength(1);
+    expect(marks[0].closest("[data-testid=\"project-search-hit\"]")).toHaveTextContent("preamble.tex");
+    vi.useRealTimers();
+  });
+
   it("swaps the query when the project changes while the panel is open", async () => {
     mocks.textSearch.mockResolvedValue([HIT]);
     vi.useFakeTimers({ shouldAdvanceTime: true });

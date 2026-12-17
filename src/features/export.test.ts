@@ -67,7 +67,7 @@ beforeEach(() => {
   mocks.state.saveAllDirty.mockReset().mockResolvedValue(undefined);
   mocks.state.flushForQuit.mockResolvedValue(undefined);
   mocks.readOnly = false;
-  mocks.downloadProjectZip.mockReset().mockResolvedValue({ skippedLinks: 0 });
+  mocks.downloadProjectZip.mockReset().mockResolvedValue({ skippedLinks: 0, skippedLinkPaths: [] });
   mocks.askInApp.mockReset().mockResolvedValue(false);
   mocks.revealInDir.mockReset().mockResolvedValue(undefined);
   mocks.pickSavePath.mockResolvedValue("/tmp/paper.pdf");
@@ -425,7 +425,10 @@ describe("project source zip export", () => {
 
   it("reports skipped symlinks through the warnings toast and allows revealing the archive", async () => {
     mocks.pickSavePath.mockResolvedValue("/tmp/paper.zip");
-    mocks.downloadProjectZip.mockResolvedValueOnce({ skippedLinks: 2 });
+    mocks.downloadProjectZip.mockResolvedValueOnce({
+      skippedLinks: 2,
+      skippedLinkPaths: ["figures", "refs.bib"],
+    });
     mocks.askInApp.mockResolvedValueOnce(true);
 
     await exportProjectZip();
@@ -441,7 +444,10 @@ describe("project source zip export", () => {
     await vi.waitFor(() =>
       expect(mocks.askInApp).toHaveBeenCalledWith(
         expect.objectContaining({
-          message: i18n.t(($) => $.core.export.zipSkippedLinksWarning, { count: 2 }),
+          message: i18n.t(($) => $.core.export.zipSkippedLinksNamed, {
+            count: 2,
+            names: "figures, refs.bib",
+          }),
         }),
       ),
     );
@@ -451,7 +457,10 @@ describe("project source zip export", () => {
   it("includes both skipped-link and read-only notices in warnings when both apply", async () => {
     mocks.readOnly = true;
     mocks.pickSavePath.mockResolvedValue("/tmp/paper.zip");
-    mocks.downloadProjectZip.mockResolvedValueOnce({ skippedLinks: 1 });
+    mocks.downloadProjectZip.mockResolvedValueOnce({
+      skippedLinks: 3,
+      skippedLinkPaths: ["figures", "refs.bib"],
+    });
 
     await exportProjectZip();
 
@@ -461,7 +470,13 @@ describe("project source zip export", () => {
       expect(mocks.askInApp).toHaveBeenCalledWith(
         expect.objectContaining({
           message: [
-            i18n.t(($) => $.core.export.zipSkippedLinksWarning, { count: 1 }),
+            [
+              i18n.t(($) => $.core.export.zipSkippedLinksNamed, {
+                count: 3,
+                names: "figures, refs.bib",
+              }),
+              i18n.t(($) => $.core.export.zipSkippedLinksMore, { count: 1 }),
+            ].join(" "),
             i18n.t(($) => $.core.export.zipReadOnlyDiskWarning),
           ].join("\n"),
         }),

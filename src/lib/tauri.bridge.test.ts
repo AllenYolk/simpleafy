@@ -139,8 +139,11 @@ describe("quit and fingerprint bridges", () => {
   });
 
   it("forwards downloadProjectZip to download_project_zip and returns its report", async () => {
-    mocks.invoke.mockResolvedValue({ skippedLinks: 3 });
-    await expect(downloadProjectZip("paper-1", "/tmp/paper.zip")).resolves.toEqual({ skippedLinks: 3 });
+    mocks.invoke.mockResolvedValue({ skippedLinks: 3, skippedLinkPaths: ["refs.bib"] });
+    await expect(downloadProjectZip("paper-1", "/tmp/paper.zip")).resolves.toEqual({
+      skippedLinks: 3,
+      skippedLinkPaths: ["refs.bib"],
+    });
     expect(mocks.invoke).toHaveBeenCalledWith("download_project_zip", {
       projectId: "paper-1",
       dest: "/tmp/paper.zip",

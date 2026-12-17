@@ -226,8 +226,18 @@ export async function exportProjectZip(target?: ProjectZipTarget): Promise<void>
     const report = await downloadProjectZip(projectId, dest);
     const warnings: string[] = [];
     if (report.skippedLinks > 0) {
+      const names = report.skippedLinkPaths ?? [];
+      const more = report.skippedLinks - names.length;
       warnings.push(
-        i18n.t(($) => $.core.export.zipSkippedLinksWarning, { count: report.skippedLinks }),
+        names.length > 0
+          ? [
+              i18n.t(($) => $.core.export.zipSkippedLinksNamed, {
+                count: report.skippedLinks,
+                names: names.join(", "),
+              }),
+              ...(more > 0 ? [i18n.t(($) => $.core.export.zipSkippedLinksMore, { count: more })] : []),
+            ].join(" ")
+          : i18n.t(($) => $.core.export.zipSkippedLinksWarning, { count: report.skippedLinks }),
       );
     }
     let notice: ExportNotice | undefined;

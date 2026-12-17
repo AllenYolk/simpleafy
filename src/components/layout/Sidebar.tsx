@@ -1,7 +1,7 @@
 import { memo, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { lazy } from "@/lib/preloadable";
 import { useTranslation } from "react-i18next";
-import { FileText, Search } from "lucide-react";
+import { FileText, Link2, Search } from "lucide-react";
 import { useFilesStore } from "@/store/files";
 import { useManuscriptMetaStore } from "@/store/manuscript-meta";
 import { useProjectAnalysisStore } from "@/store/project-analysis";
@@ -110,6 +110,12 @@ export function ProjectSearch() {
             <div className="flex items-center gap-1.5 text-sm">
               <FileText className="size-3.5 shrink-0 text-muted-foreground" />
               <span className="truncate font-medium">{basename(hit.path)}</span>
+              {hit.link && (
+                <span className="flex shrink-0 items-center gap-1 text-[0.625rem] text-muted-foreground">
+                  <Link2 aria-hidden className="size-3" />
+                  {t(($) => $.shell.projectSearch.linkHit)}
+                </span>
+              )}
               {hit.line > 0 && (
                 <span className="ml-auto shrink-0 font-mono text-[0.625rem] text-muted-foreground">
                   {`:${hit.line}`}

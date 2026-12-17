@@ -73,7 +73,7 @@ pub(crate) fn outbound_resource_link(root: &Path, relative: &str) -> Option<Path
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ItemKind {
-    ReadOnlyLink,
+    Link,
     Unreadable,
     File,
     Folder,
@@ -116,15 +116,13 @@ fn sorted_items(
     }
 }
 
-fn item_kind(root: &Path, item: &std::fs::DirEntry) -> Option<ItemKind> {
+fn item_kind(item: &std::fs::DirEntry) -> Option<ItemKind> {
     let name = item.file_name();
     if hidden_from_listing(&name) {
         return None;
     }
     match item.file_type() {
-        Ok(file_type) if file_type.is_symlink() => {
-            outside_resource(root, &item.path()).map(|_| ItemKind::ReadOnlyLink)
-        }
+        Ok(file_type) if file_type.is_symlink() => Some(ItemKind::Link),
         Ok(file_type) if file_type.is_dir() => {
             (!simpleafy_core::is_skipped_scan_directory(&name)).then_some(ItemKind::Folder)
         }
@@ -150,7 +148,7 @@ pub(crate) fn list_linked_folder(root: &Path, limit: usize) -> Result<FolderList
             continue;
         };
         for item in items {
-            let Some(kind) = item_kind(root, &item) else {
+            let Some(kind) = item_kind(&item) else {
                 continue;
             };
             if listing.entries.len() >= limit {
@@ -158,10 +156,14 @@ pub(crate) fn list_linked_folder(root: &Path, limit: usize) -> Result<FolderList
                 return Ok(listing);
             }
             let path = item.path();
+            if kind == ItemKind::Link {
+                listing.entries.push(FileEntry::link(root, &path));
+                continue;
+            }
             let depth = folder.depth + 1;
             let mut entry = FileEntry::new(rel_slash(root, &path), kind == ItemKind::Folder);
             match kind {
-                ItemKind::ReadOnlyLink => entry.read_only = true,
+                ItemKind::Link => {}
                 ItemKind::Unreadable => entry.unreadable = true,
                 ItemKind::File => entry.placeholder = is_cloud_placeholder(&item, &path),
                 ItemKind::Folder if depth >= MAX_WALK_DEPTH => {
@@ -300,8 +302,11 @@ mod tests {
         write(&root, "node_modules/pkg/index.js", "x");
         write(&root, "out/main.pdf", "pdf");
         write(&root, "target/debug/app", "bin");
-        #[cfg(unix)]
-        std::os::unix::fs::symlink(root.join("main.tex"), root.join("z.tex")).unwrap();
+        write(
+            &root,
+            ".main.tex.simpleafy-42-7-00ff00ff00ff00ff.tmp",
+            "partial",
+        );
 
         let listing = list_linked_folder(&root, 1).unwrap();
 
@@ -394,7 +399,7 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
-    fn an_outbound_bibliography_link_is_listed_read_only_and_other_links_stay_hidden() {
+    fn every_link_is_listed_read_only_with_the_text_it_was_created_with() {
         use std::os::unix::fs::symlink;
         let directory = tempfile::tempdir().unwrap();
         let outside = tempfile::tempdir().unwrap();
@@ -412,20 +417,63 @@ mod tests {
         symlink(zotero.join("missing.bib"), root.join("dangling.bib")).unwrap();
         std::fs::create_dir(zotero.join("folder.bib")).unwrap();
         symlink(zotero.join("folder.bib"), root.join("folder.bib")).unwrap();
+        let text = |path: std::path::PathBuf| path.to_string_lossy().into_owned();
 
         let listing = list_linked_folder(&root, LINKED_LISTING_LIMIT).unwrap();
 
         let flagged: Vec<_> = listing
             .entries
             .iter()
-            .map(|entry| (entry.path.as_str(), entry.is_dir, entry.read_only))
+            .map(|entry| {
+                (
+                    entry.path.as_str(),
+                    entry.is_dir,
+                    entry.read_only,
+                    entry.link.as_deref(),
+                )
+            })
             .collect();
         assert_eq!(
             flagged,
             [
-                ("local.bib", false, false),
-                ("refs.bib", false, true),
-                ("theme.STY", false, true),
+                (
+                    "dangling.bib",
+                    false,
+                    true,
+                    Some(text(zotero.join("missing.bib")).as_str())
+                ),
+                (
+                    "folder.bib",
+                    true,
+                    true,
+                    Some(text(zotero.join("folder.bib")).as_str())
+                ),
+                (
+                    "inside.bib",
+                    false,
+                    true,
+                    Some(text(root.join("local.bib")).as_str())
+                ),
+                ("local.bib", false, false, None),
+                (
+                    "notes.tex",
+                    false,
+                    true,
+                    Some(text(zotero.join("notes.tex")).as_str())
+                ),
+                (
+                    "refs.bib",
+                    false,
+                    true,
+                    Some(text(zotero.join("My Library.bib")).as_str())
+                ),
+                ("shared", true, true, Some(text(zotero.clone()).as_str())),
+                (
+                    "theme.STY",
+                    false,
+                    true,
+                    Some(text(zotero.join("theme.sty")).as_str())
+                ),
             ]
         );
         assert_eq!(
@@ -470,7 +518,15 @@ mod tests {
             .iter()
             .map(|entry| (entry.path.as_str(), entry.read_only))
             .collect();
-        assert_eq!(listed, [("zotero.bib", true)]);
+        assert_eq!(
+            listed,
+            [
+                ("chain.bib", true),
+                ("refs.bib", true),
+                ("theme.sty", true),
+                ("zotero.bib", true),
+            ]
+        );
         for refused in ["refs.bib", "theme.sty", "chain.bib"] {
             assert_eq!(outbound_resource_link(&root, refused), None, "{refused}");
         }
