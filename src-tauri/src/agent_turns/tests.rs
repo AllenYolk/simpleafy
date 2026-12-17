@@ -2416,6 +2416,44 @@ async fn a_frozen_bibliography_change_is_restored_after_a_crash() {
     assert_eq!(project.read("main.tex"), "Rewritten in scope");
 }
 
+#[tokio::test]
+async fn an_interrupted_turn_leaves_a_bibliography_that_is_not_frozen_untidied() {
+    let project = Project::new("interrupted-open-bib");
+    let initial = "@article{first,title={A study},author={Ada},year={2024},doi={10.1/test}}";
+    let duplicated = format!(
+        "{initial}\n@article{{second,title={{A study}},author={{Ada}},year={{2024}},doi={{10.1/test}}}}"
+    );
+    project.write("refs.bib", initial);
+    project.write("main.tex", r"\cite{second}");
+    let snapshot = project.begin();
+    project.write("refs.bib", &duplicated);
+    seen(&project, &["refs.bib"]);
+    forget_open_turns();
+    quarantine_interrupted_turns();
+
+    let app = app();
+    let turns = recover_project(
+        app.handle(),
+        &app.state::<crate::state::AppState>(),
+        &project.id,
+    )
+    .await;
+    assert_eq!(turns.len(), 1, "{turns:?}");
+    assert!(turns[0].pending.is_empty(), "{:?}", turns[0].pending);
+    assert!(turns[0].review);
+    assert_eq!(
+        project.read("refs.bib"),
+        duplicated,
+        "a finished turn merges the duplicate and rewrites the citation, recovery does neither"
+    );
+    assert_eq!(
+        project.read("main.tex"),
+        r"\cite{second}",
+        "the author tidies the library when they review the turn"
+    );
+    assert!(recovery::settle_interrupted_file(&project.id, &snapshot, None).unwrap());
+}
+
 #[cfg(unix)]
 #[test]
 fn a_scope_that_cannot_be_recorded_stops_the_prompt() {

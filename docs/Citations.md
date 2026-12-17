@@ -73,6 +73,8 @@ In the **Citations** sidebar, click **Clean reference library** and choose a `.b
 
 Automatic cleanup after an agent turn preserves existing keys. It can merge duplicates and update citations within the allowed scope. A merge that needs to rewrite a frozen citation is reported and left for review.
 
+An interrupted turn is not cleaned up when Simpleafy recovers it at the next launch. Run **Clean reference library** yourself, or let the next finished turn clean the file.
+
 For a submission freeze, finish the current agent turn and choose **Freeze bibliography files**. This keeps project bibliographies read-only across restarts. Verification still works. Choose **Unfreeze bibliography files** before applying corrections.
 
 [User guide](README.md) · [Resolve a missing citation](features.md#a-citation-shows-a-question-mark) · [Preflight](Preflight.md)

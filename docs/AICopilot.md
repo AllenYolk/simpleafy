@@ -56,6 +56,10 @@ When Simpleafy can't find an agent's command line tool, the agent's card shows t
 
 Codex CLI and Pi run their bridge on Node.js. A card that says the agent needs a newer Node.js links to the [Node.js download page](https://nodejs.org/en/download). After installing, click **Check installed agents** again, then **Install bridge** if the card offers it.
 
+## See what the agent reports about usage
+
+The usage button in the agent panel's message box opens what the agent reports for the conversation: context used, tokens, cost and plan limits. Simpleafy shows only what the agent sends. A cost or a plan limit the agent does not report is named as not reported, and an agent that reports nothing says so. **Refresh plan usage** asks the agent for its plan report when it has a `/usage` or `/status` command.
+
 ## Review and continue
 
 Expand a turn in the timeline and click **Review**. Inspect the diff and choose **Accept** or **Reject** for each change. Check any reported [out-of-scope edits](agent-edit-scope.md#review-changes) before compiling.

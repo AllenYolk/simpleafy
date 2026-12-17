@@ -17,22 +17,49 @@ describe("CLI agent usage", () => {
       lastTurn: { inputTokens: 100, outputTokens: 20, thoughtTokens: null },
     });
     expect(snapshot).toEqual({
+      fromAgent: true,
       context: { used: 50_000, size: 200_000 },
       session: { inputTokens: 1000, outputTokens: 200, thoughtTokens: 50, cachedReadTokens: 300, cachedWriteTokens: 10, costUsd: 0.42 },
       lastTurn: { inputTokens: 100, outputTokens: 20, thoughtTokens: undefined },
+      notes: ["This agent has not reported plan limits."],
     });
   });
 
   it("treats a cost without a currency as dollars and skips an empty context", () => {
     expect(toUsageSnapshot({ costAmount: 1.5, contextUsed: 10, contextSize: 0 })).toEqual({
+      fromAgent: true,
       session: {
         inputTokens: undefined, outputTokens: undefined, thoughtTokens: undefined,
         cachedReadTokens: undefined, cachedWriteTokens: undefined, costUsd: 1.5,
       },
+      notes: ["This agent has not reported plan limits."],
     });
-    expect(toUsageSnapshot(null)).toEqual({});
-    expect(toUsageSnapshot(undefined)).toEqual({});
-    expect(toUsageSnapshot({ contextUsed: null, contextSize: 1000 })).toEqual({});
+  });
+
+  it("has nothing to show, and no note, when the agent reported nothing", () => {
+    expect(toUsageSnapshot(null)).toEqual({ fromAgent: true });
+    expect(toUsageSnapshot(undefined)).toEqual({ fromAgent: true });
+    expect(toUsageSnapshot({ contextUsed: null, contextSize: 1000 })).toEqual({ fromAgent: true });
+    expect(toUsageSnapshot({ auth: { kind: "subscription", label: "Claude account", plan: "Max 20x" } })).toEqual({ fromAgent: true });
+  });
+
+  it("names the cost and the plan limits the agent did not report", () => {
+    expect(toUsageSnapshot({ contextUsed: 50_000, contextSize: 200_000 }).notes).toEqual([
+      "This agent has not reported a cost.",
+      "This agent has not reported plan limits.",
+    ]);
+    expect(toUsageSnapshot({ costAmount: 0, costCurrency: "USD" }).notes).toEqual([
+      "This agent has not reported plan limits.",
+    ]);
+  });
+
+  it("says plan limits without a usage share cannot be shown", () => {
+    const snapshot = toUsageSnapshot({ rateLimits: [{ id: "five_hour", status: "allowed" }] });
+    expect(snapshot.plan).toBeUndefined();
+    expect(snapshot.notes).toEqual([
+      "This agent has not reported a cost.",
+      "This agent reported plan limits without a usage share, so Simpleafy cannot show them.",
+    ]);
   });
 
   it("labels Claude's limit windows and their state", () => {
@@ -72,7 +99,10 @@ describe("CLI agent usage", () => {
   it("leaves non-USD cost out of the total and says so", () => {
     const snapshot = toUsageSnapshot({ costAmount: 3.5, costCurrency: "EUR" });
     expect(snapshot.session).toBeUndefined();
-    expect(snapshot.notes).toEqual(["The agent reported a cost of 3.5 EUR."]);
+    expect(snapshot.notes).toEqual([
+      "The agent reported a cost of 3.5 EUR.",
+      "This agent has not reported plan limits.",
+    ]);
     const withTokens = toUsageSnapshot({ costAmount: 3.5, costCurrency: "EUR", sessionTokens: { inputTokens: 10 } });
     expect(withTokens.session).toMatchObject({ inputTokens: 10, costUsd: undefined });
   });
@@ -89,11 +119,15 @@ describe("CLI agent usage", () => {
       "sonnet: 1,000 tokens",
       "haiku: 1,000 tokens",
       "fast: 1,000 tokens",
+      "This agent has not reported a cost.",
+      "This agent has not reported plan limits.",
     ]);
   });
 
   it("keeps the plan text the agent printed", () => {
-    expect(toUsageSnapshot({ planMarkdown: "**Max plan**: 82% used" }).planMarkdown).toBe("**Max plan**: 82% used");
+    const snapshot = toUsageSnapshot({ planMarkdown: "**Max plan**: 82% used" });
+    expect(snapshot.planMarkdown).toBe("**Max plan**: 82% used");
+    expect(snapshot.notes).toEqual(["This agent has not reported a cost."]);
   });
 
   it("offers plan refresh only when the agent has /usage or /status", () => {

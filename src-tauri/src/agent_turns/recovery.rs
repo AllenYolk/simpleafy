@@ -5,6 +5,12 @@
 //! finds the record, compares the project with the turn's snapshot, reverts
 //! what can be proved to be the turn's own out-of-scope edits, and asks the
 //! author about everything it cannot attribute.
+//!
+//! A frozen bibliography is restored here, as the finished-turn path does.
+//! The automatic reference cleanup of a bibliography that is not frozen is
+//! deliberately left out: it rewrites citations in files the author may have
+//! edited since the interruption, which this path never does on its own, and
+//! the interrupted turn is not over until the author has reviewed it.
 
 use super::open::{self, OpenTurn, StoredScope};
 use super::store::{self, FinishRecord, Store, StoredChange};
