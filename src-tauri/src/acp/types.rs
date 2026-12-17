@@ -64,6 +64,17 @@ pub struct CommandDistribution {
     pub args: Vec<String>,
 }
 
+/// Where to get a program Simpleafy needs but cannot install itself.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct InstallHint {
+    pub name: String,
+    #[serde(default)]
+    pub command: Option<String>,
+    #[serde(default)]
+    pub url: Option<String>,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AgentStatus {
@@ -85,6 +96,8 @@ pub struct AgentStatus {
     pub cli_required: bool,
     #[serde(default)]
     pub runtime: Option<AgentRuntimeInfo>,
+    #[serde(default)]
+    pub node_install_hint: Option<InstallHint>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -99,6 +112,8 @@ pub struct CliStatus {
     pub source: Option<String>,
     #[serde(default)]
     pub rejected: Vec<RejectedCandidate>,
+    #[serde(default)]
+    pub install_hint: Option<InstallHint>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]

@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Download, Settings2, TriangleAlert } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { openCliAgentSettings } from "@/components/ai/AssistantShellAcpActions";
-import { acpError, acpInstall, acpReadiness, acpReadinessLabel, type AcpAgentStatus, type AcpReadiness } from "@/lib/acp";
+import { integrationLink } from "@/components/settings/IntegrationCard";
+import { acpError, acpInstall, acpReadiness, acpReadinessLabel, type AcpAgentStatus, type AcpInstallHint, type AcpReadiness } from "@/lib/acp";
 import { basename } from "@/lib/path-utils";
 import { isWindows } from "@/lib/utils";
 import { useAcpSessionsStore } from "@/store/acp-sessions";
@@ -81,6 +82,42 @@ export async function openAgentSignInTerminal(projectId: string, cliPath: string
   }
 }
 
+/** Where to get a program Simpleafy needs but cannot install itself: the
+ * vendor's own installer line and the official instructions. */
+export function AgentInstallHint({
+  hint,
+  testId,
+}: Readonly<{ hint: AcpInstallHint; testId?: string }>) {
+  const { t } = useTranslation(["ai"]);
+  if (!hint.command && !hint.url) return null;
+  return (
+    <div data-testid={testId} className="space-y-1 text-[0.6875rem] leading-relaxed text-muted-foreground">
+      {hint.command && (
+        <p className="break-words">
+          <Trans
+            t={t}
+            ns="ai"
+            i18nKey={($) => $.ai.acp.setup.installCommand}
+            values={{ name: hint.name, command: hint.command }}
+            components={{ command: <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground" /> }}
+          />
+        </p>
+      )}
+      {hint.url && (
+        <p>
+          <Trans
+            t={t}
+            ns="ai"
+            i18nKey={($) => $.ai.acp.setup.installGuide}
+            values={{ name: hint.name }}
+            components={{ guide: integrationLink(hint.url) }}
+          />
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function BridgeInstallCard({
   agent,
   onInstalled,
@@ -97,6 +134,7 @@ export function BridgeInstallCard({
   const busy = installing === agent.definition.id;
   const canInstall = readiness === "bridge-missing" && agent.canInstall;
   const hint = agent.canInstall ? agent.signInHint : agent.reason;
+  const cliMissing = readiness === "cli-missing";
   return (
     <div
       data-testid={`acp-bridge-card-${agent.definition.id}`}
@@ -142,6 +180,18 @@ export function BridgeInstallCard({
         <p className="text-[0.6875rem] leading-relaxed text-muted-foreground">
           {displayText(hint)}
         </p>
+      )}
+      {cliMissing && agent.cli?.installHint && (
+        <AgentInstallHint
+          hint={agent.cli.installHint}
+          testId={`acp-bridge-install-hint-${agent.definition.id}`}
+        />
+      )}
+      {agent.nodeInstallHint && (
+        <AgentInstallHint
+          hint={agent.nodeInstallHint}
+          testId={`acp-bridge-node-hint-${agent.definition.id}`}
+        />
       )}
     </div>
   );

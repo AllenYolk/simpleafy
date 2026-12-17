@@ -16,6 +16,10 @@ pub struct PromptSkill {
 
 const MAX_SKILL_BYTES: usize = 192 * 1024;
 
+/// The agent panel connects no MCP server, so every tool a skill borrows from
+/// Simpleafy is a name the agent will not find in its own tool list.
+const NO_MCP_TOOLS_NOTE: &str = "\n\nTools in Simpleafy's agent panel: no MCP server is connected, so the tools this skill names are not available here. Use the `simpleafy` command for what it covers: `simpleafy compile --json` to build, `simpleafy check --json` for a submission check, `simpleafy lint --json` for prose, and `simpleafy verify-bib <file> --json` to compare bibliography entries with published records. Read and write files, search the project and run a script with your own file and shell tools. Where there is no equivalent, say so in your reply instead of inventing a result.";
+
 /// The instructions a skill adds to a prompt, written for an agent that runs
 /// without Simpleafy's tools.
 fn cli_skill_section(record: &crate::skills::SkillRecord) -> String {
@@ -45,6 +49,7 @@ fn cli_skill_section(record: &crate::skills::SkillRecord) -> String {
         &record.instructions,
         &simpleafy_cli::aliases::AliasAudience::CliAgent,
     ));
+    section.push_str(NO_MCP_TOOLS_NOTE);
     section
 }
 
@@ -152,6 +157,27 @@ mod tests {
             "\\\\?\\",
         ] {
             assert!(!skill.block.contains(hidden), "{hidden}");
+        }
+    }
+
+    #[test]
+    fn a_cli_agent_is_told_that_the_agent_panel_has_no_mcp_tools() {
+        let data = skill_root();
+        let skill = prompt_skill_in(data.path(), None, "project", "claim-audit").unwrap();
+        let note = skill
+            .block
+            .rsplit_once("\n\nTools in Simpleafy's agent panel: ")
+            .map(|(_, note)| note)
+            .expect("the skill ends with a note about the tools it can use");
+        assert!(skill.block.ends_with(note));
+        for expected in [
+            "no MCP server is connected",
+            "`simpleafy compile --json`",
+            "`simpleafy verify-bib <file> --json`",
+            "your own file and shell tools",
+            "instead of inventing a result",
+        ] {
+            assert!(note.contains(expected), "{expected}");
         }
     }
 

@@ -131,6 +131,14 @@ export function AcpComposerChips({
           ))}
         </div>
       )}
+      {skill && (
+        <p
+          data-testid="acp-skill-tools-hint"
+          className="text-[0.6875rem] leading-relaxed text-muted-foreground"
+        >
+          {t(($) => $.ai.acp.composer.skillToolsHint)}
+        </p>
+      )}
     </div>
   );
 }

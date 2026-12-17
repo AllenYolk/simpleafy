@@ -639,6 +639,51 @@ describe("CLI agent program setup", () => {
     expect(card).not.toHaveTextContent("PATH");
   });
 
+  it("names the vendor's own installer under the next step of a missing CLI", async () => {
+    catalog = [pi({ cli: { ...piCli, installHint: { name: "Pi", command: "curl -fsSL https://pi.dev/install.sh | sh", url: "https://pi.dev/" } } })];
+    const ui = render(<AcpAgentsTab />);
+    const card = await expandAgent(ui, "pi");
+    const nextStep = within(card).getByRole("region", { name: copy.nextStepTitle });
+    const lines = Array.from(nextStep.querySelectorAll("p")).map((node) => node.textContent);
+    expect(lines[0]).toBe(setupCopy.cliMissingNextStep.replace("{{cli}}", "Pi"));
+    const hint = within(nextStep).getByTestId("acp-agent-install-hint-pi");
+    expect(hint).toHaveTextContent("Install Pi with curl -fsSL https://pi.dev/install.sh | sh.");
+    expect(within(hint).getByRole("link", { name: "Pi install instructions" })).toHaveAttribute("href", "https://pi.dev/");
+    expect(within(nextStep).queryByTestId("acp-agent-node-hint-pi")).toBeNull();
+  });
+
+  it("links to Node.js under a next step that needs it", async () => {
+    catalog = [
+      agent("codex", {
+        definition: { ...agent().definition, id: "codex", name: "Codex CLI", builtin: true },
+        installed: false,
+        executable: null,
+        canInstall: false,
+        reason: "Install Node.js 20 or newer to run this agent.",
+        nodeInstallHint: { name: "Node.js", url: "https://nodejs.org/en/download" },
+        cli: {
+          command: "codex", displayName: "Codex", path: null, version: null, signInCommand: "codex login",
+          installHint: { name: "Codex", command: "curl -fsSL https://chatgpt.com/codex/install.sh | sh", url: "https://learn.chatgpt.com/docs/codex/cli" },
+        },
+      }),
+    ];
+    const ui = render(<AcpAgentsTab />);
+    const card = await expandAgent(ui, "codex");
+    const nextStep = within(card).getByRole("region", { name: copy.nextStepTitle });
+    const nodeHint = within(nextStep).getByTestId("acp-agent-node-hint-codex");
+    expect(within(nodeHint).getByRole("link", { name: "Node.js install instructions" })).toHaveAttribute("href", "https://nodejs.org/en/download");
+    expect(nodeHint).not.toHaveTextContent("Install Node.js with");
+    expect(within(nextStep).getByTestId("acp-agent-install-hint-codex")).toHaveTextContent("Install Codex with");
+  });
+
+  it("shows no install hint for an agent whose CLI was found", async () => {
+    catalog = [pi({ cli: { ...piCli, path: "/usr/local/bin/pi", installHint: { name: "Pi", command: "curl -fsSL https://pi.dev/install.sh | sh", url: "https://pi.dev/" } } })];
+    const ui = render(<AcpAgentsTab />);
+    const card = await expandAgent(ui, "pi");
+    expect(within(card).queryByTestId("acp-agent-install-hint-pi")).toBeNull();
+    expect(within(card).queryByTestId("acp-agent-node-hint-pi")).toBeNull();
+  });
+
   it("tests a chosen program, saves it, and shows the agent as ready", async () => {
     catalog = [pi()];
     const saved = pi({ programOverride: PICKED, cli: { ...piCli, path: PICKED, source: "override", version: "0.81.2" } });

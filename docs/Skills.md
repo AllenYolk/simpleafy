@@ -11,6 +11,10 @@ A skill gives an agent reusable instructions for a task such as reviewing citati
 
 When you send the message, the agent receives the instructions, the skill folder path and the names of supporting files. It can read those files during the turn. Remove the skill from the message to leave it out.
 
+## Tools a skill names
+
+The agent panel connects no MCP server, so tools such as `literature_search`, `read_paper`, `verify_citation` and `project_map` are not available to the agent. Simpleafy adds a note to the skill it sends: the agent is told to use the `simpleafy` command where it covers the step (`simpleafy compile --json`, `simpleafy check --json`, `simpleafy lint --json`, `simpleafy verify-bib <file> --json`), to use its own file and shell tools for the rest, and to say what it could not do instead of inventing a result. The message box shows a short reminder while a skill is selected.
+
 ## Bundled skills
 
 | Skill | Task |

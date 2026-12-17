@@ -17,6 +17,8 @@ Click the file and line label to see the captured range. Moving the cursor keeps
 
 If the text changes before you send, capture the scope again.
 
+Simpleafy needs the starting version of the file you scoped. A file elsewhere in the project that it cannot snapshot, such as a symbolic link, an online-only cloud file, a file over 25 MB or an unreadable file, does not stop the request. If the turn changes such a file, it is listed under **Out-of-scope reconciliation issue**.
+
 Queued messages keep their original scope. A change to the captured text pauses the queue. Click **Edit** on the failed message, choose the scope again and send. **Send again** retries the original range.
 
 ## Review changes

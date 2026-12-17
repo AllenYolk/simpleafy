@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
 
 const { restore } = await vi.hoisted(async () => {
   vi.resetModules();
@@ -131,6 +131,29 @@ describe("assistant readiness card", () => {
   it("does not repeat the sign-in hint before the CLI is set up", () => {
     const ui = render(<BridgeInstallCard agent={pi()} />);
     expect(ui.getByTestId("acp-bridge-card-pi")).not.toHaveTextContent("sign in with /login");
+  });
+
+  it("shows where to install a missing CLI and a missing Node.js", () => {
+    const ui = render(<BridgeInstallCard agent={pi({
+      cli: { ...piCli, installHint: { name: "Pi", command: "curl -fsSL https://pi.dev/install.sh | sh", url: "https://pi.dev/" } },
+      nodeInstallHint: { name: "Node.js", url: "https://nodejs.org/en/download" },
+    })} />);
+    const card = ui.getByTestId("acp-bridge-card-pi");
+    expect(card.querySelectorAll("button")).toHaveLength(1);
+    const cliHint = within(card).getByTestId("acp-bridge-install-hint-pi");
+    expect(cliHint).toHaveTextContent("Install Pi with curl -fsSL https://pi.dev/install.sh | sh.");
+    expect(within(cliHint).getByRole("link", { name: "Pi install instructions" })).toHaveAttribute("href", "https://pi.dev/");
+    const nodeHint = within(card).getByTestId("acp-bridge-node-hint-pi");
+    expect(within(nodeHint).getByRole("link", { name: "Node.js install instructions" })).toHaveAttribute("href", "https://nodejs.org/en/download");
+    expect(nodeHint).not.toHaveTextContent("Install Node.js with");
+  });
+
+  it("leaves a found CLI and a present Node.js without install hints", () => {
+    const ui = render(<BridgeInstallCard agent={pi({
+      cli: { ...piCli, path: "/usr/local/bin/pi", installHint: { name: "Pi", command: "curl -fsSL https://pi.dev/install.sh | sh", url: "https://pi.dev/" } },
+    })} />);
+    expect(ui.queryByTestId("acp-bridge-install-hint-pi")).toBeNull();
+    expect(ui.queryByTestId("acp-bridge-node-hint-pi")).toBeNull();
   });
 
   it("does not render agent setup or usage report buttons in the header actions", () => {
