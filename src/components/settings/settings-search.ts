@@ -37,6 +37,7 @@ export const SETTINGS_SEARCH_SOURCES: Readonly<Record<SettingsSearchSection, rea
   dictionary: [["settings", "proofreading"], keywords("dictionary")],
   data: [
     ["shell", "settings", "data", "danger"],
+    ["shell", "settings", "data", "damagedConfig"],
     ["shell", "settings", "data", "localFirst"],
     ["shell", "settings", "data", "plainFolders"],
     ["shell", "settings", "data", "recycleBin"],
