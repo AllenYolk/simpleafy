@@ -3,6 +3,7 @@ import {
   SlidersHorizontal,
   FileArchive,
   GitFork,
+  Package,
   PanelLeft,
   PanelLeftClose,
   Settings as SettingsIcon,
@@ -14,6 +15,8 @@ import { railSections, railTabIds, railTabLabel, type AppContext, type RailTabCo
 import { useSettingsStore, type RailTab } from "@/store/settings";
 import { useAiEnabled } from "@/store/ai-gate";
 import { useFilesStore } from "@/store/files";
+import { ProjectInfoIcon } from "@/components/editor/ProjectInfo";
+import { openLatexPackages } from "@/components/packages/open";
 import { useTerminalsStore } from "@/store/terminals";
 import { useMcpActivityStore } from "@/store/mcp-activity";
 import { useShortcutKey } from "@/store/shortcuts";
@@ -223,7 +226,10 @@ export function WorkspaceDockControls({ onExportZip, onFork, children, overflow 
   const hideSettings = overflow >= TOOLBAR_OVERFLOW.settings;
   const [menuOpen, setMenuOpen] = useState(false);
   const pointerToggled = useRef(false);
-  const { t } = useTranslation(["shell", "workspace"]);
+  const { t } = useTranslation(["shell", "workspace", "editor"]);
+  const projectId = useFilesStore((s) => s.projectId);
+  const latexProject = useFilesStore((s) => s.engineLoaded && s.engine.source_format === "latex");
+  const afterMenuClose = useRef<(() => void) | null>(null);
   const terminalOpen = useSettingsStore((s) => s.terminalOpen);
   const setTerminalOpen = useSettingsStore((s) => s.setTerminalOpen);
   const terminalActivity = useTerminalsStore((s) => s.tabs.some((tab) => tab.bell));
@@ -315,7 +321,23 @@ export function WorkspaceDockControls({ onExportZip, onFork, children, overflow 
             <SlidersHorizontal className="size-[14.5px]" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="end" onCloseAutoFocus={() => {
+          // Let Radix restore the trigger before a dialog captures its opener.
+          if (afterMenuClose.current) queueMicrotask(afterMenuClose.current);
+          afterMenuClose.current = null;
+        }}>
+          {projectId && (
+            <DropdownMenuItem onSelect={() => {
+              afterMenuClose.current = () => useSettingsStore.getState().setWordCountOpen(true);
+            }}>
+              <ProjectInfoIcon />{t(($) => $.editor.projectInfo.trigger)}
+            </DropdownMenuItem>
+          )}
+          {projectId && latexProject && (
+            <DropdownMenuItem onSelect={() => { afterMenuClose.current = openLatexPackages; }}>
+              <Package className="size-4" />{t(($) => $.editor.toolbar.latexPackages)}
+            </DropdownMenuItem>
+          )}
           {children}
           {Children.toArray(children).length > 0 && (onExportZip || onFork || hideSettings) && <DropdownMenuSeparator />}
           {onExportZip && <DropdownMenuItem onSelect={onExportZip}>

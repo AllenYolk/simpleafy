@@ -1,8 +1,13 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import userEvent from "@testing-library/user-event";
+import { LATEX_ENGINE } from "@/lib/document-engine";
+import { EMPTY_DOCUMENT_STATS } from "@/lib/document-stats";
+import { WordCountModal } from "@/components/editor/WordCountModal";
+import { openLatexPackages } from "@/components/packages/open";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import {
   SidebarCollapseToggle,
@@ -20,6 +25,13 @@ import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { ThemeProvider } from "@/lib/theme";
 import { TOOLBAR_OVERFLOW } from "@/lib/use-toolbar-layout";
 import { registerRailTabs } from "@/contributions/tabs";
+
+vi.mock("@/components/packages/open", () => ({ openLatexPackages: vi.fn() }));
+vi.mock("@/components/editor/project-info-data", () => ({
+  collectProjectInfo: async () => ({
+    root: "book.tex", fileCount: 3, stats: EMPTY_DOCUMENT_STATS, files: [], unreadable: [], selectionWords: null,
+  }),
+}));
 
 registerRailTabs();
 
@@ -118,6 +130,35 @@ describe("WorkspaceControls", () => {
     expect(useSettingsStore.getState().terminalOpen).toBe(true);
     openWorkspaceMenu(screen.getByTestId("workspace-menu"));
     expect(screen.queryByRole("menuitem", { name: /terminal/ })).not.toBeInTheDocument();
+  });
+
+  it("opens project details by keyboard at maximum overflow and restores focus on Escape", async () => {
+    const user = userEvent.setup();
+    render(<ThemeProvider><WorkspaceDockControls overflow={TOOLBAR_OVERFLOW.settings} /><WordCountModal /></ThemeProvider>);
+    const trigger = screen.getByTestId("workspace-menu");
+    trigger.focus();
+    await user.keyboard("{Enter}");
+    const info = await screen.findByRole("menuitem", { name: "Project info" });
+    await waitFor(() => expect(info).toHaveFocus());
+    await user.keyboard("{Enter}");
+    expect(await screen.findByText("book.tex · 3 files")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Close" })).toHaveFocus());
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(trigger).toHaveFocus();
+  });
+
+  it("offers packages only for a loaded LaTeX project", async () => {
+    const user = userEvent.setup();
+    useFilesStore.setState({ engine: LATEX_ENGINE, engineLoaded: false });
+    render(<ThemeProvider><WorkspaceDockControls /></ThemeProvider>);
+    await user.click(screen.getByTestId("workspace-menu"));
+    expect(screen.queryByText("LaTeX packages")).toBeNull();
+    act(() => useFilesStore.setState({ engine: { ...LATEX_ENGINE, source_format: "unknown" }, engineLoaded: true }));
+    expect(screen.queryByText("LaTeX packages")).toBeNull();
+    act(() => useFilesStore.setState({ engine: LATEX_ENGINE }));
+    await user.click(await screen.findByRole("menuitem", { name: "LaTeX packages" }));
+    await waitFor(() => expect(openLatexPackages).toHaveBeenCalledOnce());
   });
 
   it("opens More actions from a click without pointer events", () => {

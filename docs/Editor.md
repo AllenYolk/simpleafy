@@ -13,7 +13,7 @@ See Section~\ref{sec:methods}.
 
 Type `\ref{` and choose a project label from the completion list. For a bibliography entry, use `\cite{` or [type `@` in prose](Citations.md). Press ⌃Space or ⌥Esc to reopen completions.
 
-To add a package, use **Insert → LaTeX packages**. Check the `\usepackage` line in the main file's preamble. For a missing package on your Mac, see [Install TeX packages](CompilationEngines.md#fix-a-failed-build).
+To add a package, open **More actions** (the sliders icon in the top toolbar) and choose **LaTeX packages**. Check the `\usepackage` line in the main file's preamble. For a missing package on your Mac, see [Install TeX packages](CompilationEngines.md#fix-a-failed-build).
 
 ## Navigate and rename
 
@@ -22,7 +22,7 @@ To add a package, use **Insert → LaTeX packages**. Check the `\usepackage` lin
 - Press F8 or ⇧F8 to move between problems. For a compiler error, open **Logs** in the preview.
 - In **Settings → Appearance → Editor**, set **When a file moves** to **Ask**, **Always update** or **Never update** to control how Simpleafy updates paths after a move or rename. With **Always update**, a notice names the files it rewrote and every file it could not update.
 
-For additional LaTeX diagnostics, open a `.tex` file and choose **Insert → Project info**. If Simpleafy offers TexLab, click **Set up**, review the download and click **Install TexLab**. BibTeX checks run locally without TexLab.
+For additional LaTeX diagnostics, open a `.tex` file and choose **More actions → Project info**. If Simpleafy offers TexLab, click **Set up**, review the download and click **Install TexLab**. BibTeX checks run locally without TexLab.
 
 ## Write lists and equations
 
@@ -49,7 +49,7 @@ Turn on **Math preview** to see the equation at the cursor. Use ⌘K → **Toggl
 
 ## Proofreading
 
-In **Settings → General**, turn on **Spellcheck** and select a **Spelling dictionary**. Choosing a language downloads its dictionary if needed. To remove a downloaded pack, open **Settings → Downloads → Dictionaries**. To use a different dictionary for one paper, choose **Insert → Project info → Spell-check language**.
+In **Settings → General**, turn on **Spellcheck** and select a **Spelling dictionary**. Choosing a language downloads its dictionary if needed. To remove a downloaded pack, open **Settings → Downloads → Dictionaries**. To use a different dictionary for one paper, choose **More actions → Project info → Spell-check language**.
 
 **Grammar & style (Harper)** checks English prose. Select an **English dialect** in General. Choosing a non-English spelling dictionary pauses English grammar checking. Both checks run locally and skip math, comments, URLs and citation keys.
 

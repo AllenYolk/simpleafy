@@ -15,7 +15,7 @@ import { PANE_BAR_CLASS, PaneDragGrip, usePaneBar } from "@/components/layout/pa
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { getEditorView, wrapSelection } from "./cm/controller";
 import { useFilesStore } from "@/store/files";
-import { isManagedProjectPath, isReadOnlyLink } from "@/lib/project-paths";
+import { isManagedProjectPath } from "@/lib/project-paths";
 import { useLinkedFileNotice } from "@/lib/read-only-files";
 import { inWidgetControl } from "@/lib/field-history";
 import { ChangedOnDiskBanner } from "./ChangedOnDiskBanner";
@@ -108,9 +108,6 @@ export function Editor() {
   const activePath = useFilesStore((s) => s.activePath);
   const manifestHome = useFilesStore((s) => s.manifestHome);
   const managedFile = !!activePath && isManagedProjectPath(activePath, manifestHome);
-  const linkedFile = useFilesStore(
-    (s) => !!s.activePath && isReadOnlyLink(s.activePath, s.tree),
-  );
   const linkedNotice = useLinkedFileNotice(activePath);
   const diffs = useDiffStore((s) => s.diffs);
   const activeKey = useDiffStore((s) => s.activeKey);
@@ -144,7 +141,6 @@ export function Editor() {
   const isDiagramMainFile = projectKind === "diagram" && activePath === mainDoc;
   const isSourceFile = hasOpenFile && !diffFocused && !isPdfFile && !isImageFile && !isOpaqueFile;
   const showHeaderTools = !zen && isSourceFile;
-  const readOnlySource = managedFile || linkedFile;
   const sourcePreview = sourcePreviewKind(activePath);
   const groupRef = useRef<GroupImperativeHandle>(null);
   const splitHitArea = useSeparatorHitArea(0.25);
@@ -338,11 +334,7 @@ export function Editor() {
           <PaneDragGrip pane="editor" />
           <EditorTabStrip diffFocused={diffFocused} />
           <CloseAssistantTabsButton />
-          {showHeaderTools && (
-            <EditorToolbar
-              readOnly={readOnlySource}
-            />
-          )}
+          {showHeaderTools && <EditorToolbar />}
         </div>
       )}
       {!diffFocused ? <ProofreadingNotifications path={activePath} surface="source" /> : null}

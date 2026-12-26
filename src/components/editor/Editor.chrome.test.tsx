@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LATEX_ENGINE } from "@/lib/document-engine";
 import { EMPTY_DOCUMENT_STATS } from "@/lib/document-stats";
 import { useDiffStore } from "@/store/diff";
+import { useFolderAccessStore } from "@/store/folder-access";
 import { useFilesStore } from "@/store/files";
 import { useZenStore } from "@/store/zen";
 import { setEditorView } from "./cm/controller";
@@ -138,6 +139,18 @@ describe("Editor chrome layout (#222)", () => {
     expect(screen.getByTestId("mock-pane-grip")).toBeInTheDocument();
     expect(screen.queryByTestId("editor-header-tools")).toBeNull();
     view2.unmount();
+  });
+
+  it("hides Insert in a read-only folder while leaving Find available", () => {
+    const previous = useFolderAccessStore.getState();
+    useFolderAccessStore.setState({ projectId: "proj-1", status: { read_only: true } as NonNullable<typeof previous.status> });
+    try {
+      render(<Editor />);
+      expect(screen.queryByTestId("editor-insert-trigger")).toBeNull();
+      expect(screen.getByTestId("editor-find-button")).toBeVisible();
+    } finally {
+      useFolderAccessStore.setState(previous);
+    }
   });
 
   it("keeps the + Insert menu available on .bib and plain text source files (#222)", () => {

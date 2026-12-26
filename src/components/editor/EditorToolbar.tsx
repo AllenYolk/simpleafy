@@ -1,29 +1,24 @@
-import { Fragment, useRef, useState, type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowRight,
   ChevronDown,
   Image as ImageIcon,
-  Package,
   Plus,
   Search,
 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip } from "@/components/ui/tooltip";
 import { editorFind, getEditorView } from "./cm/controller";
 import { goToSyncTex } from "@/features/synctex";
 import { engineSyncsPath } from "@/lib/document-engine";
-import { useSettingsStore } from "@/store/settings";
-import { ProjectInfoIcon } from "@/components/editor/ProjectInfo";
+import { useActiveFileReadOnly } from "@/lib/read-only-files";
 import { useFilesStore } from "@/store/files";
-import { openLatexPackages } from "@/components/packages/open";
 import { cn } from "@/lib/utils";
 import { ariaKeyShortcuts } from "@/lib/keyboard";
 import { builtInKey } from "@/lib/built-in-keys";
@@ -159,23 +154,15 @@ export function groupControl(id: string, controls: readonly ToolbarControl[], di
   };
 }
 
-export function EditorToolbar({
-  readOnly = false,
-  showInsert = true,
-}: Readonly<{
-  readOnly?: boolean;
-  showInsert?: boolean;
-}> = {}) {
-  const { t } = useTranslation(["common", "editor"]);
-  const insertTrigger = useRef<HTMLButtonElement>(null);
-  const [insertOpen, setInsertOpen] = useState(false);
+export function EditorToolbar() {
+  const { t } = useTranslation(["editor"]);
+  const readOnly = useActiveFileReadOnly();
   const projectKind = useFilesStore((s) => s.projectKind);
   const activePath = useFilesStore((s) => s.activePath);
   const engineLoaded = useFilesStore((s) => s.engineLoaded);
   const engine = useFilesStore((s) => s.engine);
   const syncTexSupported =
     projectKind !== "image" && projectKind !== "diagram" && engineLoaded && engineSyncsPath(engine, activePath);
-  const latexProject = engineLoaded && engine.source_format === "latex";
   const forwardSyncKey = useShortcutKey("forwardSync");
   const findKey = builtInKey("findAndReplace");
   const insertLabel = t(($) => $.editor.toolbar.insert);
@@ -191,12 +178,11 @@ export function EditorToolbar({
 
   return (
     <div data-testid="editor-header-tools" className="flex shrink-0 items-center gap-[3px]">
-      {showInsert && (
-        <DropdownMenu open={insertOpen} onOpenChange={setInsertOpen} modal={false}>
+      {!readOnly && (
+        <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              ref={insertTrigger}
               data-testid="editor-insert-trigger"
               aria-label={insertLabel}
               onMouseDown={(e) => e.preventDefault()}
@@ -212,41 +198,20 @@ export function EditorToolbar({
             className="min-w-56"
             onCloseAutoFocus={restoreEditorFocus}
           >
-            {!readOnly && (
-              <>
-                <ToolbarMenuHost>
-                  <ProjectCitationPicker variant="menu" />
-                </ToolbarMenuHost>
-                <ToolbarMenuItem
-                  icon={ImageIcon}
-                  label={t(($) => $.editor.toolbar.insertFigure)}
-                  onSelect={insertFigure}
-                />
-                <ToolbarMenuHost>
-                  <TableSizePicker menuRow />
-                </ToolbarMenuHost>
-                <ToolbarMenuHost>
-                  <SymbolPicker menuRow />
-                </ToolbarMenuHost>
-                <DropdownMenuSeparator />
-              </>
-            )}
-            {latexProject && (
-              <ToolbarMenuItem
-                icon={Package}
-                label={t(($) => $.editor.toolbar.latexPackages)}
-                onSelect={openLatexPackages}
-              />
-            )}
-            <DropdownMenuItem
-              onSelect={() => {
-                insertTrigger.current?.focus();
-                useSettingsStore.getState().setWordCountOpen(true);
-              }}
-            >
-              <ProjectInfoIcon />
-              {t(($) => $.editor.projectInfo.trigger)}
-            </DropdownMenuItem>
+            <ToolbarMenuHost>
+              <ProjectCitationPicker variant="menu" />
+            </ToolbarMenuHost>
+            <ToolbarMenuItem
+              icon={ImageIcon}
+              label={t(($) => $.editor.toolbar.insertFigure)}
+              onSelect={insertFigure}
+            />
+            <ToolbarMenuHost>
+              <TableSizePicker menuRow />
+            </ToolbarMenuHost>
+            <ToolbarMenuHost>
+              <SymbolPicker menuRow />
+            </ToolbarMenuHost>
           </DropdownMenuContent>
         </DropdownMenu>
       )}

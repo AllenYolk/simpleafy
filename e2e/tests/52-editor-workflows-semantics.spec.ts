@@ -4,6 +4,7 @@ import {
   caretIn,
   caretLineIncludes,
   clickToolbarControl,
+  openProjectInfo,
   compileAndProbe,
   createBlankProject,
   editorSource,
@@ -30,11 +31,7 @@ async function readWordCounts(
 ): Promise<{ Words: number; Characters: number; Lines: number }> {
   await page.waitForFunction(
     `(() => {
-      const title = Array.from(document.querySelectorAll("p"))
-        .find((node) =>
-          node.textContent?.trim() === "Project info" &&
-          node.closest('[data-state="open"]')
-        );
+      const title = document.getElementById("project-info-title");
       if (!title?.parentElement) return false;
       const lines = (title.parentElement.innerText || "")
         .split("\\n")
@@ -46,12 +43,8 @@ async function readWordCounts(
   );
   return page.evaluate<{ Words: number; Characters: number; Lines: number }>(
     `(() => {
-      const title = Array.from(document.querySelectorAll("p"))
-        .find((node) =>
-          node.textContent?.trim() === "Project info" &&
-          node.closest('[data-state="open"]')
-        );
-      if (!title?.parentElement) throw new Error("project-info popover not found");
+      const title = document.getElementById("project-info-title");
+      if (!title?.parentElement) throw new Error("project-info dialog not found");
       const lines = (title.parentElement.innerText || "")
         .split("\\n")
         .map((line) => line.trim())
@@ -153,7 +146,7 @@ FINDTARGET first. middle FINDTARGET second.
 `,
   );
 
-  await clickToolbarControl(tauriPage, '[aria-label="Project info"]', 'Project info');
+  await openProjectInfo(tauriPage);
   expect(await readWordCounts(tauriPage)).toEqual({
     Words: 8,
     Characters: 60,
@@ -172,7 +165,7 @@ FINDTARGET first. middle FINDTARGET second.
 \end{document}
 `,
   );
-  await clickToolbarControl(tauriPage, '[aria-label="Project info"]', 'Project info');
+  await openProjectInfo(tauriPage);
   expect(await readWordCounts(tauriPage)).toEqual({
     Words: 11,
     Characters: 79,

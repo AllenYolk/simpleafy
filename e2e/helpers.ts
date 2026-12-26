@@ -1206,6 +1206,11 @@ async function clickWorkspaceAction(page: Page, selector: string, menuItem?: str
   })()`, 15_000);
 }
 
+export async function openProjectInfo(page: Page) {
+  await page.getByTestId("workspace-menu").click();
+  await page.getByText("Project info", { exact: true }).click();
+}
+
 export async function openVersioning(page: Page) {
   await clickWorkspaceAction(page, 'button[aria-label="Versioning"]', "Versioning");
 }
