@@ -24,7 +24,7 @@ The target allowlist matches Simpleafy's existing sidecar tooling:
 - `x86_64-unknown-linux-gnu`
 - `x86_64-pc-windows-msvc`
 
-Production releases build all five targets.
+Simpleafy supports only `aarch64-apple-darwin`. The other entries are inherited tooling targets. See [ADR-0002](adr/0002-macos-arm64-english-only.md).
 
 ## Authoritative runtime profiles
 

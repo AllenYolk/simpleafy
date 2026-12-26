@@ -1,6 +1,8 @@
 # The `simpleafy` command
 
-Move Simpleafy to **Applications**. Open **Settings → General → System integration** and click **Install** next to **Terminal command**. Open a new terminal and run `simpleafy --version`. Use **Update** if the command points to an older copy.
+For a source checkout, see [Run the CLI from source](developer/README.md#command-line). The examples below use the installed command.
+
+For an installed build, move Simpleafy to **Applications**. Open **Settings → General → System integration** and click **Install** next to **Terminal command**. Open a new terminal and run `simpleafy --version`. Use **Update** if the command points to an older copy.
 
 Run commands in the folder containing the manuscript. To work from another directory, add `-C` and the project path, as in `simpleafy -C ~/Papers/draft compile`.
 

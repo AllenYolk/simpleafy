@@ -2,6 +2,8 @@
 
 Use the [terminal command](cli.md) for a client that starts an MCP server. For a client that takes a URL and headers, connect directly to the running app. To chat with a CLI agent inside Simpleafy, see [Writing with AI](AICopilot.md).
 
+Use the CLI or the desktop connection below. The repository's `server.json` and `mcpb/` describe an older packaging format. There is no published MCP bundle to download.
+
 ## Set up a client from Terminal
 
 1. Open Terminal in the manuscript folder. Preview the configuration and check the destination path.

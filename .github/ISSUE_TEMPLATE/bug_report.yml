@@ -24,28 +24,25 @@ body:
       label: Steps to reproduce
       description: The smaller and more exact, the faster we can fix it.
       placeholder: |
-        1. Create a new project from the IEEE template
+        1. Create a blank project and open main.tex
         2. Add `\includegraphics{missing.png}`
         3. Click Compile
     validations:
       required: true
-  - type: dropdown
+  - type: input
     id: os
     attributes:
-      label: Operating system
-      options:
-        - macOS (Apple Silicon)
-        - macOS (Intel)
-        - Windows
-        - Linux
+      label: macOS version and Apple silicon chip
+      description: Simpleafy supports Apple silicon Macs running macOS 11 or later.
+      placeholder: macOS 15.4, M2
     validations:
       required: true
   - type: input
     id: version
     attributes:
       label: Simpleafy version
-      description: Find it in the About dialog (or the release you downloaded).
-      placeholder: 0.1.0
+      description: Use Settings → Help & About → Copy Info. For a source build, include the commit from git rev-parse HEAD.
+      placeholder: 0.7.2
     validations:
       required: true
   - type: textarea
@@ -53,8 +50,8 @@ body:
     attributes:
       label: Logs
       description: >
-        If relevant, paste the compile log or the contents of
-        `~/.simpleafy/app.log`. Remove anything sensitive first.
+        Include only the relevant lines. Remove private paths, manuscript text,
+        credentials and unpublished data before posting. Do not attach your data folder.
       render: shell
     validations:
       required: false

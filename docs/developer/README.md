@@ -18,22 +18,7 @@ For installation and writing help, start with the [user guide](../README.md).
 
 ## Build from source
 
-```bash
-git clone https://github.com/AllenYolk/simpleafy.git
-cd simpleafy
-pnpm install --frozen-lockfile
-host_target="$(rustc -vV | sed -n 's/^host: //p')"
-./scripts/fetch-tectonic.sh "$host_target"
-./scripts/fetch-biber.sh "$host_target"
-pnpm tauri dev
-```
-
-See the [development guide](../development.md) for prerequisites, platform
-setup, production builds, and the source-only command-line workflow.
-
-These scripts download the checksum-pinned compiler sidecars for your current
-platform into `src-tauri/binaries`. The `all` argument is for CI and release
-packaging, where every supported platform must be prepared.
+Follow the [Apple silicon setup](../../README.md#build-from-source) to install the locked dependencies and both compiler tools. See the [development guide](../development.md) for local testing, build measurements, packaging and signing.
 
 Editor intelligence through TexLab is optional for a local run.
 Fetch the language server with `pnpm language-servers:fetch`. See the
@@ -47,13 +32,11 @@ builds from source in this repository and is not published as a standalone
 package yet.
 
 ```bash
-cargo run -p simpleafy-cli --bin simpleafy -- compile
-cargo run -p simpleafy-cli --bin simpleafy -- check
-cargo run -p simpleafy-cli --bin simpleafy -- lint
-cargo run -p simpleafy-cli --bin simpleafy -- mcp
+cargo run -p simpleafy-cli --bin simpleafy -- --help
+cargo run -p simpleafy-cli --bin simpleafy -- -C "$HOME/Papers/draft" check
 ```
 
-Commands run against the current directory. Pass `-C <path>` to point at
+Run these commands from the checkout and substitute your own manuscript directory for `$HOME/Papers/draft`. The installed command defaults to the current directory. Pass `-C <path>` to point at
 another project. Run `simpleafy --help` for the full command list. The
 [CLI reference](../cli.md) has examples and exit codes.
 

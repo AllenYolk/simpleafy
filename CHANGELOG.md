@@ -4,9 +4,12 @@ All notable changes to Simpleafy are documented in this file.
 
 ## [Unreleased]
 
-Everything merged after the 0.7.2 version bump, plus the distribution preparation in this branch.
+Changes on `main` since the 0.7.2 version bump. These entries describe the source tree. No installer has been published for this revision.
 
 ### Added
+- Search project files and document sections with ⌘K. Repeated headings show their source path and line (#359).
+- Click **Failed** in either preview window to locate the first actionable error or open the log (#350).
+- Set **AI completion model** to **Off** while keeping manual rewrites available. Selection rewrites now flag changed numbers, units, references and formulas locally (#361, #362).
 - **Bibliography verification after agent turns**: changed entries are verified against authoritative records, and the findings can be reviewed and applied (#266, #267).
 - **Bibliography freeze**: project bibliography files can be frozen and unfrozen, so a turn cannot rewrite them (#270).
 - **latexdiff Diff PDF**: a marked-up PDF of two versions, compiled in isolation and shown in a preview mode (#271).
@@ -20,6 +23,11 @@ Everything merged after the 0.7.2 version bump, plus the distribution preparatio
 - **Licences in the app bundle**: `LICENSE`, `NOTICE`, `THIRD_PARTY_LICENSES.md` and the notice, licence text and hardening script of the modified Biber sidecar ship in `Contents/Resources/resources/licenses/`.
 
 ### Changed
+- Save a preview copy without history or export with history. Both ask before writing an older PDF (#351).
+- The editor keeps one word count. **More actions** now opens project details and LaTeX packages. The outline, citations and Agent panel show fewer empty prompts (#352, #355–358).
+- Repeated builds with identical PDFs reuse the displayed document after verifying the bytes. SyncTeX and checkpoints still advance (#347).
+- Reuse word counts for unchanged text and publish bibliography updates together when opening a project (#363, #364).
+- Development builds reuse TypeScript checks. Local packaging avoids relinking identical frontend output and creating a disposable image. The Mac bundle omits retired assets (#353, #354, #367).
 - Symbolic links are listed in the Explorer as read-only rows that name what they point to, and project search reads a link whose target is inside the project and marks its hits.
 - The bibliography is tidied after a turn is reconciled (#269).
 - The Diff view wraps lines, reverts single hunks and compares several versions and files (#268).
@@ -33,6 +41,7 @@ Everything merged after the 0.7.2 version bump, plus the distribution preparatio
 - The user guide explains the first launch on a Mac that has not seen Simpleafy before, and the release notes state which Developer ID and notarization steps a distributed build needs.
 
 ### Fixed
+- The bundled CLI can find the compiler next to the desktop executable (#354).
 - The editor no longer indents wrapped lines (#274).
 - Reference tab tooltips show view names and counts (#277).
 - The welcome card is sized to its content and the stale preview status is simpler (#278).
@@ -43,6 +52,7 @@ Everything merged after the 0.7.2 version bump, plus the distribution preparatio
 - Returning to an unchanged source keeps the mapped scope, and the editor and preview do less redundant work (#307).
 
 ### Removed
+- Obsolete editing commands and unused built-in chat entry points. Searching for `chat` still finds the Agent panel (#360).
 - Inert collaboration controls in single-user views and the disconnected built-in chat rollout storage (#304, #306).
 - Custom provider suggestions in settings (#287).
 

@@ -55,11 +55,9 @@ an individual is officially representing the community in public spaces.
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the community leaders responsible for enforcement through GitHub's
-private reporting on this repository (the **Security → Report a vulnerability**
-flow can be used for confidential contact) or by opening a confidential report
-to the maintainers. All complaints will be reviewed and investigated promptly
+Report abusive, harassing or otherwise unacceptable behavior privately to
+the maintainer using the email listed on [AllenYolk's GitHub profile](https://github.com/AllenYolk).
+All complaints will be reviewed and investigated promptly
 and fairly.
 
 All community leaders are obligated to respect the privacy and security of the

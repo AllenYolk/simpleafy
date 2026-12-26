@@ -1,28 +1,26 @@
 <p align="center">
-  <img src="src-tauri/icons/app-icon.png" alt="The Simpleafy app icon" width="112" height="112" />
+  <img src="src-tauri/icons/app-icon.png" alt="" width="88" height="88" />
 </p>
 
 # Simpleafy
 
-[![CI](https://github.com/AllenYolk/simpleafy/actions/workflows/ci.yml/badge.svg)](https://github.com/AllenYolk/simpleafy/actions/workflows/ci.yml)
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
-[![Platform: macOS Apple Silicon](https://img.shields.io/badge/platform-macOS%20Apple%20Silicon-111111.svg)](https://github.com/AllenYolk/simpleafy/releases)
+A local-first LaTeX editor for **Apple silicon Macs**. Open a folder of ordinary `.tex` files, write beside the PDF and jump between a sentence and its source. No Simpleafy account, AI provider or separate TeX installation is required.
 
-Simpleafy is a LaTeX editor for Apple Silicon Macs with macOS 11 or later. Open a folder of `.tex` files, compile with the bundled Tectonic engine and review the PDF alongside the source. The interface is in English.
+**macOS 11+ · English interface · Single author · [AGPL-3.0-or-later](LICENSE)**
 
-[**Compile your first PDF**](docs/README.md#compile-your-first-pdf) · [Keyboard shortcuts](docs/KeyboardShortcuts.md) · [Troubleshooting](docs/features.md)
+[Build from source](#build-from-source) · [First PDF](docs/README.md#compile-your-first-pdf) · [Shortcuts](docs/KeyboardShortcuts.md) · [Privacy](docs/Privacy.md) · [Troubleshooting](docs/features.md)
 
-## Working on a paper
+![An example manuscript with the project outline, LaTeX source and compiled PDF side by side](docs/screenshots/workspace.png)
 
-- [Open a folder or import a project](docs/ProjectLibrary.md). Importing from Overleaf gives you a local copy. Changes stay in that copy.
-- [Insert a citation](docs/Citations.md) from a project bibliography, your shared library or Zotero.
-- [Review AI edits](docs/AICopilot.md). Select text and press ⌘L to compare a rewrite before applying it. For a CLI agent, choose a [scope](docs/agent-edit-scope.md) before sending. The default is the whole project.
-- [Restore a checkpoint](docs/Checkpoints.md), [compare Git revisions](docs/SourceControl.md) or [sync across Macs](docs/Integrations.md).
-- [Check a submission](docs/Preflight.md) and [export the PDF or source archive](docs/Export.md).
+*An earlier build showing the split view. In the current editor, figures, tables, symbols and citations are under **Insert**.*
 
-## Build from source
+## Get started
 
-Install Xcode Command Line Tools, Node.js, pnpm and Rust. See the [development guide](docs/development.md) for the pinned versions and local packaging steps.
+Simpleafy is under active development. **Build from source** to try the version on `main`. This repository has no published Mac installer yet. The minimum macOS version applies to the app. Building it also requires a Mac that can run the tools below.
+
+### Build from source
+
+Install Xcode Command Line Tools (`xcode-select --install`), [Node.js](https://nodejs.org/) with [pnpm](https://pnpm.io/installation) and [rustup](https://rustup.rs/). Use [Node 22.22.0](.nvmrc) and [pnpm 11.9.0](package.json). Rustup selects [Rust 1.98.1](rust-toolchain.toml) in the checkout.
 
 ```bash
 git clone https://github.com/AllenYolk/simpleafy.git
@@ -33,15 +31,45 @@ pnpm install --frozen-lockfile
 pnpm tauri dev
 ```
 
-`pnpm tauri build` creates an unsigned bundle under `src-tauri/target/release/bundle/`. Follow the [signing and packaging steps](docs/development.md) before distributing the app.
+The two scripts download and verify the Tectonic compiler and Biber bibliography tool. The first run also builds the Rust dependencies. Leave the terminal open while you use the app. The development library defaults to `~/.simpleafy-dev`. **Opening a folder in place edits the original files**, even in development.
 
-## Documentation
+For a local Mac app, see [building and signing a local copy](docs/development.md#local-ad-hoc-release). For missing tools or a failed download, see [setup notes](docs/development.md#local-setup-notes).
 
-[User guide](docs/README.md) · [CLI](docs/cli.md) · [MCP](docs/mcp.md) · [Developer references](docs/developer/README.md)
+### Try a paper
 
-[Product scope](SPEC.md) · [Glossary](GLOSSARY.md) · [Architecture](docs/architecture.md) · [Decisions](docs/adr/) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+1. Press **⇧⌘O** and choose a manuscript folder, or [create your first paper](docs/README.md#compile-your-first-pdf). Keep a backup of important work.
+2. Press **⌘Enter**. Tectonic downloads missing TeX resources on first use. Compile once while connected before working offline.
+3. Press **⌘K** and type part of a file or section name. Press **⇧⌘J** to find the passage in the PDF. Click the PDF to return to the source.
+4. To share the result, use **Export PDF with history…** in the command palette or save a copy from the preview. If the build fails, click **Failed** to find the error. The preview can still show the last successful PDF.
+
+## Working on a manuscript
+
+| Goal | Where to start |
+| --- | --- |
+| Bring an existing paper | [Open a folder or import a ZIP, Git repository, arXiv or Overleaf project](docs/ProjectLibrary.md). Overleaf imports are local copies. |
+| Write and cite | [Insert figures and equations](docs/Editor.md). Type `@` to [cite from BibTeX, a shared library or Zotero](docs/Citations.md). |
+| Recover a draft | [Compare checkpoints](docs/Checkpoints.md) saved after successful compiles, or [review Git changes](docs/SourceControl.md) in a marked-up PDF. |
+| Prepare a submission | [Run Preflight](docs/Preflight.md) for missing references, layout and anonymity. [Review the PDF or source ZIP](docs/Export.md) before sharing. |
+| Move between Macs | [Sync library projects](docs/Integrations.md) with one Dropbox or S3-compatible account. Sync propagates deletions. Keep a separate backup. |
+| Use other tools | [Run the CLI](docs/cli.md) or [connect an MCP client](docs/mcp.md). |
+
+## Optional AI and privacy
+
+Select text and press **⌘L** to [compare a rewrite](docs/AICopilot.md) before applying it. The editor flags changes to quantities, citations and formulas locally. Check the meaning yourself.
+
+- Configuring a writing provider enables automatic completions by default. Set **Settings → Writing AI → Instructions → AI completion model → Off** to keep manual rewrites without sending text as you type.
+- A [CLI agent](docs/agent-edit-scope.md) writes to disk. Its default edit scope is the entire project. Narrow the scope before sending. Simpleafy checks the edits after the turn and reports changes it cannot safely undo. Scope does not limit what the agent can read or reverse external commands.
+- **Settings → General → Disable AI** stops the app's AI features. [Online bibliography checks, downloads and sync](docs/Privacy.md) have separate controls.
+
+## Project links
+
+[User guide](docs/README.md) · [Developer guide](docs/developer/README.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/AllenYolk/simpleafy/issues/new/choose) · [Report a security issue privately](SECURITY.md)
+
+The [product scope](SPEC.md), [glossary](GLOSSARY.md) and [design decisions](docs/adr/) are in Chinese. The [architecture overview](docs/architecture.md) is in English.
 
 ## Cite Simpleafy
+
+See [CITATION.cff](CITATION.cff) for citation metadata. For work based on `main`, include the commit you used.
 
 ```bibtex
 @software{simpleafy,

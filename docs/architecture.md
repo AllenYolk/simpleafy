@@ -333,7 +333,7 @@ handles the rest:
   whether one is saved, never read it back.
 - Saving a stdio MCP server with a new program, arguments or environment asks
   first in a native dialog.
-- Long-lived credentials use encrypted app-managed storage.
+- AI, Git and MCP credentials use encrypted app-managed storage. Cloud sync credentials use the macOS Keychain. See [Privacy](Privacy.md).
 - MCP binds to loopback and uses a bearer token plus the normal approval model.
   Renderer sessions coordinate tools while a window is connected. The Rust
   backend handles the safe native subset when no renderer is connected.
@@ -362,7 +362,6 @@ at old app paths when a public import path would otherwise churn.
 
 ## Detailed references
 
-- [Architecture and package details](architecture.md)
 - [Development workflow](development.md)
 - [Compilation engines](CompilationEngines.md)
 - [Language-server toolchain](language-server-toolchain.md)
