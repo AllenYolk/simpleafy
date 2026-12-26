@@ -6,11 +6,11 @@
 
 A local-first LaTeX editor for **Apple silicon Macs**. Open a folder of ordinary `.tex` files, write beside the PDF and jump between a sentence and its source. No Simpleafy account, AI provider or separate TeX installation is required.
 
-**macOS 11+ · English interface · Single author · [AGPL-3.0-or-later](LICENSE)**
+**macOS 12+ recommended · English interface · Single author · [AGPL-3.0-or-later](LICENSE)**
 
 Simpleafy is an independent hard fork of [Oleafly](https://github.com/Oleafly/Oleafly) (`AGPL-3.0-or-later`). Thank you to Prajwal S. Venkateshmurthy and all Oleafly contributors for building and sharing the original workspace.
 
-[Build from source](#build-from-source) · [First PDF](docs/README.md#compile-your-first-pdf) · [Shortcuts](docs/KeyboardShortcuts.md) · [Privacy](docs/Privacy.md) · [Troubleshooting](docs/features.md)
+[Install on Mac](#get-started) · [Build from source](#build-from-source) · [First PDF](docs/README.md#compile-your-first-pdf) · [Shortcuts](docs/KeyboardShortcuts.md) · [Privacy](docs/Privacy.md) · [Troubleshooting](docs/features.md)
 
 ![An example manuscript with the project outline, LaTeX source and compiled PDF side by side](docs/screenshots/workspace.png)
 
@@ -18,7 +18,13 @@ Simpleafy is an independent hard fork of [Oleafly](https://github.com/Oleafly/Ol
 
 ## Get started
 
-Simpleafy is under active development. **Build from source** to try the version on `main`. This repository has no published Mac installer yet. The minimum macOS version applies to the app. Building it also requires a Mac that can run the tools below.
+1. [Download the Simpleafy 0.7.2 preview DMG](https://github.com/AllenYolk/simpleafy/releases/download/v0.7.2/Simpleafy-0.7.2-2d3bd86d3-macOS-arm64.dmg) for **Apple silicon (M series)**.
+2. Open the DMG, drag **Simpleafy** to **Applications**, then eject the disk image.
+3. Open **Simpleafy** from Applications.
+
+If macOS cannot verify the developer of this unnotarized preview, see [Apple’s guidance on opening apps safely](https://support.apple.com/en-us/102445).
+
+The app targets macOS 11 or later. The bundled Biber bibliography tool requires macOS 12 or later. See the [release notes and SHA-256 checksum](https://github.com/AllenYolk/simpleafy/releases/tag/v0.7.2).
 
 ### Build from source
 

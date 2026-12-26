@@ -1,12 +1,12 @@
 # Simpleafy user guide
 
-Simpleafy is an English-language LaTeX editor for Apple silicon Macs running macOS 11 or later. [Build from source](../README.md#build-from-source) to try the current version. The project has no published installer yet.
+Simpleafy is an English-language LaTeX editor for Apple silicon Macs. [Install the Mac preview](../README.md#get-started) or [build from source](../README.md#build-from-source). Use macOS 12 or later for the bundled Biber bibliography tool.
 
 ## First launch
 
 If you started the app with `pnpm tauri dev`, keep the terminal running and skip to [your first PDF](#compile-your-first-pdf). In that mode, the data directory defaults to `~/.simpleafy-dev`. The paths below describe the installed app with default settings.
 
-If you made a [local disk image](development.md#local-ad-hoc-release), open it and drag **Simpleafy** to **Applications**. The local build is not notarized. If macOS cannot verify the developer, only proceed if you trust the source and can verify the build. Follow [Apple's guidance on opening apps](https://support.apple.com/en-us/102445). Stop if macOS reports malware or a damaged app.
+If macOS cannot verify the developer of the preview or a [local build](development.md#local-ad-hoc-release), see [Apple’s guidance on opening apps safely](https://support.apple.com/en-us/102445). Stop if macOS reports malware or a damaged app.
 
 You can skip AI setup and cloud sync. For a confidential paper, read [Privacy](Privacy.md) first. When you open an existing folder, autosave writes to the original files.
 
