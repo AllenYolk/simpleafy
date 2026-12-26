@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
+import { AlertTriangle, ClockAlert, XCircle } from "lucide-react";
 import type { CompileState } from "@/store/compile";
 import { useShortcutKey } from "@/store/shortcuts";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -87,7 +87,7 @@ export function CompileLogControls({
             aria-label={label}
             className="inline-flex size-6 items-center justify-center rounded-full focus-visible:bg-focus"
           >
-            <span aria-hidden className="size-2 rounded-full bg-amber-500 dark:bg-amber-400" />
+            <ClockAlert aria-hidden className="size-3.5 text-amber-700 dark:text-amber-400" />
           </button>
         </Tooltip>
       );
@@ -106,7 +106,7 @@ export function CompileLogControls({
       return (
         <Tooltip label={title} side="bottom">
           <span
-            className="inline-flex items-center gap-1 text-[0.6875rem] font-medium tabular-nums text-amber-600 dark:text-amber-400"
+            className="inline-flex items-center gap-1 text-[0.6875rem] font-medium tabular-nums text-amber-700 dark:text-amber-400"
             data-testid="compile-status"
             data-severity="warning"
           >
@@ -126,12 +126,11 @@ export function CompileLogControls({
     return (
       <Tooltip label={okTitle} side="bottom">
         <span
-          className="inline-flex items-center gap-1 text-[0.6875rem] font-medium tabular-nums text-[#0F8A5F] dark:text-[#34D399]"
+          className="text-[0.6875rem] tabular-nums text-[#5F6572] dark:text-[#9DA3B0]"
           data-testid="compile-status"
           data-severity="ok"
         >
-          <CheckCircle2 className="size-3.5 shrink-0" />
-          <span>{okLabel}</span>
+          {okLabel}
         </span>
       </Tooltip>
     );

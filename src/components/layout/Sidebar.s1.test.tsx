@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registry } from "@simpleafy/registry";
 import { registerRailTabs } from "@/contributions/tabs";
@@ -88,6 +88,9 @@ describe("Sidebar S1 redesign (#221)", () => {
     const footer = screen.getByTestId("sidebar-footer");
     expect(footer).toHaveTextContent("texlab ready");
     expect(footer).toHaveTextContent("6,420 w");
+
+    act(() => useProjectAnalysisStore.getState().setLanguageService({ readiness: "setup_required" }));
+    expect(screen.queryByText("texlab ready")).toBeNull();
   });
 
   it("shows the 6px signal scope dot on the outline section matching the active Agent scope", () => {
