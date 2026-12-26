@@ -2,9 +2,9 @@
 
 All notable changes to Simpleafy are documented in this file.
 
-## [Unreleased]
+## [0.7.2 Apple silicon preview](https://github.com/AllenYolk/simpleafy/releases/tag/v0.7.2) - 2026-12-27
 
-Changes on `main` since the 0.7.2 version bump. These entries describe the source tree. No installer has been published for this revision.
+The preview includes the following changes since the 0.7.2 version bump.
 
 ### Added
 - Search project files and document sections with ⌘K. Repeated headings show their source path and line (#359).
