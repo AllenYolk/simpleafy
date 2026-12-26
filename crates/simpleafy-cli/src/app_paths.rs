@@ -77,7 +77,7 @@ pub(crate) struct AppSearch {
     pub install_dirs: Vec<PathBuf>,
 }
 
-const MACOS_NAMES: [&str; 2] = ["simpleafy", "Simpleafy"];
+const MACOS_NAMES: [&str; 3] = ["simpleafy-desktop", "simpleafy", "Simpleafy"];
 
 fn macos_bundle_executables(bundle: &Path) -> Vec<(PathBuf, PathBuf)> {
     let folder = bundle.join("Contents").join("MacOS");
@@ -471,7 +471,10 @@ mod tests {
             home: None,
             install_dirs: Vec::new(),
         };
-        assert_eq!(app_bin_candidates(&search)[0].0, macos.join("simpleafy"));
+        assert_eq!(
+            app_bin_candidates(&search)[0].0,
+            macos.join("simpleafy-desktop")
+        );
     }
 
     #[test]

@@ -38,45 +38,118 @@ Target `AllenYolk/simpleafy` explicitly for issues and PRs.
   `src-tauri/src/bin/simpleafy-cli.rs` is that helper. No script stages it, and a
   file added under `src-tauri/src/bin/` is packaged the same way.
 
-**Local release: bundle-level ad-hoc signing and DMG repack** (verified on `mbp`, 2026-12-11, for 0.7.0)
+### Local ad-hoc release
 
-A local release is `pnpm tauri build` **plus** a manual signing and repack pass; skipping it
-ships an unsigned DMG. The 0.5.0, 0.6.0 and 0.7.0 artifacts all went through this:
+For a signed local image, ask Tauri for just the app. The volume icon is
+byte-identical to the app's icon. This avoids creating and mounting a
+throwaway DMG. Run the block from the repository root in Bash. Keep any
+earlier releases outside Cargo's generated bundle directory.
 
-1. Sign each nested executable under `Contents/MacOS/` (the bundled CLI and both sidecars),
-   then the bundle itself with the project entitlements:
+```bash
+(
+  set -eu
+  pnpm tauri build --bundles app --no-sign
+  APP="${CARGO_TARGET_DIR:-src-tauri/target}/release/bundle/macos/Simpleafy.app"
+  OUT=$(mktemp -d)
+  STAGE="$OUT/stage"
+  mkdir "$STAGE"
+  for b in simpleafy-cli tectonic tectonic-biber; do
+    codesign --force --sign - "$APP/Contents/MacOS/$b"
+  done
+  codesign --force --sign - --entitlements src-tauri/entitlements.plist "$APP"
+  codesign --verify --deep --strict "$APP"
+  ditto "$APP" "$STAGE/Simpleafy.app"
+  ln -s /Applications "$STAGE/Applications"
+  cp -p "$APP/Contents/Resources/icon.icns" "$STAGE/.VolumeIcon.icns"
+  cmp "$STAGE/.VolumeIcon.icns" src-tauri/icons/icon.icns
+  taskpolicy -b hdiutil create -volname Simpleafy -srcfolder "$STAGE" -format UDRW "$OUT/staging.dmg"
+  taskpolicy -b hdiutil convert "$OUT/staging.dmg" -tasks 1 -format UDZO \
+    -imagekey zlib-level=9 -o "$OUT/Simpleafy.dmg"
+  taskpolicy -b hdiutil verify "$OUT/Simpleafy.dmg"
+  echo "$OUT/Simpleafy.dmg"
+)
+```
 
-   ```bash
-   APP=src-tauri/target/release/bundle/macos/Simpleafy.app
-   for b in simpleafy-cli tectonic tectonic-biber; do
-     codesign --force --sign - "$APP/Contents/MacOS/$b"
-   done
-   codesign --force --sign - --entitlements src-tauri/entitlements.plist "$APP"
-   codesign --verify --deep --strict "$APP"
-   ```
+Mount the verified image read-only. Recheck the bundle with
+`codesign --verify --deep --strict`, compare the entitlements with
+`src-tauri/entitlements.plist`, check both version fields, the icon and
+licenses, then run `Contents/MacOS/simpleafy-cli --version` and compile
+a local bibliography project offline. Only use the output of a successful
+run. Move the verified image out of the temporary directory before cleanup.
 
-   The result matches the previous releases: `Identifier=io.github.allenyolk.simpleafy`,
-   `flags=0x2(adhoc)`, `Sealed Resources version=2 rules=13 files=34`, and the
-   `allow-jit` / `allow-unsigned-executable-memory` / `disable-library-validation`
-   entitlements from `src-tauri/entitlements.plist`.
+`pnpm tauri build` still produces both unsigned bundles. To repeat the
+older signing workflow, use that command and take `.VolumeIcon.icns` from
+the mounted unsigned image. For a full frontend rewrite, run `pnpm build`
+before Tauri. The Tauri hook always runs the same type check and Vite
+build, then compares the whole generated tree with `dist`. Equal output
+keeps its timestamps so Cargo can reuse the embedded WebView.
 
-2. Repack the DMG from the signed app. A read-only mounted image cannot be re-signed in
-   place, so stage the app first and keep the volume icon from the Tauri-made DMG:
+<details>
+<summary>Release measurements for #349</summary>
 
-   ```bash
-   STAGE=<staging dir>; mkdir -p "$STAGE"
-   ditto "$APP" "$STAGE/Simpleafy.app"
-   ln -s /Applications "$STAGE/Applications"
-   cp -p <mounted Tauri DMG>/.VolumeIcon.icns "$STAGE/.VolumeIcon.icns"
-   hdiutil create -volname Simpleafy -srcfolder "$STAGE" -ov -format UDZO \
-     -imagekey zlib-level=9 <out>.dmg
-   hdiutil verify <out>.dmg
-   ```
+Use the #348 machine and sampler settings. With the same 0.7.2 arm64
+Release binaries at `2e2aa2ee4`, alternate `pnpm tauri bundle --ci --no-sign`
+and the same command with `--bundles app`. Warm each once, then include
+signing, staging, final compression and verification in every timed run.
+Run both workflows under `taskpolicy -b` and pass `-tasks 1` to every
+`hdiutil convert`, including the bundler's via a temporary PATH shim.
+Unrestricted compression exceeded 400% and those trials were stopped.
 
-3. Re-check the packaged app before handing it over: `codesign --verify --deep --strict`,
-   `CFBundleShortVersionString` / `CFBundleVersion` in `Contents/Info.plist`,
-   `Contents/MacOS/simpleafy-cli --version`, and the `Contents/Resources/icon.icns` sha256
-   against `src-tauri/icons/icon.icns`.
+| Median, five pairs | Two images | One image |
+| --- | ---: | ---: |
+| Tauri bundle (s) | 22.44 | 2.73 |
+| Sign and verify app (s) | 0.91 | 1.52 |
+| Stage including icon (s) | 2.98 | 0.28 |
+| Create and compress final image (s) | 17.91 | 18.94 |
+| Verify image (s) | 3.78 | 3.86 |
+| Total (s) | 49.92 | 27.09 |
+| Final image (bytes) | 118,152,000 | 118,151,956 |
+
+Raw samples use wall seconds / CPU seconds / peak CPU percent / peak RSS MiB.
+Phase boundaries use log timestamps sampled roughly every 0.3 s.
+
+```text
+Two 49.921/85.707/382.1/307 47.822/86.851/380.4/307 54.904/87.129/295.8/307 53.070/88.074/380.8/306 46.820/86.299/380.4/307
+One 26.960/45.030/377.7/273 31.101/45.185/283.5/298 31.811/46.722/338.5/282 26.003/45.672/381.2/298 27.087/45.431/380.5/298
+```
+
+Full Release runs below are single observations in seconds. Use
+`pnpm tauri build --ci --no-sign --bundles app -- --timings -v`, then
+sign and make the final DMG as above. The original command omitted
+`--bundles app`. Use background scheduling for Vite and image tools.
+An unrestricted Vite sample exceeded the CPU budget and was discarded.
+Time Terser calls inside Vite (their sum can overlap other work).
+Cargo timings include LTO and linking in the binary rows. The CLI and
+desktop links can overlap. The last column runs through image verification.
+
+| Warm input | tsc | Vite (Terser) | Cargo (desktop / CLI binary) | Build CPU s / peak % / MiB | Total s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original repeat | 0.07 | 498 (391) | 387 (197 / 66) | 1204 / 378 / 6207 | ~947 |
+| CLI and build config change | 0.08 | 458 (362) | 404 (200 / 69) | 1120 / 367 / 5742 | 890 |
+| Repeat with identical assets | 0.09 | 440 (352) | 1.16 (0 / 0) | 633 / 356 / 4921 | 472 |
+| Frontend only, enable test hooks | 0.08 | 487 (385) | 441 (232 / 78) | 1184 / 345 / 5066 | 956 |
+| Rust only, startup log edit | 0.08 | 441 (350) | 408 (194 / 66) | 1084 / 354 / 6191 | 883 |
+
+For the frontend-only row set `VITE_E2E_HOOKS=1`. For the Rust-only
+row warm the [isolated E2E build](../e2e/README.md) in Release mode,
+then change only `src-tauri/src/main.rs`. The changed startup literal
+appeared in the executable. Cargo also rebuilt the library on that run
+because the first E2E build had just generated new embedded assets.
+
+The original repeat followed an offline empty-target build (650 s for
+Cargo, image creation stopped at the CPU limit). Cargo reported a generated
+Tauri asset as newer on that first repeat. Later it reported a changed
+`dist` input when the frontend changed. Inspect the `Dirty` lines when
+reproducing this. The first build after generating new assets may still
+rebuild once. Only the packaging comparison above has five pairs.
+
+Both production apps contained 182,985,193 bytes of files and passed
+`pnpm check:performance` on the corresponding frontend (15,141,525 JS
+bytes). In separate empty data directories the old and new apps registered
+the test project at 2.75 and 1.90 s. The locked screen precluded a
+foreground latency measurement. Keep test-hook builds out of releases.
+
+</details>
 
 The signature is ad-hoc: no developer certificate, no hardened runtime and no notarization, so
 macOS blocks the app on every Mac that receives it. A build for other people needs the
