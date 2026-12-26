@@ -12,7 +12,7 @@ In a new project, create `references.bib` beside `main.tex`. Put this entry in i
 
 ```bibtex
 @misc{simpleafy,
-  author = {Huang, Yifan and {The Simpleafy contributors}},
+  author = {{The Simpleafy contributors}},
   title  = {Simpleafy},
   year   = {2026},
   note   = {Version 0.7.2}

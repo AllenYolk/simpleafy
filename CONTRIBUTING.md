@@ -15,9 +15,11 @@ Fork the repository, clone your fork and create a branch from `main`. Follow [Bu
 
 `pnpm tauri dev` uses `~/.simpleafy-dev` by default. Use a disposable manuscript for testing. Autosave writes to any folder you open in place. To isolate app data further, set `SIMPLEAFY_DATA_DIR` to a fresh directory. Keep live services and personal credentials out of tests.
 
-For Rust tests, install [cargo-nextest](https://nexte.st/) and make Python 3 available as `python3`. See [local setup](docs/development.md#local-setup-notes) and [native tests](e2e/README.md). The maintainer's project board and machine assignments are internal coordination. Contributors can work from a fork without access to them.
+For Rust tests, install [cargo-nextest](https://nexte.st/) and make Python 3 available as `python3`. See [local setup](docs/development.md#local-setup-notes) and [native tests](e2e/README.md).
 
 ## Make and verify the change
+
+Before committing, check `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT`. Both identities appear in public Git history. Use your GitHub noreply address if you want to keep your email private.
 
 Keep changes focused. Use the existing UI components and terminology. Show keyboard focus with a visible tint or border change and follow the [design system](docs/design-system.md). Update the relevant guide when behavior changes.
 

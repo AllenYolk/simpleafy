@@ -11,7 +11,7 @@ For installation and writing help, start with the [user guide](../README.md).
 | [Export](../Export.md) | What a project can write out, and where |
 | [Product architecture](../architecture.md) | System boundaries, package ownership, and extension points |
 | [Design system](../design-system.md) · [App zoom experiment](../app-zoom-experiment.md) | UI conventions and zoom behavior |
-| [Glossary](../../GLOSSARY.md) · [Decisions](../adr/) | Product terms and architectural decisions |
+| [Scope](../../SPEC.md) · [Glossary](../../GLOSSARY.md) · [Decisions](../adr/) | Product boundaries, terminology and architectural decisions |
 | [Development](../development.md) | Local setup, tests, and contribution workflow |
 | [Language-server toolchain](../language-server-toolchain.md) | Fetching, integrity, and distribution policy |
 | [MCP integration](../mcp.md) | External clients, access tokens, and approval policies |

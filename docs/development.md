@@ -7,7 +7,7 @@ backend owns filesystem access, compiler selection and process execution.
 
 Simpleafy targets Apple Silicon Macs and an English interface. For the supported
 features and scope contract, see the [product specification](../SPEC.md).
-For your first checkout, start with [Build from source](../README.md#build-from-source). Contributors can follow [Contributing](../CONTRIBUTING.md). Maintainer agents use the [delivery workflow](agents/workflow.md).
+Start with [Build from source](../README.md#build-from-source) and [Contributing](../CONTRIBUTING.md).
 
 If you use nvm, run `nvm install` in the checkout, then `nvm use` to select [the pinned Node version](../.nvmrc) and make sure
 pnpm is on that version's PATH. The package manager version lives in
@@ -674,9 +674,21 @@ NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=6144}" pnpm tauri build
 
 The default output is `src-tauri/target/release/bundle/` (or `$CARGO_TARGET_DIR/release/bundle/`). Fetch both [compiler tools](#first-run) before building. The unsigned bundle is an intermediate output. For personal testing follow [Local ad-hoc release](#local-ad-hoc-release). For distribution follow [Developer ID and notarization](#distribution-developer-id-and-notarization). Verify the exact package you intend to share.
 
+Check the packaged executables for local build paths before sharing a disk image.
+Rust can embed absolute source paths even in optimized builds. The following
+command prints only the names of matching files. If it finds a personal path,
+remap the source prefix at build time and check the rebuilt binaries before signing.
+
+```bash
+APP="${CARGO_TARGET_DIR:-src-tauri/target}/release/bundle/macos/Simpleafy.app"
+LC_ALL=C grep -alF -e "$HOME/" -e "$PWD/" "$APP"/Contents/MacOS/*
+```
+
 `bundle.macOS.minimumSystemVersion` in `src-tauri/tauri.conf.json` is `11.0`, the
 first macOS on Apple silicon. The app checks the architecture and the macOS
 version before it opens a window and shows an alert on a Mac it cannot run on.
+Check the deployment target of each sidecar separately. The Biber binary in
+the 0.7.2 preview targets macOS 12.
 
 `bundle.resources` maps `LICENSE`, `NOTICE`, `THIRD_PARTY_LICENSES.md` and
 `scripts/biber/harden-biber.mjs` into `Contents/Resources/resources/licenses/`,
