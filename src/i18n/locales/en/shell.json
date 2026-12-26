@@ -38,8 +38,10 @@
   },
   "commandPalette": {
     "empty": "No results found.",
+    "files": "Files",
     "label": "Command Palette",
-    "placeholder": "Type a command or search…"
+    "placeholder": "Type a command, file name, or section title…",
+    "sections": "Sections"
   },
   "commands": {
     "appearance": {

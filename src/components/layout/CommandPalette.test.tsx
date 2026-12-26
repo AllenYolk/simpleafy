@@ -6,11 +6,20 @@ import { registerCommand, registry } from "@simpleafy/registry";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { aiEnabled, useAiGateStore } from "@/store/ai-gate";
 import { useFilesStore } from "@/store/files";
+import { useIndexStore } from "@/store/project-index";
+import { analyzeProjectFile } from "@/lib/project-intelligence/analyze-file";
+import { assembleProjectIntelligence } from "@/lib/project-intelligence/assemble";
+import { lazyLegacyIndex } from "@/lib/project-intelligence/legacy-index";
+import { navigateToProjectRange } from "@/lib/project-intelligence/navigation";
 import { useSettingsStore } from "@/store/settings";
 import { useShortcutStore } from "@/store/shortcuts";
 import { useTourStore } from "@/store/tours";
 import { ThemeProvider } from "@/lib/theme";
 import { CommandPalette } from "./CommandPalette";
+
+vi.mock("@/lib/project-intelligence/navigation", () => ({
+  navigateToProjectRange: vi.fn(),
+}));
 
 const copy = enShell.commandPalette;
 const runCompile = vi.fn();
@@ -69,10 +78,89 @@ beforeEach(() => {
 
 afterEach(() => {
   registry.commands.length = 0;
+  useFilesStore.setState(useFilesStore.getInitialState());
+  useIndexStore.setState(useIndexStore.getInitialState());
+  vi.clearAllMocks();
   useAiGateStore.setState({ disabled: false, loaded: false });
 });
 
 describe("CommandPalette", () => {
+  it("opens the selected read-only file by path before indexing finishes", async () => {
+    const openFile = vi.fn();
+    useFilesStore.setState({
+      projectId: "paper",
+      tree: [
+        { path: "notes", is_dir: true },
+        { path: "a/notes.tex", is_dir: false },
+        { path: "b/notes.tex", is_dir: false, read_only: true },
+        { path: "c/notes.tex", is_dir: false, unreadable: true },
+      ],
+      openFile,
+    });
+    useIndexStore.setState({ building: true });
+    renderPalette();
+    const user = userEvent.setup();
+    expect(screen.queryByRole("group", { name: "Files" })).toBeNull();
+    await user.type(screen.getByRole("combobox"), "NOTes");
+    expect(screen.getAllByRole("option", { name: /^Files,/ })).toHaveLength(2);
+    expect(screen.getByRole("option", { name: /a\/notes.tex/, selected: true })).toBeVisible();
+    await user.keyboard("{ArrowDown}{Enter}");
+    await waitFor(() => expect(openFile).toHaveBeenCalledWith("b/notes.tex"));
+  });
+
+  it("jumps to a repeated heading in a sibling file as the document index arrives", async () => {
+    const texts = {
+      "main.tex": "\\input{one}\n\\input{two}",
+      "one.tex": "\\section{Methods}",
+      "two.tex": "Intro\n\\section{Methods}",
+      "other.tex": "\\section{Methods}",
+    };
+    useFilesStore.setState({
+      projectId: "paper", activePath: "one.tex", mainDoc: "main.tex",
+      tree: Object.keys(texts).map((path) => ({ path, is_dir: false })),
+    });
+    renderPalette();
+    const user = userEvent.setup();
+    await user.type(screen.getByRole("combobox"), "ethod");
+    expect(screen.queryByRole("group", { name: "Sections" })).toBeNull();
+    const data = assembleProjectIntelligence({
+      identity: { projectId: "paper", projectRevision: 1, requestGeneration: 1 },
+      files: Object.fromEntries(Object.entries(texts).map(([path, text]) => [path, analyzeProjectFile(path, text, 1)])),
+      knownFiles: Object.keys(texts),
+      mainDocument: "main.tex",
+      stats: { fileCount: 4, characterCount: Object.values(texts).join("").length, parsedFileCount: 4, reusedFileCount: 0, durationMs: 0 },
+    });
+    act(() => useIndexStore.setState({
+      index: lazyLegacyIndex(data), texts,
+      intelligenceState: { identity: data.identity, status: data.status, data, stale: false },
+    }));
+    expect(screen.getAllByRole("option", { name: /^Sections,/ })).toHaveLength(2);
+    act(() => useFilesStore.setState({ projectId: "another" }));
+    expect(screen.queryByRole("group", { name: "Sections" })).toBeNull();
+    act(() => useFilesStore.setState({ projectId: "paper" }));
+    expect(screen.getByRole("option", { name: /Methods, one.tex:1/, selected: true })).toBeVisible();
+    await user.keyboard("{ArrowDown}{Enter}");
+    await waitFor(() => expect(navigateToProjectRange).toHaveBeenCalledWith({
+      path: "two.tex", range: { from: 6, to: texts["two.tex"].length }, source: "outline",
+    }));
+  });
+
+  it("removes vanished files and never opens a selection in a different project", async () => {
+    const openFile = vi.fn();
+    const tree = [{ path: "appendix.tex", is_dir: false }];
+    useFilesStore.setState({ projectId: "first", tree, openFile });
+    renderPalette();
+    const user = userEvent.setup();
+    await user.type(screen.getByRole("combobox"), "appendix");
+    act(() => useFilesStore.setState({ tree: [] }));
+    expect(screen.queryByText("appendix.tex")).toBeNull();
+    act(() => useFilesStore.setState({ tree }));
+    fireEvent.click(screen.getByText("appendix.tex"));
+    act(() => useFilesStore.setState({ projectId: "second" }));
+    await new Promise(requestAnimationFrame);
+    expect(openFile).not.toHaveBeenCalled();
+  });
+
   it("groups the registered commands and shows their hints", () => {
     renderPalette();
     expect(screen.getByPlaceholderText(copy.placeholder)).toBeInTheDocument();
@@ -84,6 +172,8 @@ describe("CommandPalette", () => {
   });
 
   it("filters on the keywords of a command", async () => {
+    useFilesStore.setState({ projectId: "paper" });
+    useIndexStore.setState({ building: true });
     renderPalette();
     const user = userEvent.setup();
     await user.type(screen.getByPlaceholderText(copy.placeholder), "build");
@@ -91,6 +181,8 @@ describe("CommandPalette", () => {
       expect(screen.queryByText("Loose action")).not.toBeInTheDocument(),
     );
     expect(screen.getByText("Recompile now")).toBeInTheDocument();
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(runCompile).toHaveBeenCalledOnce());
   });
 
   it("drops an AI command when the switch turns off while the palette is open", () => {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { FileText, Heading } from "lucide-react";
 import { Command, defaultFilter } from "cmdk";
 import { useTranslation } from "react-i18next";
 import {
@@ -15,6 +16,11 @@ import { useCloudStore } from "@/store/cloud";
 import { useSettingsStore } from "@/store/settings";
 import { useAiEnabled } from "@/store/ai-gate";
 import { useFilesStore } from "@/store/files";
+import { useIndexStore } from "@/store/project-index";
+import { basename } from "@/lib/path-utils";
+import type { OutlineItem } from "@/lib/index/outline";
+import { acceptedProjectSnapshot } from "@/lib/project-intelligence/current";
+import { jumpToOutlineItem, useDocumentOutline } from "./use-document-outline";
 import { useTheme } from "@/lib/theme";
 import { commandAliasSearchText } from "@/lib/command-search";
 import { matchesShortcut, useShortcutStore } from "@/store/shortcuts";
@@ -32,15 +38,11 @@ export function CommandPalette() {
   const setPaletteOpen = useSettingsStore((s) => s.setPaletteOpen);
   const [query, setQuery] = useState("");
   const listRef = useScrollTopOnChange(query);
-  const [selectedValue, setSelectedValue] = useState("");
   const projectId = useFilesStore((s) => s.projectId);
   const projectKind = useFilesStore((s) => s.projectKind);
   const engine = useFilesStore((s) => s.engine);
   const engineLoaded = useFilesStore((s) => s.engineLoaded);
   const activePath = useFilesStore((s) => s.activePath);
-  const cloudRevision = useCloudStore(
-    (s) => `${s.status}:${s.state?.enabled ?? ""}:${s.syncing}`,
-  );
   const { theme } = useTheme();
   const { t } = useTranslation(["common", "shell"]);
 
@@ -137,53 +139,6 @@ export function CommandPalette() {
     ],
   );
 
-  // The AI commands read the switch inside `when`, so the list has to be
-  // rebuilt when the switch moves, not only when the context does.
-  const aiOn = useAiEnabled();
-
-  const groups = useMemo(() => {
-    if (!open) return [];
-    const cmds = commandsFor("palette", ctx);
-    const search = query.trim();
-    const visibleCommands = search
-      ? cmds
-          .map((command) => {
-            const label = commandLabel(command, ctx);
-            const searchValue =
-              `${label} ${commandKeywords(command, ctx)} ${commandAliasSearchText(command.slash)}`;
-            return {
-              command,
-              score: defaultFilter(searchValue, search),
-            };
-          })
-          .filter(({ score }) => score > 0)
-          .sort((left, right) => right.score - left.score)
-          .map(({ command }) => command)
-      : cmds;
-    const byGroup = new Map<string, typeof cmds>();
-    for (const c of visibleCommands) {
-      const g = commandGroup(c, ctx) ?? t(($) => $.shell.commandGroups.commands);
-      const list = byGroup.get(g);
-      if (list) list.push(c);
-      else byGroup.set(g, [c]);
-    }
-    void cloudRevision;
-    return [...byGroup.entries()];
-  }, [aiOn, cloudRevision, ctx, open, query, t]);
-
-  const bestMatchValue = useMemo(() => {
-    const command =
-      groups.flatMap(([, cmds]) => cmds).find((entry) => !commandDisabled(entry, ctx)) ??
-      groups[0]?.[1][0];
-    if (!command) return "";
-    void cloudRevision;
-    return `${commandLabel(command, ctx)} ${commandKeywords(command, ctx)} ${commandAliasSearchText(command.slash)}`;
-  }, [cloudRevision, ctx, groups]);
-
-  useEffect(() => {
-    setSelectedValue(bestMatchValue);
-  }, [bestMatchValue]);
-
   return (
     <CommandDialogShell
       open={open}
@@ -191,8 +146,6 @@ export function CommandPalette() {
       onCloseAutoFocus={handleCloseAutoFocus}
       label={t(($) => $.shell.commandPalette.label)}
       shouldFilter={false}
-      value={selectedValue}
-      onValueChange={setSelectedValue}
       query={query}
       onQueryChange={setQuery}
       placeholder={t(($) => $.shell.commandPalette.placeholder)}
@@ -203,31 +156,111 @@ export function CommandPalette() {
         {t(($) => $.shell.commandPalette.empty)}
       </Command.Empty>
 
-      {groups.map(([heading, cmds]) => (
-        <Command.Group
-          key={heading}
-          heading={heading}
-          className={COMMAND_GROUP}
-        >
-          {cmds.map((c) => {
-            const disabledReason = commandDisabled(c, ctx) || undefined;
-            return (
-              <PaletteItem
-                key={c.id}
-                icon={c.icon?.(ctx)}
-                label={commandLabel(c, ctx)}
-                hint={commandHint(c, ctx)}
-                disabledReason={disabledReason}
-                keys={commandKeys(c, ctx)}
-                searchValue={`${commandLabel(c, ctx)} ${commandKeywords(c, ctx)} ${commandAliasSearchText(c.slash)}`}
-                onSelect={disabledReason ? undefined : run(() => c.run(ctx))}
-              />
-            );
-          })}
-        </Command.Group>
-      ))}
+      <PaletteResults ctx={ctx} search={query.trim()} run={run} />
     </CommandDialogShell>
   );
+}
+
+function PaletteResults({ ctx, search, run }: {
+  ctx: AppContext;
+  search: string;
+  run: (fn: () => void) => () => void;
+}) {
+  const { t } = useTranslation(["common", "shell"]);
+  // Command visibility and labels also depend on these switches.
+  useAiEnabled();
+  useCloudStore((s) => `${s.status}:${s.state?.enabled ?? ""}:${s.syncing}`);
+  const tree = useFilesStore((s) => s.tree);
+  const { items, title } = useDocumentOutline("document", false);
+  const snapshot = useIndexStore((s) => acceptedProjectSnapshot(s.intelligenceState, ctx.projectId));
+  const paths = useMemo(
+    () => new Set(tree.filter((f) => !f.is_dir && !f.unreadable).map((f) => f.path)),
+    [tree],
+  );
+  const headings = useMemo(
+    () => snapshot ? items.map((item) => ({ item, label: title(item) })) : [],
+    [items, snapshot, title],
+  );
+  const matches: Array<{ group: string; score: number; row: ReactNode }> = [];
+
+  for (const c of commandsFor("palette", ctx)) {
+    const label = commandLabel(c, ctx);
+    const score = search
+      ? defaultFilter(`${label} ${commandKeywords(c, ctx)} ${commandAliasSearchText(c.slash)}`, search)
+      : 1;
+    if (!score) continue;
+    const disabledReason = commandDisabled(c, ctx) || undefined;
+    matches.push({
+      group: commandGroup(c, ctx) ?? t(($) => $.shell.commandGroups.commands),
+      score,
+      row: (
+        <PaletteItem
+          key={c.id}
+          icon={c.icon?.(ctx)}
+          label={label}
+          hint={commandHint(c, ctx)}
+          disabledReason={disabledReason}
+          keys={commandKeys(c, ctx)}
+          value={c.id}
+          onSelect={disabledReason ? undefined : run(() => c.run(ctx))}
+        />
+      ),
+    });
+  }
+
+  if (search && ctx.projectId) {
+    const needle = search.toLowerCase();
+    const addTarget = (path: string, label: string, section?: OutlineItem) => {
+      const target = section ? label : path;
+      if (!target.toLowerCase().includes(needle)) return;
+      const group = section ? t(($) => $.shell.commandPalette.sections) : t(($) => $.shell.commandPalette.files);
+      const value = section ? `section:${path}:${section.from}` : `file:${path}`;
+      const hint = section ? `${path}:${section.line}` : path === label ? undefined : path;
+      const openTarget = () => {
+        const files = useFilesStore.getState();
+        if (files.projectId !== ctx.projectId) return;
+        if (!files.tree.some((f) => f.path === path && !f.is_dir && !f.unreadable)) return;
+        if (section) {
+          const { intelligenceState } = useIndexStore.getState();
+          if (snapshot === acceptedProjectSnapshot(intelligenceState, files.projectId)) jumpToOutlineItem(section);
+          return;
+        }
+        useSettingsStore.getState().revealEditor();
+        void files.openFile(path);
+      };
+      matches.push({
+        group,
+        score: defaultFilter(label, search) || defaultFilter(target, search),
+        row: (
+          <PaletteItem
+            key={value}
+            value={value}
+            icon={section ? <Heading className="size-4" /> : <FileText className="size-4" />}
+            label={label}
+            hint={hint}
+            ariaLabel={[group, label, hint].filter(Boolean).join(", ")}
+            onSelect={run(openTarget)}
+          />
+        ),
+      });
+    };
+    for (const path of paths) addTarget(path, basename(path));
+    for (const { item, label } of headings) {
+      if (paths.has(item.file)) addTarget(item.file, label, item);
+    }
+  }
+
+  const groups = new Map<string, ReactNode[]>();
+  for (const { group, row } of matches.sort((a, b) => b.score - a.score)) {
+    const rows = groups.get(group);
+    if (rows) rows.push(row);
+    else groups.set(group, [row]);
+  }
+  return Array.from(groups, ([heading, rows]) => (
+    <Command.Group key={heading} heading={heading} className={COMMAND_GROUP}>
+      {rows}
+    </Command.Group>
+  ));
 }
 
 function PaletteItem({
@@ -236,7 +269,8 @@ function PaletteItem({
   hint,
   disabledReason,
   keys,
-  searchValue,
+  ariaLabel,
+  value,
   onSelect,
 }: Readonly<{
   icon: ReactNode;
@@ -244,13 +278,15 @@ function PaletteItem({
   hint?: string;
   disabledReason?: string;
   keys?: string;
-  searchValue: string;
+  ariaLabel?: string;
+  value: string;
   onSelect?: () => void;
 }>) {
   const disabled = Boolean(disabledReason);
   return (
     <Command.Item
-      value={searchValue}
+      value={value}
+      aria-label={ariaLabel}
       disabled={disabled}
       onSelect={disabled ? undefined : onSelect}
       aria-keyshortcuts={ariaKeyShortcuts(keys)}
@@ -259,13 +295,13 @@ function PaletteItem({
       <span className="shrink-0 text-muted-foreground">{icon}</span>
       <span className="min-w-0 truncate">{label}</span>
       {(disabledReason || keys || hint) && (
-        <span className="ml-auto flex shrink-0 items-center gap-2.5 pl-3">
+        <span className="ml-auto flex max-w-[60%] shrink-0 items-center gap-2.5 pl-3">
           {disabledReason ? (
             <span className="max-w-[220px] truncate text-[0.6875rem] text-muted-foreground">
               {disabledReason}
             </span>
           ) : (
-            !keys && hint && <span className="text-xs text-muted-foreground">{hint}</span>
+            !keys && hint && <span className="break-all text-right text-xs text-muted-foreground">{hint}</span>
           )}
           {keys && <MenuKeys keys={keys} className="ml-0 pl-0" />}
         </span>
