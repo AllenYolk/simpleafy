@@ -1387,6 +1387,7 @@ async function loadOpenedProject(
   });
   if (engine.failure !== null) void logError("load document engine", engine.failure);
   await preloadBibliographies(id, tree, superseded, set);
+  if (superseded()) return;
   const mainDocument = meta.main_doc || "main.tex";
   const later = mainArrivesLater(id);
   awaitedMain = null;
@@ -1440,18 +1441,25 @@ async function preloadBibliographies(
   const bibliographies = tree.filter(
     (entry) => !entry.is_dir && !entry.placeholder && entry.path.endsWith(".bib"),
   );
-  for (const bibliography of bibliographies) {
+  const loaded = new Map<string, Awaited<ReturnType<typeof readDiskText>>>();
+  for (const { path } of bibliographies) {
     try {
-      const { content, snapshot } = await readDiskText(id, bibliography.path);
-      if (superseded()) return;
-      rememberDiskSnapshot(id, bibliography.path, snapshot);
-      set((state) => ({
-        files: { ...state.files, [bibliography.path]: { content, dirty: false } },
-      }));
+      loaded.set(path, await readDiskText(id, path));
     } catch (error) {
       void logError("preload bibliography", error);
     }
+    if (superseded()) return;
   }
+  if (!loaded.size) return;
+  set((state) => {
+    const files = { ...state.files };
+    for (const [path, { content, snapshot }] of loaded) {
+      if (files[path]) continue;
+      rememberDiskSnapshot(id, path, snapshot);
+      files[path] = { content, dirty: false };
+    }
+    return { files };
+  });
 }
 
 function releaseIdleAgents(projectId: string): void {

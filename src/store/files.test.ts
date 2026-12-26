@@ -909,6 +909,29 @@ describe("opening a folder with files that live only in the cloud", () => {
 });
 
 describe("openProject", () => {
+  it("keeps edits made while bibliographies load and skips failed reads", async () => {
+    primeOpen();
+    mocks.listFiles.mockResolvedValue([
+      ...MAIN_ONLY,
+      { path: "notes.bib", is_dir: false },
+      { path: "bad.bib", is_dir: false },
+      { path: "refs.bib", is_dir: false },
+    ]);
+    mocks.readFileContent.mockImplementation(async (_id: string, path: string) => {
+      if (path === "notes.bib") useFilesStore.getState().setContent(path, "unsaved");
+      if (path === "bad.bib") throw new Error("unreadable");
+      return "disk\r\n";
+    });
+
+    await useFilesStore.getState().openProject("opened");
+
+    const { files, activePath } = useFilesStore.getState();
+    expect(files["notes.bib"]).toMatchObject({ content: "unsaved", dirty: true });
+    expect(files["bad.bib"]).toBeUndefined();
+    expect(files["refs.bib"]).toMatchObject({ content: "disk\n", dirty: false });
+    expect(activePath).toBe("main.tex");
+  });
+
   it("reports a project that will not open", async () => {
     primeOpen();
     mocks.getProject.mockRejectedValue(new Error("no such project"));
