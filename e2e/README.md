@@ -25,6 +25,109 @@ One command (builds, launches, tests, tears down):
 pnpm test:e2e:app
 ```
 
+### Native compile measurements
+
+On an otherwise idle Apple Silicon Mac, stage the [pinned sidecars](../docs/development.md)
+and build the isolated app described below. Keep AC power, low-power mode, viewport,
+toolchain, bundle cache and thread limits fixed. Use one worktree at a time. On a
+shared machine take the same lock around builds, gates and the entire comparison.
+Run the following from the repository root.
+
+```sh
+export CARGO_BUILD_JOBS=3 RAYON_NUM_THREADS=2 TOKIO_WORKER_THREADS=2 GOMAXPROCS=2
+VITE_E2E_HOOKS=1 NODE_OPTIONS=--max-old-space-size=6144 pnpm tauri build \
+  --debug --features e2e-testing --bundles app --config src-tauri/tauri.e2e.conf.json
+uv run --no-project scripts/measure-compile.py \
+  "${CARGO_TARGET_DIR:-src-tauri/target}/debug/bundle/macos/Simpleafy.app"
+```
+
+The runner prints a private temporary directory containing the synthetic projects,
+native log, IPC counts in `rows.jsonl` and per-build `samples.csv`. Keep manuscripts
+and logs local. The [fixture](tests/performance/compile.spec.ts) runs a short
+article and a longer one sequentially. Both use a separate body and one cited
+BibTeX entry on page one. Normal mode, offline, split view and checkpoints are
+enabled. The E2E boot seed disables Harper and spelling, and the runner uses
+nice +10 and one worker each for Tokio, Rayon and Go. Populate the Tectonic
+package cache before measuring. Time any first-use
+downloads separately. Round 0 records the first clean fixture build and warm-up. Use rounds
+1–5 for medians and ranges. Each round clears the build directory, recompiles
+unchanged, edits a sentence, changes only the cited entry, then types at 80 ms
+intervals with automatic compilation enabled. Compare identical rows. For an A/B
+change, keep both bundles and alternate their order across repeated runs.
+
+All milestones are milliseconds since manual dispatch or the final input. Request
+is the compile IPC call after debounce, saves and source capture. See the native
+debug log for the app lock wait. Spawn is the first observed engine sample, including
+input preparation and lock waits. TeX is the span between the first and last
+engine samples. Engine is the existing internal clock including output checks and
+diagnostics. These intervals overlap. Ready is the request to read the resulting
+PDF. Applied is the verified store update. Canvas requires a rendered first page,
+the expected text and citation, a replaced canvas or identical output, then a
+frame. Interactive includes a CodeMirror caret move and the next frame. Edit is
+a separate caret-to-frame probe during compilation. End waits for checkpoint
+publication and for project analysis to leave the running state. This is an
+observable background-work boundary. Detached metadata writes have no completion event.
+
+Keep the display awake and the window visible for on-screen timing. When macOS
+locks, WebKit suspends animation frames. In a hidden test window only, a message
+channel and 16 ms timers drive the real page renderer. Rows labelled `hidden`
+measure offscreen canvas and editor work. They cannot establish physical display
+latency. Discard runs where the window changes visibility or another app opens a
+WebKit process.
+
+CPU and summed RSS cover first input or manual dispatch through end. The sampler
+polls `ps` with a 50 ms sleep, sums CPU time deltas (100% per core), and stops on
+a sample over half the physical cores rounded down, clamped to 1–4. The tree
+includes the native app, descendants and new WebKit processes since launch.
+Avoid opening other WebKit apps during a run. Shared pages can inflate summed
+RSS. Short-lived processes and the last fraction of a CPU interval may be missed.
+BibTeX runs inside Tectonic and is counted from its log. Biber is a separate PID.
+The E2E hooks and polling add overhead. Treat changes below sampling precision
+or within run-to-run variation as inconclusive.
+
+#### Local baseline for #325
+
+[60 samples](compile-baseline.csv) on commit `2c6abdbc2`, Simpleafy 0.7.2 debug
+with the production frontend and E2E hooks, macOS 26.7.3, Apple M2 mini, eight
+physical cores, AC, low power off, bundled Tectonic 0.17.0. No latexmk was
+installed. The existing cache was used offline. No downloads were timed. The two
+blank template auto-builds failed offline before fixture setup. All 60 fixture
+builds succeeded. The first clean builds took 924 and 892 ms to canvas (1 and
+11 pages). The screen was locked throughout, so these are **offscreen** results.
+Rerun unlocked to measure visible frames.
+
+Five warm runs per cell. Times in ms are medians with the canvas min–max.
+Average CPU is the median per-run average. Peak CPU and RSS are maxima.
+
+| Article | Input | Request | Engine | Canvas (range) | Interactive | End | Caret | CPU ms | Avg / peak % | RSS MiB |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| short | clean | 35 | 221 | 636 (358–655) | 657 | 1850 | 19 | 1050 | 56 / 225 | 870 |
+| short | same | 23 | 209 | 620 (336–657) | 641 | 1808 | 19 | 1010 | 56 / 221 | 871 |
+| short | sentence | 66 | 204 | 647 (355–674) | 668 | 1948 | 23 | 1080 | 57 / 252 | 874 |
+| short | bibliography | 23 | 203 | 618 (327–639) | 637 | 1848 | 20 | 1030 | 53 / 202 | 874 |
+| short | typing | 2644 | 205 | 3183 (2893–3304) | 3203 | 4459 | 22 | 1300 | 26 / 185 | 878 |
+| long | clean | 47 | 361 | 1110 (998–1257) | 1141 | 2038 | 26 | 2250 | 105 / 279 | 1211 |
+| long | same | 29 | 307 | 1151 (1010–1192) | 1182 | 1932 | 23 | 2410 | 126 / 331 | 1220 |
+| long | sentence | 96 | 313 | 1215 (1127–1259) | 1251 | 2090 | 27 | 2440 | 115 / 295 | 1238 |
+| long | bibliography | 31 | 308 | 1130 (1020–1181) | 1158 | 2000 | 162 | 2130 | 107 / 257 | 1234 |
+| long | typing | 2634 | 314 | 3553 (3382–3712) | 3584 | 4655 | 22 | 2430 | 47 / 278 | 1250 |
+
+Each sample had one request, one observed Tectonic PID, one BibTeX pass,
+no external Biber, and one preview PDF read. Clean builds ran three TeX
+passes, the rest two. The native lock took 0–1 ms. A short TeX span of zero
+means only one process sample landed within that build. Initial setup attempts
+hit 450% and 525% and were aborted. WebKit content accounted for 390 ms CPU
+in the second spike. No build or gate ran alongside the retained samples.
+
+Typing includes the existing 2500 ms debounce. After a sentence edit, median
+read request to canvas took 350 and 779 ms, including only 6 and 7 ms to
+apply the bytes. Offscreen frame scheduling and occasional long caret delays
+limit what this says about interactive use. Checkpoint publication includes
+the fixed 1500 ms delay and overlaps rendering. The unchanged builds reused the
+checkpoint. Every changed input published one.
+
+### Editor performance
+
 Run the book-scale editor performance gate independently:
 
 ```bash
