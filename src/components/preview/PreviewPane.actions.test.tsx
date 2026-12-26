@@ -262,7 +262,7 @@ describe("PreviewPane downloads", () => {
     await renderPane();
     act(() => useCompileStore.setState({ status: "error" }));
     mocks.askInApp.mockResolvedValueOnce(false);
-    await userEvent.click(previewMenuItem(enPreview.actions.downloadStalePdf));
+    await userEvent.click(previewMenuItem(enPreview.actions.downloadPdf));
     expect(mocks.askInApp).toHaveBeenCalledOnce();
     expect(mocks.writeBytesFile).not.toHaveBeenCalled();
     expect(mocks.toast.successUnique).not.toHaveBeenCalled();
@@ -366,7 +366,7 @@ describe("PreviewPane viewer states", () => {
     const badge = await screen.findByTestId("preview-stale-status");
     const announcement = `Stale, non-current PDF. ${enPreview.stale.explanation}`;
     expect(screen.getByText(announcement)).toBeInTheDocument();
-    expect(previewMenuItem(enPreview.actions.downloadStalePdf)).toBeInTheDocument();
+    expect(previewMenuItem(enPreview.actions.downloadPdf)).toBeInTheDocument();
 
     expect(badge.textContent).toBe("");
     expect(badge).toHaveAccessibleName(enPreview.stale.badgeLabel);

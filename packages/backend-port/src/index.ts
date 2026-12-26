@@ -236,11 +236,6 @@ export interface CheckpointPolicy {
     mode: CheckpointCaptureMode;
     [futureField: string]: unknown;
 }
-export interface ProjectExportRecord {
-    date: number;
-    filename: string;
-    path: string;
-}
 export interface ProjectMeta {
     name: string;
     main_doc: string;
@@ -252,7 +247,6 @@ export interface ProjectMeta {
     tectonic_mode?: TectonicMode | null;
     dictionary_locale?: string | null;
     writing?: unknown;
-    exports?: ProjectExportRecord[];
     hidden?: boolean;
     forked_from?: string | null;
     allow_shell_escape: boolean;
@@ -391,12 +385,6 @@ export interface ProjectInfo {
     updated_at: number;
     color?: string;
     has_preview: boolean;
-    exports: {
-        date: number;
-        filename: string;
-        path: string;
-        format: string;
-    }[];
     forked_from: string | null;
     recovery_pending: boolean;
     location?: ProjectLocationInfo;

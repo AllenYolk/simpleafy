@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, expect, reloadNativePage } from "../fixtures";
-import { chooseCommandPaletteItem, createBlankProject, fillCommandPalette, pressGlobal, readCompiledPdfBase64, replaceEditorSource, setNextSavePath, PANEL_SIZE_SCRIPT, panelLayoutStorageKey, waitLong } from "../helpers";
+import { chooseCommandPaletteItem, createBlankProject, fillCommandPalette, pressGlobal, readCompiledPdfBase64, replaceEditorSource, setNextSavePath, PANEL_SIZE_SCRIPT, panelLayoutStorageKey, waitForCompileIdle, waitLong } from "../helpers";
 import { scriptValue } from "../script-value";
 
 async function toolbarGeometry(page: Parameters<typeof createBlankProject>[0]) {
@@ -205,17 +205,17 @@ test("an assistant-only workspace returns to the document when its panel is hidd
   await expect.poll(async () => page.evaluate(`import("/src/store/settings.ts").then(m=>({open:m.useSettingsStore.getState().assistantOpen,hidden:m.useSettingsStore.getState().workspaceHidden}))`)).toEqual({open:false,hidden:false});
 });
 
-test("preview copies preserve the PDF bytes and only project export adds history", async ({ tauriPage: page }) => {
+test("Export PDF preserves the selected bytes without recording history in any window", async ({ tauriPage: page }) => {
   const folder = mkdtempSync(join(tmpdir(), "preview-copies-"));
   await createBlankProject(page, "PDF copies");
   await page.evaluate(`import("/src/store/settings.ts").then(m => m.useSettingsStore.getState().setViewMode("split"))`);
   await page.waitForFunction(`document.querySelector('[data-pdf-state="ready"]') !== null`, 60_000);
+  await waitForCompileIdle(page);
   const expected = await readCompiledPdfBase64(page);
-  const history = () => page.evaluate<string[]>(`import("/src/lib/tauri.ts").then(async t => {
+  const hasExportHistory = () => page.evaluate<boolean>(`import("/src/lib/tauri.ts").then(async t => {
     const meta = await t.getProject(document.querySelector("[data-e2e-project-id]").dataset.e2eProjectId);
-    return (meta.exports ?? []).map(entry => entry.filename);
+    return Object.hasOwn(meta, "exports");
   })`);
-  const initial = await history();
   const checkFile = async (path: string) => {
     await expect.poll(() => existsSync(path)).toBe(true);
     expect(readFileSync(path).toString("base64")).toBe(expected);
@@ -236,11 +236,11 @@ test("preview copies preserve the PDF bytes and only project export adds history
       return true;
     })()`, 5_000);
   };
-  const label = "Save preview PDF (no history)…";
+  const label = "Export PDF";
   await setNextSavePath(page, join(folder, "main.pdf"));
   await activate(page, label);
   await checkFile(join(folder, "main.pdf"));
-  expect(await history()).toEqual(initial);
+  expect(await hasExportHistory()).toBe(false);
 
   await setNextSavePath(page, join(folder, "submission.pdf"));
   // Hidden WebKit windows suspend the frame that dispatches the palette command.
@@ -253,13 +253,13 @@ test("preview copies preserve the PDF bytes and only project export adds history
   })()`);
   try {
     await pressGlobal(page, "k", { meta: true });
-    await fillCommandPalette(page, "Export PDF");
-    await chooseCommandPaletteItem(page, "Export PDF with history…");
+    await fillCommandPalette(page, label);
+    await chooseCommandPaletteItem(page, label);
     await checkFile(join(folder, "submission.pdf"));
   } finally {
     await page.evaluate(`window.restoreFrames?.()`);
   }
-  await expect.poll(history).toEqual([...initial, "submission.pdf"]);
+  expect(await hasExportHistory()).toBe(false);
 
   await activate(page, "Open preview in a new window");
   const preview = await page.waitForWindow(window => window.label === "preview", { timeout: 20_000 });
@@ -268,10 +268,10 @@ test("preview copies preserve the PDF bytes and only project export adds history
   await replaceEditorSource(page, "An edit after the last build");
   await preview.waitForFunction(`document.querySelector('[data-testid="preview-stale-status"]') !== null`, 5_000);
   await setNextSavePath(preview, join(folder, "detached.pdf"));
-  await activate(preview, "Save older PDF (no history)…");
-  await preview.getByText("Save older PDF", { exact: true }).click();
+  await activate(preview, label);
+  await preview.getByText("Export older PDF", { exact: true }).click();
   await checkFile(join(folder, "detached.pdf"));
-  expect(await history()).toEqual([...initial, "submission.pdf"]);
+  expect(await hasExportHistory()).toBe(false);
   await page.evaluate(`import("/src/store/compile.ts").then(m => m.useCompileStore.getState().setAutoCompile(${auto}))`);
   await preview.click('[data-testid="preview-reattach"]');
 });

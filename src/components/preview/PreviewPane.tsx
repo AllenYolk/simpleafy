@@ -978,7 +978,7 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
         if (projectId !== useFilesStore.getState().projectId) return;
         if (olderPdf || latest.pdfBytes !== displayedBytes || latest.status === "error" ||
             latest.status === "unavailable" || !isCompileCheckpointCurrent(displayedCheckpoint)) {
-          if (!await confirmOlderPdf("preview") || projectId !== useFilesStore.getState().projectId) return;
+          if (!await confirmOlderPdf() || projectId !== useFilesStore.getState().projectId) return;
         }
       }
       if (!isTauri()) {
@@ -1093,12 +1093,6 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
     }
     return compileFailureReason ?? t(($) => $.preview.empty.compileFailed);
   };
-  const downloadActionLabel = (): string => {
-    if (isImage) return t(($) => $.preview.actions.downloadImage);
-    if (olderPdf) return t(($) => $.preview.actions.downloadStalePdf);
-    return t(($) => $.preview.actions.downloadPdf);
-  };
-
   const copyPathFor = () => {
     if (!projectId || !isTauri()) return undefined;
     const shownDocument = displayedCheckpoint?.mainDocument;
@@ -1155,7 +1149,6 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
           scale={scale} setScale={setScale} setClampedScale={setClampedScale}
           userZoom={userZoom} fitPreview={fitPreview} exporting={exporting}
           exportDisplayedPreview={exportDisplayedPreview}
-          downloadActionLabel={downloadActionLabel}
           annotations={annotations?.toolbar ?? null}
           onCopyPath={copyPathFor()}
           inverted={inverted}

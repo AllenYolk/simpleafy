@@ -23,7 +23,6 @@ function project(id: string, extra: Partial<ProjectInfo> = {}): ProjectInfo {
     updated_at: 1,
     color: "",
     has_preview: false,
-    exports: [],
     forked_from: null,
     recovery_pending: false,
     ...extra,

@@ -375,10 +375,10 @@ describe("detached preview actions", () => {
     } }));
     mocks.pickSavePath.mockResolvedValue("/tmp/older.pdf");
     mocks.askInApp.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
-    await userEvent.click(previewMenuItem(enPreview.actions.downloadStalePdf));
+    await userEvent.click(previewMenuItem(enPreview.actions.downloadPdf));
     expect(mocks.writeBytesFile).not.toHaveBeenCalled();
     refresh({ ...compiling("alpha", 2, 2), status: "error" });
-    await userEvent.click(previewMenuItem(enPreview.actions.downloadStalePdf));
+    await userEvent.click(previewMenuItem(enPreview.actions.downloadPdf));
     expect(mocks.writeBytesFile).toHaveBeenCalledExactlyOnceWith("/tmp/older.pdf", "AQ==");
     expect(mocks.askInApp).toHaveBeenCalledTimes(2);
   });

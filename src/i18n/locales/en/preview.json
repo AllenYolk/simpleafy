@@ -78,8 +78,7 @@
   },
   "actions": {
     "downloadImage": "Download image",
-    "downloadPdf": "Save preview PDF (no history)…",
-    "downloadStalePdf": "Save older PDF (no history)…",
+    "downloadPdf": "Export PDF",
     "saveImage": "Save image to project",
     "savePdf": "Save PDF to project",
     "invert": "Invert PDF preview colors",

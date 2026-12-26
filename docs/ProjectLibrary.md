@@ -40,10 +40,10 @@ Click the filter button beside **Search projects** or type a query. Changing a f
 | `is:folder` | Folders opened in place |
 | `is:library -is:forked` | Library projects excluding forks |
 | `is:bookmarked updated:>@today-1w` | Bookmarked projects updated in the past week |
-| `has:preview no:exports` | Projects with a preview and no export history |
+| `has:preview` | Projects with a compiled preview |
 | `(survey OR review) sort:name-asc` | Matches for either word, sorted by name |
 
-Use `in:file` for the main filename, `in:path` for a folder path and `in:export` for an exported filename. Dates accept ranges such as `created:2026-01-01..2026-03-31`.
+Use `in:file` for the main filename and `in:path` for a folder path. Dates accept ranges such as `created:2026-01-01..2026-03-31`.
 
 Click the **Status** cell to mark a manuscript as drafting, revising, ready, submitted or archived. A **stale** word count predates the latest change. Open the project to refresh it.
 

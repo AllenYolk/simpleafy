@@ -88,9 +88,6 @@
     "equation": {
       "label": "Equation"
     },
-    "exportPdf": {
-      "label": "Export PDF with history…"
-    },
     "exportZip": {
       "label": "Export source (.zip)…",
       "keywords": "zip archive source backup overleaf"

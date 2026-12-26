@@ -19,7 +19,6 @@ import {
   FolderMinus,
   FolderOpen,
   GitFork,
-  History,
   Info,
   MoreHorizontal,
   Pause,
@@ -155,7 +154,6 @@ export type ProjectCardActions = Readonly<{
   copyIntoLibrary: (project: ProjectInfo) => void;
   remove: (project: ProjectInfo) => void;
   details: (project: ProjectInfo) => void;
-  history: (project: ProjectInfo) => void;
   exportZip: (project: ProjectInfo) => void;
   fork: (project: ProjectInfo) => void;
   trash: (project: ProjectInfo) => void;
@@ -248,9 +246,6 @@ function ProjectMenuItems({
       {newWindowItem}
       <Item onClick={() => actions.details(p)}>
         <Info className="mr-2 size-4" strokeWidth={1.75} /> {t(($) => $.library.projects.details)}
-      </Item>
-      <Item onClick={() => actions.history(p)}>
-        <History className="mr-2 size-4" strokeWidth={1.75} /> {t(($) => $.library.projects.exportHistory)}
       </Item>
       <Item onClick={() => actions.exportZip(p)}>
         <FileArchive className="mr-2 size-4" strokeWidth={1.75} /> {t(($) => $.library.projects.exportSourceZip)}

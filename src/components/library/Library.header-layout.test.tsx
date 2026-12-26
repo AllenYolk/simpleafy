@@ -76,7 +76,6 @@ function makeProject(id: string, name: string): ProjectInfo {
     created_at: 100,
     updated_at: 1000,
     has_preview: false,
-    exports: [],
     forked_from: null,
     recovery_pending: false,
   };

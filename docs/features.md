@@ -6,7 +6,7 @@
 2. Click **Failed** to open the first error location, or inspect **Logs**. Fix the error and compile again. If the build succeeded but the PDF failed to load, click **Retry viewer**.
 3. If a different paper appears, check **Compile options → Compile target** and the `% !TEX root` line in the file you're editing. See [Choose the main document](CompilationEngines.md#choose-the-main-document).
 
-**Save older PDF (no history)…** saves the old copy. Wait for the updated preview before [exporting a submission](Export.md#save-a-submission-pdf).
+If the preview is out of date, **Export PDF** asks before saving the older copy. Wait for the updated preview before [exporting a submission](Export.md#save-a-submission-pdf).
 
 ## A package or class is missing
 

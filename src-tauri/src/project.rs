@@ -63,8 +63,6 @@ pub struct ProjectMeta {
     #[serde(default)]
     pub kind: String,
     #[serde(default)]
-    pub exports: Vec<ExportRecord>,
-    #[serde(default)]
     pub hidden: bool,
     #[serde(default)]
     pub forked_from: Option<String>,
@@ -426,13 +424,6 @@ pub(crate) fn revoke_shell_escape_trust(project_id: &str) -> Result<(), String> 
     }
 }
 
-#[derive(Serialize, Deserialize, Default, Clone)]
-pub struct ExportRecord {
-    pub date: f64,
-    pub filename: String,
-    pub path: String,
-}
-
 fn default_main_doc() -> String {
     "main.tex".to_string()
 }
@@ -644,14 +635,6 @@ pub struct ImportPathsResult {
     pub generation: u64,
 }
 
-#[derive(Serialize)]
-pub struct ProjectExportInfo {
-    pub date: f64,
-    pub filename: String,
-    pub path: String,
-    pub format: String,
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum UnreadableProjectKind {
@@ -678,7 +661,6 @@ pub struct ProjectInfo {
     pub updated_at: f64,
     pub color: String,
     pub has_preview: bool,
-    pub exports: Vec<ProjectExportInfo>,
     pub forked_from: Option<String>,
     pub recovery_pending: bool,
     pub location: crate::project_availability::ProjectLocationInfo,
@@ -725,7 +707,6 @@ fn missing_project_meta(project_id: &str, location: &ProjectLocation) -> Project
         engine: engine_for_new_project(&default_main_doc()).unwrap_or_else(|_| default_engine()),
         color: String::new(),
         kind: String::new(),
-        exports: Vec::new(),
         hidden: false,
         forked_from: None,
         tex: None,
@@ -4709,7 +4690,6 @@ fn recovery_pending_project_info(
         updated_at: 0.0,
         color: String::new(),
         has_preview: false,
-        exports: Vec::new(),
         forked_from: None,
         recovery_pending: true,
         location,
@@ -4741,7 +4721,6 @@ fn unreadable_project_info(
         updated_at,
         color: String::new(),
         has_preview: false,
-        exports: Vec::new(),
         forked_from: None,
         recovery_pending: false,
         location: crate::project_availability::ProjectLocationInfo::Library,
@@ -4755,22 +4734,6 @@ fn unreadable_project_info(
 }
 
 const PROJECT_ENUMERATION_LOCK_BUDGET: std::time::Duration = std::time::Duration::from_millis(750);
-
-fn project_export_infos(exports: &[ExportRecord]) -> Vec<ProjectExportInfo> {
-    exports
-        .iter()
-        .map(|export| ProjectExportInfo {
-            date: export.date,
-            filename: export.filename.clone(),
-            path: export.path.clone(),
-            format: Path::new(&export.filename)
-                .extension()
-                .and_then(std::ffi::OsStr::to_str)
-                .unwrap_or_default()
-                .to_ascii_lowercase(),
-        })
-        .collect()
-}
 
 enum EnumerationAdmission {
     Readable(crate::worktree_lock::ProjectWorktreeLock),
@@ -4892,10 +4855,6 @@ fn linked_project_info(
             .map(|meta| meta.color.clone())
             .unwrap_or_default(),
         has_preview,
-        exports: meta
-            .as_ref()
-            .map(|meta| project_export_infos(&meta.exports))
-            .unwrap_or_default(),
         forked_from: None,
         recovery_pending: false,
         location,
@@ -4925,7 +4884,6 @@ fn unreadable_linked_project_info(
         updated_at: record.changed_at.map_or(0.0, |at| at as f64 / 1000.0),
         color: String::new(),
         has_preview: false,
-        exports: Vec::new(),
         forked_from: None,
         recovery_pending: false,
         location: ProjectLocationInfo::Linked {
@@ -5063,7 +5021,6 @@ pub(crate) fn list_projects_blocking() -> Result<Vec<ProjectInfo>, String> {
                 .ok()
                 .flatten()
                 .is_some_and(|path| path.is_file());
-        let exports = project_export_infos(&meta.exports);
         let imported_from = imported_service(&meta.extra);
         let kind = listed_kind(&meta);
         out.push(ProjectInfo {
@@ -5082,7 +5039,6 @@ pub(crate) fn list_projects_blocking() -> Result<Vec<ProjectInfo>, String> {
             created_at,
             color: meta.color,
             has_preview,
-            exports,
             forked_from: meta.forked_from,
             recovery_pending: false,
             location: crate::project_availability::ProjectLocationInfo::Library,
@@ -5400,7 +5356,6 @@ fn create_project_from_pdf_conversion_blocking(
                 engine,
                 color: String::new(),
                 kind: String::new(),
-                exports: Vec::new(),
                 hidden: false,
                 forked_from: None,
                 tex: None,
@@ -5932,7 +5887,6 @@ fn create_image_project_in(
                 engine,
                 color: color.unwrap_or_default(),
                 kind: "image".into(),
-                exports: Vec::new(),
                 hidden: false,
                 forked_from: None,
                 tex: None,
@@ -6312,10 +6266,9 @@ pub async fn export_pdf(
         .as_deref()
         .map(crate::commands::decode_b64)
         .transpose()?;
-    let staged_project = project_id.clone();
     let staged_dest = dest.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        stage_exported_pdf(&staged_project, &staged_dest, bytes.as_deref())
+        stage_exported_pdf(&project_id, &staged_dest, bytes.as_deref())
     })
     .await
     .map_err(|error| format!("failed to export PDF: {error}"))??;
@@ -6328,7 +6281,6 @@ pub async fn export_pdf(
         allow.push_back(canon);
     }
 
-    let _ = tauri::async_runtime::spawn_blocking(move || record_pdf_export(project_id, dest)).await;
     Ok(())
 }
 
@@ -6356,31 +6308,6 @@ fn stage_exported_pdf(project_id: &str, dest: &str, bytes: Option<&[u8]>) -> Res
         String::from(crate::app_error::AppError::new("export.stage_failed").detail(error))
     })?;
     transaction.commit()
-}
-
-pub(crate) fn record_pdf_export(project_id: String, dest: String) -> Result<(), String> {
-    let _ = with_project_metadata(&project_id, || {
-        let mut meta = read_meta(&project_id)?;
-        let filename = Path::new(&dest)
-            .file_name()
-            .and_then(std::ffi::OsStr::to_str)
-            .unwrap_or("export.pdf")
-            .to_string();
-        let date = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_secs_f64())
-            .unwrap_or(0.0);
-        meta.exports.push(ExportRecord {
-            date,
-            filename,
-            path: dest,
-        });
-        if meta.exports.len() > 50 {
-            meta.exports.drain(0..meta.exports.len() - 50);
-        }
-        write_meta(&project_id, &meta)
-    });
-    Ok(())
 }
 
 /// The compiled PDF of the project's main document, for the notebook preview
@@ -7815,7 +7742,7 @@ mod tests {
             )
         );
         assert!(!meta.allow_shell_escape);
-        assert!(meta.color.is_empty() && !meta.hidden && meta.exports.is_empty());
+        assert!(meta.color.is_empty() && !meta.hidden && !meta.extra.contains_key("exports"));
 
         let compile = super::read_compile_meta(&project_id, "chapters/thesis.tex").unwrap();
         assert_eq!(
@@ -8050,7 +7977,6 @@ mod tests {
             "#224466".into(),
         ))
         .unwrap();
-        super::record_pdf_export(project_id.clone(), "/exports/paper.pdf".into()).unwrap();
         let previous = read_meta(&project_id).unwrap();
         super::reconcile_external_worktree_meta(&project_id, &previous).unwrap();
 
@@ -8059,10 +7985,9 @@ mod tests {
             (
                 meta.name.as_str(),
                 meta.main_doc.as_str(),
-                meta.color.as_str(),
-                meta.exports.len()
+                meta.color.as_str()
             ),
-            ("Renamed", "paper.tex", "#224466", 1)
+            ("Renamed", "paper.tex", "#224466")
         );
         assert_eq!(
             crate::linked_registry::folder_snapshot_for_test(&folder),
@@ -13156,6 +13081,7 @@ mod tests {
                 "always_include": ["figures/*.png"],
                 "ignored": ["scratch/*.tmp"]
             },
+            "exports": [{"date": 1, "filename": "old.pdf", "path": "/tmp/old.pdf"}],
             "future_editor": {"layout": "wide"}
         }))
         .unwrap();
@@ -13169,6 +13095,7 @@ mod tests {
             output["checkpoints"]["always_include"],
             serde_json::json!(["figures/*.png"])
         );
+        assert_eq!(output["exports"][0]["path"], "/tmp/old.pdf");
         assert_eq!(output["future_editor"]["layout"], "wide");
         assert!(output.get("allow_shell_escape").is_none());
         std::fs::remove_dir_all(dir).unwrap();
@@ -13748,7 +13675,6 @@ mod tests {
             engine: "xetex".into(),
             color: String::new(),
             kind: String::new(),
-            exports: Vec::new(),
             hidden: false,
             forked_from: None,
             tex: None,
@@ -13799,7 +13725,6 @@ mod tests {
                         engine: "xetex".into(),
                         color: String::new(),
                         kind: String::new(),
-                        exports: Vec::new(),
                         hidden: false,
                         forked_from: None,
                         tex: None,

@@ -65,7 +65,6 @@ export interface PdfToolbarControlsProps {
   fitPreview: (mode: "width" | "height") => void;
   exporting?: boolean;
   exportDisplayedPreview?: () => void;
-  downloadActionLabel?: () => string;
   inverted: boolean;
   setInverted: (value: boolean) => void;
   rotation: PdfRotation;
@@ -100,7 +99,7 @@ const PAGE_LAYOUTS: readonly {
 ];
 
 export function PdfToolbarControls({
-  isImage, hasDocument, numPages, page, pageInput, setPageInput, jumpToPage, pdfRef, layout, setLayout, outlineOpen, setOutlineOpen, searchOpen, setSearchOpen, searchInputRef, setSearchInput, scale, setScale, setClampedScale, userZoom, fitPreview, exporting = false, exportDisplayedPreview, downloadActionLabel, inverted, setInverted, rotation, rotationPending, onRotate, isFs, setFsToolbarHidden, toggleFullscreen, detached = false, onWindow, onCopyPath, annotations = null
+  isImage, hasDocument, numPages, page, pageInput, setPageInput, jumpToPage, pdfRef, layout, setLayout, outlineOpen, setOutlineOpen, searchOpen, setSearchOpen, searchInputRef, setSearchInput, scale, setScale, setClampedScale, userZoom, fitPreview, exporting = false, exportDisplayedPreview, inverted, setInverted, rotation, rotationPending, onRotate, isFs, setFsToolbarHidden, toggleFullscreen, detached = false, onWindow, onCopyPath, annotations = null
 }: Readonly<PdfToolbarControlsProps>) {
   const pdfShown = hasDocument;
   const { t } = useTranslation(["preview", "ai", "annotations"]);
@@ -451,9 +450,9 @@ export function PdfToolbarControls({
       ),
     });
     const invertLabel = t(($) => $.preview.actions.invert);
-    const downloadLabel = downloadActionLabel?.() ?? (isImage
+    const downloadLabel = isImage
       ? t(($) => $.preview.actions.downloadImage)
-      : t(($) => $.preview.actions.downloadPdf));
+      : t(($) => $.preview.actions.downloadPdf);
     if (exportDisplayedPreview) {
       const download = exportDisplayedPreview;
       fileGroup.push(

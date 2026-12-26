@@ -16,7 +16,6 @@ const project: ProjectInfo = {
   updated_at: 2,
   color: "#123456",
   has_preview: true,
-  exports: [],
   forked_from: null,
   recovery_pending: false,
 };
@@ -32,7 +31,7 @@ describe("project omnibar metadata matching", () => {
   });
 
   it("formats a project's dates once while the query changes, and again for its next version", () => {
-    const dated = { ...project, exports: [{ date: 3, filename: "paper.pdf", format: "pdf", path: "/tmp/paper.pdf" }] };
+    const dated = { ...project };
     expect(projectMatches(dated, "pap", false)).toBe(true);
     const format = vi.spyOn(Date.prototype, "toLocaleDateString");
     for (const query of ["pape", "paper", "paper.pdf", "missing"]) projectMatches(dated, query, false);
@@ -41,6 +40,11 @@ describe("project omnibar metadata matching", () => {
     expect(projectMatches(dated, "bookmark:yes", false)).toBe(false);
     projectMatches({ ...dated, updated_at: 9 }, "paper", false);
     expect(format).toHaveBeenCalled();
+  });
+
+  it("does not match old PDF export paths", () => {
+    const legacy = { ...project, exports: [{ filename: "draft.pdf", path: "/private/draft.pdf", date: 3, format: "pdf" }] };
+    expect(projectMatches(legacy, "draft.pdf", false)).toBe(false);
   });
 
   it("treats prototype and unknown field names as non-matches", () => {

@@ -4,13 +4,11 @@
 
 1. Press ⌘Enter and wait for the build to finish. Check the title, page count and final edits in the preview.
 2. If you see **Recompile to update PDF**, open **Logs** and fix the first error. A failed build can leave the previous PDF on screen.
-3. Press ⌘K, choose **Export PDF with history…** and save outside the project folder.
+3. Press ⌘K, choose **Export PDF** and save outside the project folder.
 
-**Export PDF with history…** saves the compiled PDF and records the export in project history. If a new build replaces the PDF while you choose a location, check the preview and try again.
+The command palette exports the compiled PDF. If a new build replaces it while you choose a location, check the preview and try again. In either preview window, **Export PDF** saves the PDF on screen.
 
-In either preview window, **Save preview PDF (no history)…** saves a copy of the PDF on screen. For an older copy, choose **Save older PDF (no history)…**. Use **Copy output path** to open the build output in another tool.
-
-Both actions ask before writing an older PDF or saving after a failed build. Neither starts a compile.
+Simpleafy asks before exporting an older PDF or a PDF from a failed build. Exporting does not start a build or record the destination in the project. Use **Copy output path** to open the build output in another tool.
 
 ## Send the LaTeX source
 

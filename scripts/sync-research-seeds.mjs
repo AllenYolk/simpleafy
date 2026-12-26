@@ -63,7 +63,6 @@ function projectMetadata(project) {
       tex_flavor: null,
       color: project.color,
       kind: project.kind,
-      exports: [],
       hidden: false,
       forked_from: null,
     },
