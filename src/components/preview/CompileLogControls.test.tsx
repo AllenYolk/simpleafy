@@ -16,7 +16,7 @@ function issue(kind: "error" | "warning"): Errors[number] {
 function renderControls(status: CompileState["status"], errors: Errors, compileTimeMs: number | null = 1234) {
   const onToggle = vi.fn();
   const view = render(
-    <CompileLogControls active={false} onToggle={onToggle} status={status} errors={errors} compileTimeMs={compileTimeMs} />,
+    <CompileLogControls active={false} onFailure={vi.fn()} onToggle={onToggle} status={status} errors={errors} compileTimeMs={compileTimeMs} />,
   );
   return { onToggle, view };
 }
@@ -53,7 +53,7 @@ describe("CompileLogControls", () => {
     expect(status).toHaveAttribute("data-severity", "error");
     expect(status).not.toHaveAttribute("title");
     fireEvent.mouseEnter(status);
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(copy.compiledWithErrors);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(copy.openFirstError);
     expect(status).toHaveTextContent(copy.failed);
   });
 
@@ -79,6 +79,7 @@ describe("CompileLogControls", () => {
       <CompileLogControls
         active={false}
         onToggle={vi.fn()}
+        onFailure={vi.fn()}
         status="compiling"
         errors={[]}
         compileTimeMs={null}
@@ -101,6 +102,7 @@ describe("CompileLogControls", () => {
       <CompileLogControls
         active={false}
         onToggle={vi.fn()}
+        onFailure={vi.fn()}
         status="success"
         errors={[]}
         compileTimeMs={1200}
@@ -121,6 +123,7 @@ describe("CompileLogControls", () => {
       <CompileLogControls
         active={false}
         onToggle={vi.fn()}
+        onFailure={vi.fn()}
         status="error"
         errors={[issue("error")]}
         compileTimeMs={null}

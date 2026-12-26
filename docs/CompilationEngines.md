@@ -47,7 +47,7 @@ A root `Tectonic.toml` selects V2 automatically for Tectonic projects unless you
 
 ## Fix a failed build
 
-Open **Logs** in the preview. Start with the first error, then compile again.
+Select **Failed** in either preview, or focus it and press Enter or Space. Simpleafy jumps to the first error it can locate in the current project. If the target changed or the location cannot be opened, **Logs** shows the build report.
 
 - **Missing package**. For Tectonic, turn off Offline mode and retry. For latexmk, use **Find and install** on the error or **Manage packages…** in **TeX environment…**. For a publisher's custom `.cls` or `.sty` file, copy it into the project.
 - **Missing characters**. Choose a font that contains the characters. For Chinese text with XeLaTeX, load `xeCJK` and set a CJK font.

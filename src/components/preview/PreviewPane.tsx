@@ -1,4 +1,5 @@
 import { previewWindowState } from "@/lib/preview-state";
+import { openFirstCompileError } from "@/lib/preview-workspace";
 import { CompileLogControls } from "./CompileLogControls";
 import { PdfShowToolbarButton, PdfToolbarControls } from "./PdfToolbarControls";
 import { copyOutputPath } from "./web-page-output";
@@ -1110,6 +1111,9 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
       {viewMode === "pdf" && <SidebarCollapseToggle />}
       <CompileLogControls
         active={tab === "logs"}
+        onFailure={async () => {
+          if (!lastAttemptIdentity || !await openFirstCompileError(lastAttemptIdentity.requestGeneration)) setTab("logs");
+        }}
         onToggle={() => setTab(tab === "logs" ? "pdf" : "logs")}
         status={status}
         errors={logCleared ? [] : errors}

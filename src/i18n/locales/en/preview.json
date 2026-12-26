@@ -9,6 +9,7 @@
     "more": "More preview controls",
     "duration": "{{seconds}}s",
     "failed": "Failed",
+    "openFirstError": "Failed. Go to first error or show logs",
     "compiledWithErrors": "Compiled with errors",
     "compiledWithWarnings": "Compiled with warnings",
     "compiledSuccessfully": "Compiled successfully"

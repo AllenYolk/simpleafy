@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { EditorView } from "@codemirror/view";
+import { setEditorDocumentPath, setEditorView } from "@simpleafy/editor";
 import { previewMenuItem } from "@/components/preview/toolbar-test-utils";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -516,6 +518,58 @@ describe("PreviewPane toolbar actions", () => {
     expect(screen.queryByRole("menuitem", { name: enPreview.actions.settings })).toBeNull();
     expect(openSettingsAt).not.toHaveBeenCalled();
     openSettingsAt.mockRestore();
+  });
+
+  it("leaves focus alone until Failed opens the first safe error in the editor", async () => {
+    const path = "chapters/intro.tex";
+    const content = "one\ntwo\nthree";
+    await renderPane({
+      activePath: "main.tex", files: { [path]: { content, dirty: false } },
+      tree: ["main.tex", path].map((path) => ({ path, is_dir: false })),
+    });
+    const view = new EditorView({ doc: content, parent: document.body });
+    setEditorView(view);
+    setEditorDocumentPath(path);
+    try {
+      view.focus();
+      const error = { kind: "error", message: "bad", explanation: null, file: "main.tex", line: 1 };
+      act(() => useCompileStore.setState({
+        status: "error", lastAttemptIdentity: { ...checkpoint(2) },
+        errors: [
+          { ...error, kind: "warning" }, { ...error, file: null }, { ...error, line: 0 },
+          { ...error, file: "../main.tex" }, { ...error, file: "/tmp/main.tex" },
+          { ...error, file: "./chapters/intro", line: 2, column: 2 }, error,
+        ],
+      }));
+      expect(view.hasFocus).toBe(true);
+      expect(useFilesStore.getState().activePath).toBe("main.tex");
+      screen.getByRole("button", { name: enPreview.toolbar.openFirstError }).focus();
+      await userEvent.keyboard("{Enter}");
+      await waitFor(() => expect(view.state.selection.main.head).toBe(view.state.doc.line(2).from + 1));
+      expect(useFilesStore.getState().activePath).toBe(path);
+      expect(view.hasFocus).toBe(true);
+    } finally {
+      setEditorDocumentPath(null);
+      setEditorView(null);
+      view.destroy();
+    }
+  });
+
+  it.each(["tool", "other target", "other project", "open failed"])("shows the original log for %s", async (reason) => {
+    const openFile = vi.fn(async () => {});
+    await renderPane({ activePath: "main.tex", openFile, tree: [{ path: "other.tex", is_dir: false }] });
+    act(() => useCompileStore.setState({
+      status: "error", log: "original report",
+      lastAttemptIdentity: {
+        ...checkpoint(2), mainDocument: reason === "other target" ? "old.tex" : "main.tex",
+        projectId: reason === "other project" ? "old" : PROJECT,
+      },
+      errors: [{ kind: "error", message: "failure", explanation: null, file: reason === "tool" ? null : "other.tex", line: 1 }],
+    }));
+    fireEvent.click(screen.getByRole("button", { name: enPreview.toolbar.openFirstError }));
+    await screen.findByTestId("mock-log-pane");
+    expect(useCompileStore.getState().log).toBe("original report");
+    expect(openFile).toHaveBeenCalledTimes(reason === "open failed" ? 1 : 0);
   });
 
   it("asks the assistant about compile errors from the log view", async () => {

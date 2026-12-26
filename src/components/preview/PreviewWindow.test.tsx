@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   native: false,
+  setFocus: vi.fn(async () => {}),
   readCompiledPdf: vi.fn(),
   listeners: new Map<string, (event: { payload?: unknown }) => void>(),
   gotoPage: vi.fn(),
@@ -23,7 +24,7 @@ vi.mock("./web-page-output", async (importOriginal) => ({
 }));
 vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => mocks.native }));
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({
-  label: "preview-project-2", title: async () => "Preview: Paper", setTitle: vi.fn(async () => {}),
+  setFocus: mocks.setFocus, label: "preview-project-2", title: async () => "Preview: Paper", setTitle: vi.fn(async () => {}),
 }) }));
 vi.mock("@/lib/preview-geometry", () => ({ usePreviewGeometry: vi.fn(), readPreviewGeometry: () => null }));
 
@@ -113,7 +114,11 @@ import { useToastStore } from "@/store/toast";
 import userEvent from "@testing-library/user-event";
 import { PreviewWindow } from "./PreviewWindow";
 import { LATEX_ENGINE } from "@/lib/document-engine";
-import type { PreviewWorkspaceSnapshot } from "@/lib/preview-workspace";
+import { startPreviewWorkspaceBridge, type PreviewWorkspaceSnapshot } from "@/lib/preview-workspace";
+import { useCompileStore } from "@/store/compile";
+import { useFilesStore } from "@/store/files";
+import { EditorView } from "@codemirror/view";
+import { setEditorDocumentPath, setEditorView } from "@simpleafy/editor";
 
 function successState(
   projectId: string,
@@ -209,6 +214,56 @@ describe("source and PDF navigation in the PDF window", () => {
     await screen.findByTestId("detached-pdf-bytes");
     return state;
   }
+
+  it("routes Failed through the owner to the editor and falls back to the detached report", async () => {
+    const state = await showBuild();
+    const previewState = { ...state, status: "error", checkpoint: null };
+    const error = { kind: "error", file: "chapter.tex", line: 2, message: "bad", explanation: null };
+    const content = "first\nsecond";
+    useFilesStore.setState({
+      projectId: "alpha", mainDoc: "main.tex", activePath: "main.tex",
+      files: { "chapter.tex": { content, dirty: false } }, tree: [{ path: "chapter.tex", is_dir: false }],
+    });
+    useCompileStore.setState({ status: "error", lastAttemptIdentity: state.identity, errors: [error] });
+    const cleanup = await startPreviewWorkspaceBridge();
+    const view = new EditorView({ doc: content, parent: document.body });
+    setEditorView(view);
+    setEditorDocumentPath("chapter.tex");
+    vi.mocked(emitTo).mockImplementation(async (_, name, payload) => { mocks.listeners.get(name)?.({ payload }); });
+    try {
+      act(() => mocks.listeners.get("preview:workspace")?.({ payload: {
+        ...workspace, status: "error", log: "failure", previewState, errors: [error],
+      } }));
+      const failed = screen.getByRole("button", { name: enPreview.toolbar.openFirstError });
+      fireEvent.click(failed);
+      await vi.waitFor(() => expect(view.state.selection.main.head).toBe(view.state.doc.line(2).from));
+      expect(useFilesStore.getState().activePath).toBe("chapter.tex");
+      expect(mocks.setFocus).toHaveBeenCalled();
+      act(() => useFilesStore.setState({ mainDoc: "other.tex" }));
+      fireEvent.click(failed);
+      await screen.findByTestId("detached-compile-log");
+    } finally {
+      vi.mocked(emitTo).mockImplementation(async () => {});
+      cleanup();
+      setEditorView(null);
+      view.destroy();
+    }
+  });
+
+  it("requests the displayed failure and only opens Logs for that request", async () => {
+    const state = await showBuild();
+    const previewState = { ...state, status: "error", checkpoint: null };
+    act(() => mocks.listeners.get("preview:workspace")?.({ payload: {
+      ...workspace, status: "error", log: "tool failure", previewState,
+    } }));
+    const request = { projectId: "alpha", action: "first-error", requestGeneration: 1 };
+    fireEvent.click(screen.getByRole("button", { name: enPreview.toolbar.openFirstError }));
+    expect(emitTo).toHaveBeenCalledWith("main", "preview:command", request);
+    act(() => mocks.listeners.get("preview:show-logs")?.({ payload: { ...request, requestGeneration: 0 } }));
+    expect(screen.queryByTestId("detached-compile-log")).toBeNull();
+    act(() => mocks.listeners.get("preview:show-logs")?.({ payload: request }));
+    expect(screen.getByTestId("detached-compile-log")).toBeInTheDocument();
+  });
 
   it("sends a click on the PDF to the editor window with the build it shows", async () => {
     const state = await showBuild();
