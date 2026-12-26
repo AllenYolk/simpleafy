@@ -455,6 +455,50 @@ across 12 reopens from 151.5 to 133 ms. First-edit dispatch stayed at
 first request took 1857/1576/1563 vs 6202/1593/1575 ms. These observations
 cannot establish a foreground startup, index or PDF speedup.
 
+#### Project lifetime and memory (#331)
+
+Use the isolated debug app at `a612eba02` with offline compilation. Repeat
+the following with two library projects, eight chapters of 100 paragraphs,
+a PNG, bibliography and a separate 2,000-line review file per project.
+
+1. Sample two seconds after creating the projects. Alternate projects,
+   append a numbered comment in CodeMirror and wait for a successful
+   compile and the correct chapter in the first PDF page's text layer.
+2. Call `agent_turn_begin`, append a marker to the review file on disk,
+   call `agent_turn_finish`, then read the changed file via
+   `agent_turn_preview`. Check the marker in the returned text. This
+   exercises the local review store without sending a prompt or manuscript.
+3. After compilation settles, idle two seconds and sample. Type another
+   marker immediately before the next switch. After the final edit close
+   the project, sample at 5 s and again at 30 s for long runs. Verify the
+   pending edits on disk, re-read the first preview and list checkpoints.
+
+Use the `snapshot()` sampler in [measure-compile.py](../scripts/measure-compile.py)
+at roughly 0.3 s intervals. Each cell is desktop / WebKit / other child RSS
+in MiB, using the last live sample before the marker. Peaks are independent.
+WebKit sums the new WebContent, GPU and networking processes. Other children
+include Tectonic and the terminal. The driver is excluded. These are
+offscreen measurements on the same mini, without forced garbage collection.
+
+| Cycles | Start | Peak | Last cycle | Closed +5 s | Closed +30 s |
+| --- | --- | --- | --- | --- | --- |
+| 12 | 163.5/334.5/0 | 179.2/671.5/246.5 | 171.7/671.3/7.3 | 171.7/671.5/0 | — |
+| 12 | 162.6/335.0/0 | 179.5/596.2/251.7 | 179.5/596.1/7.3 | 170.7/596.1/0 | — |
+| 12 | 162.6/327.3/0 | 178.1/570.4/243.0 | 158.5/570.4/7.4 | 158.5/568.3/0 | — |
+| 36 | 161.7/327.8/0 | 178.9/803.3/245.3 | 159.9/465.5/7.3 | 160.0/463.3/0 | 159.0/494.3/0 |
+| 36 | 161.9/335.9/0 | 177.4/737.3/248.0 | 170.2/737.2/7.4 | 170.2/734.8/0 | 158.9/516.6/0 |
+
+Keep the existing cleanup. WebKit RSS rose during editing but fell from
+802.7 to 381.4 MiB between cycles 34 and 35 without a process restart in
+the first long run. In the second it fell during idle. Closing cleared
+the file and index stores, active editor and compile PDF. Weak references
+still reached one editor and zero or two PDF buffers at 30 s. No growing
+chain of former views or buffers was reproduced. RSS alone cannot assign
+the remaining memory to a particular owner. All pending edits, the first
+review and 18 checkpoints for the first project survived both long runs.
+Separately, a failed open, a cancelled open and a stopped compile left the
+next project's index and rendered PDF on the correct project.
+
 ### Shared target directory and stale worktree test binaries
 
 Cargo defaults to `src-tauri/target`. When sharing `CARGO_TARGET_DIR` between
