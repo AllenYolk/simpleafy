@@ -223,14 +223,8 @@ function SidebarFooter() {
       className="mt-auto flex shrink-0 items-center justify-between gap-2 px-2 pt-1.5 pb-0.5 text-[0.6875rem] text-[#8A909E] dark:text-[#8991A0]"
     >
       {lspReady && languageService.kind ? (
-        <span className="inline-flex min-w-0 items-center truncate">
-          <span
-            aria-hidden
-            className="mr-[5px] inline-block size-[6px] shrink-0 rounded-full bg-[#0F8A5F] dark:bg-[#34D399]"
-          />
-          <span className="truncate">
-            {t(($) => $.workspace.sidebarFooter.lspReady, { engine: languageService.kind })}
-          </span>
+        <span className="truncate text-[#5F6572] dark:text-[#9DA3B0]">
+          {t(($) => $.workspace.sidebarFooter.lspReady, { engine: languageService.kind })}
         </span>
       ) : (
         <span />

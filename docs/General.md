@@ -23,6 +23,7 @@ Simpleafy also leaves links out of [checkpoints](Checkpoints.md), [ZIP exports](
 - Drag a pane by its grip or an empty part of its header. Press ⌥⌘P to hide or show the PDF preview.
 - To keep an arrangement, run **Save current layout** from the command palette and give it a name. Search the palette for that name to apply it.
 - To leave Zen mode, press Esc twice in quick succession.
+- The bottom of the sidebar shows the language service name when it is ready. Open **Project info** for setup prompts or startup errors.
 - Choose the app theme in **Settings → Appearance**. **System** follows macOS. The PDF preview has its own color controls.
 
 ## Save and resolve outside edits

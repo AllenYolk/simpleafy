@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import userEvent from "@testing-library/user-event";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import enPreview from "@/i18n/locales/en/preview.json" with { type: "json" };
@@ -30,7 +31,7 @@ describe("CompileLogControls", () => {
     expect(status).not.toHaveAttribute("title");
     fireEvent.mouseEnter(status);
     expect(await screen.findByRole("tooltip")).toHaveTextContent(copy.compiledSuccessfully);
-    expect(status).toHaveTextContent("1.2");
+    expect(status).toHaveTextContent(/^1\.2s$/);
     fireEvent.click(screen.getByRole("button", { name: copy.showLogs }));
     expect(onToggle).toHaveBeenCalledOnce();
   });
@@ -96,7 +97,7 @@ describe("CompileLogControls", () => {
     expect(screen.queryByTestId("preview-stale-status")).toBeNull();
   });
 
-  it("shows clickable amber stale status instead of green ok status when stale with a displayed document", () => {
+  it("offers keyboard recompilation when the displayed PDF is stale", async () => {
     const onRecompile = vi.fn();
     render(
       <CompileLogControls
@@ -114,7 +115,9 @@ describe("CompileLogControls", () => {
     expect(screen.queryByTestId("compile-status")).toBeNull();
     const staleBtn = screen.getByTestId("preview-stale-status");
     expect(staleBtn).toHaveAttribute("data-severity", "stale");
-    fireEvent.click(staleBtn);
+    expect(staleBtn).toHaveAccessibleName(enPreview.stale.badgeLabel);
+    staleBtn.focus();
+    await userEvent.keyboard("{Enter}");
     expect(onRecompile).toHaveBeenCalledOnce();
   });
 

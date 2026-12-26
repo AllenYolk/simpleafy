@@ -34,6 +34,8 @@ Open **Annotations** to edit a note or mark it resolved. If a paragraph moved af
 
 ## Check which version you see
 
+After a successful build, the time beside **Logs** shows how long compilation took. A warning triangle means the build has warnings. Select **Failed** to find the first error, or the clock icon to update an older preview.
+
 The preview can keep the last good PDF while you edit or after a failed build. **Recompile to update PDF** and **Stale · non-current preview** mean the displayed file is out of date. Press ⌘Enter and check **Logs** before [exporting](Export.md).
 
 If the preview is blank after a target change, compile the [selected document](CompilationEngines.md#choose-the-main-document). If the build succeeded and the viewer failed to load the file, click **Retry viewer**.
