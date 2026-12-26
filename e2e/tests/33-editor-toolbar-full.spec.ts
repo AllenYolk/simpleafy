@@ -3,6 +3,7 @@ import {
   caretIn,
   caretLineIncludes,
   clickToolbarControl,
+  openProjectInfo,
   createBlankProject,
   typeInEditorAfter,
   typeInEditorAtStart,
@@ -233,9 +234,9 @@ test("symbol picker searches and inserts a symbol", async ({ tauriPage }) => {
   await editorHas(tauriPage, "\\alpha");
 });
 
-test("project-info toolbar popover reports the active file", async ({ tauriPage }) => {
+test("project info dialog reports document statistics", async ({ tauriPage }) => {
   await openScratchProject(tauriPage);
-  await clickToolbarControl(tauriPage, '[aria-label="Project info"]', 'Project info');
+  await openProjectInfo(tauriPage);
   await expect(tauriPage.getByText("Words", { exact: true })).toBeVisible();
   await expect(tauriPage.getByText("Characters", { exact: true })).toBeVisible();
   await expect(tauriPage.getByText("Lines", { exact: true })).toBeVisible();

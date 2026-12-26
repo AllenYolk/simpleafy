@@ -21,7 +21,6 @@ vi.mock("@simpleafy/preview", () => ({
   pageClickToBp: vi.fn(),
   setPdfLogger: vi.fn(),
 }));
-vi.mock("@/components/editor/project-info-data", () => ({ collectProjectInfo: vi.fn() }));
 
 import { EditorToolbar } from "./EditorToolbar";
 
@@ -49,13 +48,11 @@ describe("EditorToolbar consolidated insert menu & conditional controls", () => 
     cleanup();
   });
 
-  it("keeps document actions in the + Insert menu and omits removed formatting groups", () => {
+  it("omits removed formatting groups", () => {
     render(<EditorToolbar />);
 
     openInsert();
 
-    expect(screen.getByRole("menuitem", { name: toolbar.latexPackages })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Project info" })).toBeInTheDocument();
     expect(screen.getByTestId("editor-find-button")).toBeInTheDocument();
 
     expect(screen.queryByText(toolbar.heading)).toBeNull();

@@ -42,7 +42,7 @@
     "label": "Your workspace",
     "toolbar": {
       "title": "Project toolbar",
-      "content": "Project actions and compilation controls live here."
+      "content": "Open More actions for Project info and LaTeX packages. Compile from this toolbar."
     },
     "sidebar": {
       "title": "Workspace navigation",

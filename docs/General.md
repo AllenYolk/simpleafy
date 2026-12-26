@@ -23,7 +23,7 @@ Simpleafy also leaves links out of [checkpoints](Checkpoints.md), [ZIP exports](
 - Drag a pane by its grip or an empty part of its header. Press ⌥⌘P to hide or show the PDF preview.
 - To keep an arrangement, run **Save current layout** from the command palette and give it a name. Search the palette for that name to apply it.
 - To leave Zen mode, press Esc twice in quick succession.
-- The bottom of the sidebar shows the language service name when it is ready. Open **Project info** for setup prompts or startup errors.
+- The bottom of the sidebar shows the language service name when it is ready. Open **More actions → Project info** for setup prompts or startup errors.
 - Choose the app theme in **Settings → Appearance**. **System** follows macOS. The PDF preview has its own color controls.
 
 ## Save and resolve outside edits
@@ -32,7 +32,7 @@ Simpleafy saves your edits automatically. If another program changes a file whil
 
 If a save fails, a notice names the file and the reason, and Simpleafy keeps trying. While your edits are unsaved because a save failed, Simpleafy stays open and asks before it quits.
 
-To recover an earlier draft, open [Checkpoints](Checkpoints.md) or [Git history](SourceControl.md). The total word count appears below the source editor. Select a passage to see its count alongside the total, or click the count for a quick breakdown by file. Open **Project info** or run **Word count** from the command palette for the full document statistics and language tools. Compare manuscripts in the [project library](ProjectLibrary.md).
+To recover an earlier draft, open [Checkpoints](Checkpoints.md) or [Git history](SourceControl.md). The total word count appears below the source editor. Select a passage to see its count alongside the total, or click the count for a quick breakdown by file. Open **More actions → Project info** or run **Word count** from the command palette for the full document statistics and language tools. Compare manuscripts in the [project library](ProjectLibrary.md).
 
 ## Use the terminal
 

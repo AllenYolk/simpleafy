@@ -299,8 +299,7 @@ describe("TopToolbar workspace menu and Zen mode", () => {
 
   it("shows Zen mode as a top-level menu item alongside Versioning and Fork project, with its shortcut on the right", async () => {
     const { menu } = await openWorkspaceMenu();
-    const items = within(menu).getAllByRole("menuitem");
-    expect(items.map((item) => item.getAttribute("data-testid") || item.textContent)).toHaveLength(4);
+    expect(within(menu).getByRole("menuitem", { name: "Project info" })).toBeVisible();
     const zen = within(menu).getByRole("menuitem", { name: toolbar.layouts.zenMode });
     const binding = useShortcutStore.getState().bindings.toggleZenMode;
     expect(keyChips(zen)).toEqual(keyTokens(bindingKey(binding)));
