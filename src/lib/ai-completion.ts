@@ -13,9 +13,9 @@ import { getConfigCached } from "@/lib/config-cache";
 import { logWarning } from "@/lib/log";
 import type { AppConfig, DocumentEngineDescriptor } from "@/lib/tauri";
 import { notifyError } from "@/lib/toast";
-import { aiEnabled } from "@/store/ai-gate";
+import { aiEnabled, useAiGateStore } from "@/store/ai-gate";
 import { useFilesStore } from "@/store/files";
-import { useSettingsStore } from "@/store/settings";
+import { aiCompletionOff, useSettingsStore } from "@/store/settings";
 
 const MAX_TOKENS = 64;
 const TIMEOUT_MS = 20_000;
@@ -63,9 +63,9 @@ function unfenced(text: string): string {
 
 export async function requestAiCompletion({ before, after, signal, onText }: GhostRequest): Promise<void> {
   try {
-    if (!aiEnabled()) return;
+    if (!aiCompletionActive()) return;
     const config = await getConfigCached();
-    if (signal.aborted || !hasConfiguredProvider(config)) return;
+    if (signal.aborted || !aiCompletionActive() || !hasConfiguredProvider(config)) return;
     const files = useFilesStore.getState();
     const route = chosenModel(config);
     const { providerId, modelId } = route
@@ -102,17 +102,31 @@ export async function requestAiCompletion({ before, after, signal, onText }: Gho
 }
 
 export function warmAiCompletion(): void {
-  if (!aiEnabled()) return;
+  if (!aiCompletionActive()) return;
   void getConfigCached()
-    .then((config) => (hasConfiguredProvider(config) ? warmAgentConnection(chosenModel(config)) : undefined))
+    .then((config) => {
+      if (aiCompletionActive() && hasConfiguredProvider(config)) return warmAgentConnection(chosenModel(config));
+    })
     .catch((error: unknown) => logWarning("warm ai completion", error));
 }
 
 export function aiCompletionActive(): boolean {
-  return aiEnabled();
+  return aiEnabled() && !aiCompletionOff(useSettingsStore.getState());
 }
 
 export const aiCompletionExtension = requestedGhostCompletion(requestAiCompletion, {
   enabled: aiCompletionActive,
+  onSettingsChange(reset) {
+    const stopSettings = useSettingsStore.subscribe((next, prev) => {
+      if (next.aiCompletionProvider !== prev.aiCompletionProvider || next.aiCompletionModel !== prev.aiCompletionModel) reset();
+    });
+    const stopGate = useAiGateStore.subscribe((next, prev) => {
+      if (next.disabled !== prev.disabled) reset();
+    });
+    return () => {
+      stopSettings();
+      stopGate();
+    };
+  },
   warm: warmAiCompletion,
 });
