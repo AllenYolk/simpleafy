@@ -2,7 +2,7 @@
 
 ## Find commands and text
 
-Press ⌘K in the editor to open the command palette. Type part of an action name, such as `Export PDF` or `Checkpoints`, and press Return. Press ⌘, to open Settings.
+Press ⌘K in the editor to open the command palette. Leave the field empty to browse commands, or type part of a command, project file path, or section title. Once the outline is ready, **Sections** lists headings across the current document, including its subfiles. Use the path and line number to tell repeated headings apart. Press ↑ or ↓ to select a result, Return to open it, or Esc to go back without moving. Press ⌘, to open Settings.
 
 Use ⌘F for the current file. Press ⇧⌘F to search across files. In the Search panel, try `"loss curve" path:sections ext:tex -draft` to find the phrase in LaTeX files under `sections` and exclude matches for `draft`.
 
