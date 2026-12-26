@@ -12,6 +12,7 @@
     "resolveJsonModule": true,
     "moduleDetection": "force",
     "noEmit": true,
+    "incremental": true,
     "jsx": "react-jsx",
     "types": ["node", "@testing-library/jest-dom"],
 

@@ -224,6 +224,70 @@ pnpm build              # typecheck + build the frontend (tsc -b && vite build)
 pnpm tauri build        # build the unsigned local bundle
 ```
 
+### Checking incremental builds
+
+Vite handles React edits without invoking TypeScript or restarting Rust.
+For a type check, run `pnpm exec tsc -b --verbose` twice. The second run
+should report the project up to date. Change a component, introduce a type
+error, then correct it and rerun after each edit. Use `--force` for a full
+check. The ignored `tsconfig.tsbuildinfo` stays local to each checkout.
+
+Use `pnpm tauri dev -- -v --timings` to trace native rebuilds. Check
+`boot-telemetry` in the development data directory's `app.log` for the
+WebView milestone. To time just Cargo, run
+`cargo build -p simpleafy-desktop --bin simpleafy-desktop --no-default-features --timings -v`.
+The desktop executable consumes the Rust library directly. It needs no C
+archive or dynamic library. The CLI helper is a separate binary.
+
+<details>
+<summary>Local measurements for #348</summary>
+
+On an 8-core M2 mini on AC power at `8675b0041`, Node 24.12.0, pnpm 11.9.0
+and Rust 1.98.1, warm each variant once. Alternate the original and changed
+configurations five times with separate TypeScript build info files and one
+shared Cargo target. In each pair change the button corner radius in
+`src/components/ui/button.tsx` or the same startup log literal in
+`src-tauri/src/lib.rs`. Use the commands above under the shared build lock
+with Cargo jobs 2, Rayon, Tokio, Go, libuv and V8 pool sizes 1 and niceness 10.
+
+| Stage | Original median (range), s | Changed median (range), s |
+| --- | --- | --- |
+| Type check | 29.363 (29.122–29.780) | 5.191 (5.164–19.517) |
+| Cargo build | 16.064 (15.903–16.342) | 15.333 (14.861–15.513) |
+| Desktop library | 13.97 (13.80–14.22) | 13.15 (12.67–13.32) |
+| Desktop binary including link | 1.15 (1.14–1.17) | 1.18 (1.16–1.19) |
+
+Each sample gives wall seconds, child user plus system CPU seconds, peak
+CPU percent (one core = 100%) and peak summed RSS in MiB. Sample the
+process tree with `ps -axo pid=,ppid=,time=,rss=,comm=` every 240 ms,
+comparing cumulative CPU about once a second. Short-lived children can
+fall between samples. Stop above 400%.
+
+```text
+TS old  29.322/36.603/169.5/3949 29.780/37.099/169.5/3947 29.363/36.659/171.2/3957 29.378/36.737/171.6/3966 29.122/36.399/171.4/3964
+TS new  19.517/25.346/169.2/2816 5.579/7.488/148.4/1733 5.191/7.212/153.8/1746 5.164/7.114/152.4/1738 5.187/7.384/161.3/1766
+Rust old 16.342/17.687/145.3/3221 16.064/17.687/223.8/3224 15.903/17.714/266.5/3243 16.179/17.815/191.8/3213 15.919/17.813/283.5/3206
+Rust new 15.333/15.026/100.0/3244 14.861/14.926/250.9/3218 15.056/14.962/175.6/3219 15.342/14.974/100.0/3207 15.513/14.940/100.0/3211
+```
+
+One unchanged type check took 30.024 s before and 0.396 s after. The
+original build expected an absent `App.js` despite `noEmit`. A fresh check
+took 30.137 s with incremental enabled. TS2322 surfaced and cleared after
+repair. A separate dev run per variant reached the first WebView project
+log at 32.704/42.496 s, a React edit log after 0.639/0.739 s and the next
+project log after a Rust edit in 40.693/32.436 s. Startup varied with
+Cargo invalidation. The screen was locked, so foreground responsiveness
+and time to visible UI remain unmeasured.
+
+An offline build with a fresh temporary Cargo target took 273.409 s
+(428.258 CPU s, 201.7% peak, 3925 MiB). Building a separate source snapshot
+with a changed core dependency, window title and font catalog took 80.308 s.
+Returning to the checkout took 80.632 s and repeating took 1.171 s. The
+temporary binary contained both code and title markers, the staged catalog
+matched its source and all three changes disappeared on return.
+
+</details>
+
 The desktop app ships a CLI helper named `simpleafy-cli`. Settings can link it
 as `simpleafy`. From a checkout, run `cargo run -p simpleafy-cli --bin simpleafy -- --help`.
 Use `-C <path>` to select a project and `--json` for structured output.
@@ -258,6 +322,13 @@ binaries. Check the paths it reports against the sibling `.d` dep-info file or
 non-debug binary strings. Entries containing `/@/` alone are harmless debug
 mappings. Remove only a confirmed stale binary and its dep-info file, then
 rerun the gate. Keep the shared dependency cache.
+
+For desktop builds, also inspect `debug/simpleafy-desktop.d` under the target
+directory. When switching back to older source timestamps while both trees
+exist, Cargo reused absolute paths to the other tree's embedded English
+catalogs. If this occurs, touch the owning sources in the current checkout
+(`crates/simpleafy-{lint,preflight}/src/messages.rs`) and the roots of any
+changed local dependencies, then rebuild and check the paths again.
 
 ### The Rust toolchain pin
 
