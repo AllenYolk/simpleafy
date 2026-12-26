@@ -365,12 +365,18 @@ describe("compile output lifecycle", () => {
       compile_time_ms: 12,
     });
     mocks.readCompiledPdf.mockResolvedValue(bytes.buffer);
-    useCompileStore.setState({ lastCompiledAt: 123 });
+    const previous = bytes.slice();
+    useCompileStore.setState({
+      lastCompiledAt: 123,
+      lastCompileCheckpoint: checkpoint(previous, 6),
+      pdfBytes: previous,
+    });
 
     await useCompileStore.getState().recompile();
 
     const state = useCompileStore.getState();
     expect(state.status).toBe("success");
+    expect(state.pdfBytes).toBe(previous);
     expect(state.pdfBytes).toEqual(bytes);
     expect(state.lastCompiledAt).toBeGreaterThan(123);
     expect(state.lastCompileCheckpoint).toEqual(
