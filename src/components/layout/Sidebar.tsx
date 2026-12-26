@@ -3,11 +3,9 @@ import { lazy } from "@/lib/preloadable";
 import { useTranslation } from "react-i18next";
 import { FileText, Link2, Search } from "lucide-react";
 import { useFilesStore } from "@/store/files";
-import { useManuscriptMetaStore } from "@/store/manuscript-meta";
 import { useProjectAnalysisStore } from "@/store/project-analysis";
 import { useSettingsStore } from "@/store/settings";
 import { useAiEnabled } from "@/store/ai-gate";
-import { formatNumber } from "@/lib/intl";
 import type { SearchHit, TextSearchHit } from "@/lib/tauri";
 import { useSearchModeStore } from "@/store/search-modes";
 import { Highlighted } from "@/components/ui/highlighted";
@@ -209,31 +207,16 @@ function SidebarPanelFallback() {
 
 function SidebarFooter() {
   const { t } = useTranslation(["workspace"]);
-  const projectId = useFilesStore((s) => s.projectId);
   const languageService = useProjectAnalysisStore((s) => s.snapshot.languageService);
-  const wordCount = useManuscriptMetaStore((s) =>
-    projectId ? s.byProject[projectId]?.wordCount?.words : undefined,
-  );
-  const lspReady = languageService.readiness === "ready" && languageService.kind !== null;
-  const hasWords = typeof wordCount === "number" && wordCount > 0;
-  if (!lspReady && !hasWords) return null;
+  if (languageService.readiness !== "ready" || !languageService.kind) return null;
   return (
     <footer
       data-testid="sidebar-footer"
       className="mt-auto flex shrink-0 items-center justify-between gap-2 px-2 pt-1.5 pb-0.5 text-[0.6875rem] text-[#8A909E] dark:text-[#8991A0]"
     >
-      {lspReady && languageService.kind ? (
-        <span className="truncate text-[#5F6572] dark:text-[#9DA3B0]">
-          {t(($) => $.workspace.sidebarFooter.lspReady, { engine: languageService.kind })}
-        </span>
-      ) : (
-        <span />
-      )}
-      {hasWords ? (
-        <span className="shrink-0 tabular-nums">
-          {t(($) => $.workspace.sidebarFooter.words, { words: formatNumber(wordCount) })}
-        </span>
-      ) : null}
+      <span className="truncate text-[#5F6572] dark:text-[#9DA3B0]">
+        {t(($) => $.workspace.sidebarFooter.lspReady, { engine: languageService.kind })}
+      </span>
     </footer>
   );
 }

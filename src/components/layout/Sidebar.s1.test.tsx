@@ -70,27 +70,20 @@ describe("Sidebar S1 redesign (#221)", () => {
     expect(count6).toBe(count5 + 1);
   });
 
-  it("renders sidebar footer only from real state sources and omits missing items", () => {
-    const view = render(
+  it("shows only language service readiness even with a cached project word count", () => {
+    useManuscriptMetaStore.getState().setWordCount("proj-s1", 6420, 1);
+    render(
       <ThemeProvider>
         <Sidebar />
       </ThemeProvider>,
     );
     expect(screen.queryByTestId("sidebar-footer")).toBeNull();
 
-    useProjectAnalysisStore.getState().setLanguageService({ kind: "texlab", readiness: "ready" });
-    useManuscriptMetaStore.getState().setWordCount("proj-s1", 6420, 1);
-    view.rerender(
-      <ThemeProvider>
-        <Sidebar />
-      </ThemeProvider>,
-    );
-    const footer = screen.getByTestId("sidebar-footer");
-    expect(footer).toHaveTextContent("texlab ready");
-    expect(footer).toHaveTextContent("6,420 w");
+    act(() => useProjectAnalysisStore.getState().setLanguageService({ kind: "texlab", readiness: "ready" }));
+    expect(screen.getByTestId("sidebar-footer")).toHaveTextContent(/^texlab ready$/);
 
     act(() => useProjectAnalysisStore.getState().setLanguageService({ readiness: "setup_required" }));
-    expect(screen.queryByText("texlab ready")).toBeNull();
+    expect(screen.queryByTestId("sidebar-footer")).toBeNull();
   });
 
   it("shows the 6px signal scope dot on the outline section matching the active Agent scope", () => {

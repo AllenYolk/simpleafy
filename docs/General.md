@@ -32,7 +32,7 @@ Simpleafy saves your edits automatically. If another program changes a file whil
 
 If a save fails, a notice names the file and the reason, and Simpleafy keeps trying. While your edits are unsaved because a save failed, Simpleafy stays open and asks before it quits.
 
-To recover an earlier draft, open [Checkpoints](Checkpoints.md) or [Git history](SourceControl.md). Click the word count below the editor for details. Select a passage to see its count alongside the total.
+To recover an earlier draft, open [Checkpoints](Checkpoints.md) or [Git history](SourceControl.md). The total word count appears below the source editor. Select a passage to see its count alongside the total, or click the count for details. Compare manuscripts in the [project library](ProjectLibrary.md).
 
 ## Use the terminal
 
