@@ -156,6 +156,46 @@ macOS blocks the app on every Mac that receives it. A build for other people nee
 Developer ID pass below. Until then the recipient has to follow
 [First launch](README.md#first-launch).
 
+<details>
+<summary>Cold Release measurements for #365</summary>
+
+Keep four Terser passes and full LTO. The signed app must fit within
+181,572,993 bytes at `7ff98ad9f`. One pass added 16,416 bytes. Thin LTO
+saved 54–69 s in Cargo but added 17,640,704 bytes at either pass count.
+Measure the signed app with `find "$APP" -type f -exec stat -f %z {} + |
+awk '{n+=$1} END {print n}'`. Measure the DMG separately.
+
+Use the #348 machine, serial lock, thread limits and sampler below. For
+each row extract a fresh `git archive`, copy the pinned arm64 sidecars and
+run `pnpm install --offline --frozen-lockfile --ignore-scripts` (20.8–23.9 s
+separately, no downloads). Use an empty `CARGO_TARGET_DIR`, no compiler
+wrappers, `CARGO_NET_OFFLINE=true`, `CARGO_INCREMENTAL=0` and
+`SIMPLEAFY_COMMIT=7ff98ad9f87f`. Start without dist, Vite cache or TS
+build info. Time `pnpm tauri build --ci --bundles app --no-sign -- --timings`
+through local signing and image verification above. Background Vite and
+image tools, serialize Terser across workers and stop above 400% CPU.
+
+| Passes / LTO | tsc / Vite / Cargo s | Wall s | CPU s | Peak % | RSS MiB | App bytes | DMG bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4 full | 29 / 485 / 694 | 1236.262 | 1669.287 | 358.6 | 5148 | 181572993 | 116747245 |
+| 4 thin | 30 / 437 / 640 | 1133.333 | 1590.613 | 354.9 | 5690 | 199213697 | 118572869 |
+| 1 full | 30 / 307 / 659 | 1018.251 | 1418.748 | 377.0 | 5956 | 181589409 | 116754905 |
+| 1 thin | 29 / 340 / 590 | 989.052 | 1476.856 | 369.8 | 6463 | 199230113 | 118586262 |
+| 4 full | 29 / 525 / 647 | 1231.124 | 1696.150 | 371.6 | 6682 | 181572993 | 116747242 |
+| 1 full | 29 / 328 / 670 | 1050.263 | 1458.833 | 352.7 | 5894 | 181589409 | 116754948 |
+| 1 full, optimized tauri-codegen | 31 / 311 / 693 | 1061.069 | 1439.321 | 285.6 | 5211 | 181589409 | 116754173 |
+
+Replaying 231 Terser inputs alone (4/2/1, 2/1/4, 1/4/2) took median
+55.7/39.9/30.2 s for four/two/one passes. The two-pass build stopped
+before packaging. Optimizing only `tauri-codegen` at level 1 with one
+codegen unit saved 2.2 s in a three-pair Release library check including
+the macro rebuild. The single full run showed no clear Cargo gain.
+Peak RSS varied by 1,534 MiB even at baseline. Foreground latency was
+unmeasured. All completed images passed strict signature and offline
+bibliography checks.
+
+</details>
+
 ### Checking the Apple Silicon resource inventory (#332)
 
 Use the local ad-hoc workflow above at `fd5298e0e` and with the packaging
