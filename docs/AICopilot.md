@@ -12,6 +12,8 @@ For a sentence or paragraph, use Writing AI to compare suggestions in the editor
 2. Select text in the editor and press ⌘L. Enter an instruction such as “Shorten this paragraph. Keep the numbers, citations and LaTeX commands.”
 3. Click **Submit**. Review the diff and choose **Accept**, **Reject** or **Retry**.
 
+When a rewrite changes numbers, adjacent unit symbols, citation keys, cross-references, labels or formulas, **Check these changes** shows the relevant source before and after. This comparison runs locally on the completed suggestion. It recognizes common notation without expanding macros, checking facts or deciding whether formulas are equivalent. Review the full diff before accepting.
+
 The model receives the selection and your instructions. **Settings → Writing AI → Instructions** lets you set **Custom instructions** for rewrites and sentence suggestions. Add reusable requests under **Saved instructions** and select them in the rewrite box.
 
 Set the [agent's edit scope](agent-edit-scope.md) before clicking **Continue in the Agent panel with full project tools**. A ready agent receives the request immediately, without another confirmation. The message includes your instructions, the original selection and the proposed rewrite. If the agent is busy, the request joins its queue.

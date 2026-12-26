@@ -35,6 +35,7 @@ import { acceptInlineEdit, rejectInlineEdit } from "./plugin";
 import { NAMING_SELECTOR, PromptPopover } from "./PromptPopover";
 import { DiffActionBar, DiffErrorBar, DiffWithdrawnBar } from "./DiffActionBar";
 import { SentencePanel } from "./SentencePanel";
+import { rewriteChanges } from "./rewrite-changes";
 
 const ELSEWHERE = `${NAMING_SELECTOR}, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper]`;
 
@@ -77,15 +78,15 @@ export function InlineEditPanel() {
   const { t } = useTranslation(["editor"]);
   // CodeMirror renders the streamed proposal. The controls only need session changes.
   const session = useInlineEditStore(useShallow(({ session }) => {
-    if (!session) return null;
-    const { proposed: _, ...controls } = session;
-    return controls;
+    if (!session || session.phase === "reviewing") return session;
+    return { ...session, proposed: "" };
   }));
   const picked = useInlineEditStore((s) => s.picked);
   const { config } = useProviderConfig();
   const providerReady = config ? aiFeaturesReady(config) : true;
   const [ollamaModels, setOllamaModels] = useState<string[]>([]);
   const abortRef = useRef<AbortController | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const host = config?.ai_keys?.ollama;
@@ -197,6 +198,8 @@ export function InlineEditPanel() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: `run` reads the live store; re-creating the effect on its identity would re-fire the request.
   useEffect(() => {
     if (!session?.autoRun || session.phase !== "prompting") return;
+    // A detached CodeMirror widget can still receive the next selection before React unmounts it.
+    if (!panelRef.current?.isConnected) return;
     if (!providerReady || !config) return;
     useInlineEditStore.setState((st) =>
       st.session ? { session: { ...st.session, autoRun: false } } : st,
@@ -302,6 +305,7 @@ export function InlineEditPanel() {
     if (session.mode !== "sentence" && session.phase === "reviewing") {
       return (
         <DiffActionBar
+          changes={rewriteChanges(session.original, session.proposed)}
           onAccept={accept}
           onReject={reject}
           onRetry={retry}
@@ -379,5 +383,5 @@ export function InlineEditPanel() {
     );
   };
 
-  return <div className="my-1 w-full">{renderPanel()}</div>;
+  return <div ref={panelRef} className="my-1 w-full">{renderPanel()}</div>;
 }

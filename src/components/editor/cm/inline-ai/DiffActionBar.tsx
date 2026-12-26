@@ -35,11 +35,13 @@ export function DiffAction({
 }
 
 export function DiffActionBar({
+  changes,
   onAccept,
   onReject,
   onRetry,
   onOpenInAgent,
 }: Readonly<{
+  changes?: { before: string; after: string } | null;
   onAccept: () => void;
   onReject: () => void;
   onRetry: () => void;
@@ -50,6 +52,13 @@ export function DiffActionBar({
     <AiChrome
       className="w-fit max-w-full flex flex-wrap items-center gap-1 p-1 text-popover-foreground"
     >
+      {changes && (
+        <div role="status" className="max-h-32 min-w-0 basis-full overflow-auto whitespace-pre-wrap break-words px-1 py-0.5 text-xs">
+          <p className="font-medium">{t(($) => $.editor.inlineAi.checkChanges)}</p>
+          <p>{t(($) => $.editor.inlineAi.before)} <code>{changes.before || "—"}</code></p>
+          <p>{t(($) => $.editor.inlineAi.after)} <code>{changes.after || "—"}</code></p>
+        </div>
+      )}
       <TrackPermissionBadge permission="paragraph" />
       <div className="flex shrink-0 items-center divide-x divide-primary/20 overflow-hidden rounded-sm bg-primary/10">
         <DiffAction

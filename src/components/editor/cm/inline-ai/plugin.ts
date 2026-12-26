@@ -109,20 +109,19 @@ function followPendingRange(update: ViewUpdate): void {
   if (!session) return;
   let range: PendingRange = { from: session.from, to: session.to };
   let withdrawn = session.phase === "withdrawn";
+  let edited = false;
   const suggesting = session.phase === "streaming" || session.phase === "reviewing";
   for (const tr of update.transactions) {
     if (!tr.docChanged) continue;
-    if (
-      suggesting &&
-      !withdrawn &&
-      tr.annotation(remoteChange) === true &&
-      changeTouchesRange(tr.changes, range)
-    ) {
-      withdrawn = true;
+    if (suggesting && changeTouchesRange(tr.changes, range)) {
+      if (tr.annotation(remoteChange) === true) withdrawn = true;
+      else if (session.mode === "rewrite") edited = true;
     }
     range = mapPendingRange(tr.changes, range);
   }
-  if (range.from !== session.from || range.to !== session.to) store.relocate(range.from, range.to);
+  if (edited || range.from !== session.from || range.to !== session.to) {
+    store.relocate(range.from, range.to, edited && !withdrawn ? update.state.sliceDoc(range.from, range.to) : undefined);
+  }
   if (withdrawn && session.phase !== "withdrawn") store.withdraw();
   if (useInlineEditStore.getState().session && update.view.state.field(panelField).size === 0) {
     repaint(update.view);
