@@ -10,6 +10,7 @@ export interface ProjectLocation {
 }
 
 export interface OpenLocationOptions {
+  stillCurrent?: () => boolean;
   keepFocus?: boolean;
   keepSelection?: boolean;
   showEditor?: boolean;
@@ -133,7 +134,8 @@ async function openLocation(
   if (before.activePath !== target.path) await openTab(before, target.path, options.opener);
 
   const current: StillCurrent = (state = useFilesStore.getState()) =>
-    !abort.signal.aborted && state.projectId === projectId && state.activePath === target.path;
+    !abort.signal.aborted && state.projectId === projectId && state.activePath === target.path &&
+    (options.stillCurrent?.() ?? true);
   if (!current()) return false;
   if (isBinaryProjectPath(target.path)) return true;
   return revealInCodeEditor(target, options, abort, current);

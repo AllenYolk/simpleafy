@@ -260,6 +260,14 @@ export function PreviewWindow({
   const [workspaceSnapshot, setWorkspace] = useState<PreviewWorkspaceSnapshot | null>(null);
   const workspace = workspaceSnapshot?.projectId === projectId ? workspaceSnapshot : null;
   const [logsOpen, setLogsOpen] = useState(false);
+  const requestGeneration = workspace?.previewState?.identity.requestGeneration;
+  useEffect(() => {
+    if (requestGeneration === undefined || disableNativeBridge) return;
+    const off = listenHere<{ projectId: string; requestGeneration: number }>("preview:show-logs", ({ payload }) => {
+      if (payload?.projectId === projectId && payload.requestGeneration === requestGeneration) setLogsOpen(true);
+    });
+    return () => { void off.then((unlisten) => unlisten()); };
+  }, [projectId, requestGeneration, disableNativeBridge]);
   const command = (request: PreviewWorkspaceCommand) => sendPreviewCommand(projectId, request);
   usePreviewGeometry(projectId, !disableNativeBridge && isTauri());
   const [compileState, setCompileState] =
@@ -1000,6 +1008,13 @@ export function PreviewWindow({
         {!disableNativeBridge && (
           <CompileLogControls
             active={logsOpen}
+            onFailure={() => {
+              if (requestGeneration === undefined) setLogsOpen(true);
+              else void command({ action: "first-error", requestGeneration }).catch((error) => {
+                void logError("open compile error", error);
+                setLogsOpen(true);
+              });
+            }}
             onToggle={() => setLogsOpen(!logsOpen)}
             status={workspace?.status ?? "idle"}
             errors={workspace?.logCleared ? [] : (workspace?.errors ?? [])}

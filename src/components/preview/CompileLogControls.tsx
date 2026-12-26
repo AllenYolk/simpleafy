@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 export function CompileLogControls({
   active,
   onToggle,
+  onFailure,
   status,
   errors,
   compileTimeMs,
@@ -19,6 +20,7 @@ export function CompileLogControls({
   Pick<CompileState, "status" | "errors" | "compileTimeMs"> & {
     active: boolean;
     onToggle: () => void;
+    onFailure: () => void;
     stale?: boolean;
     hasDocument?: boolean;
     onRecompile?: () => void;
@@ -51,17 +53,20 @@ export function CompileLogControls({
 
     // 2. error / unavailable
     if (hasError) {
-      const errorTitle = t(($) => $.preview.toolbar.compiledWithErrors);
+      const errorTitle = t(($) => $.preview.toolbar.openFirstError);
       const pill = (
-        <span
-          className="inline-flex items-center gap-1 text-[0.6875rem] font-medium tabular-nums text-red-600 dark:text-red-400"
+        <button
+          type="button"
+          aria-label={errorTitle}
+          onClick={onFailure}
+          className="inline-flex h-6 items-center gap-1 rounded focus-visible:bg-focus text-[0.6875rem] font-medium tabular-nums text-red-600 dark:text-red-400"
           data-testid="compile-status"
           data-severity="error"
           data-stale-retained={stale && hasDocument ? "true" : undefined}
         >
           <XCircle className="size-3.5 shrink-0" />
           <span>{t(($) => $.preview.toolbar.failed)}</span>
-        </span>
+        </button>
       );
       return (
         <Tooltip label={errorTitle} side="bottom">

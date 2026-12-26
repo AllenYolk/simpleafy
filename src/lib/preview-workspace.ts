@@ -29,6 +29,10 @@ import { usePdfViewStore } from "@/store/pdf-view";
 import { offerTexSetupAfterSwitch } from "@/lib/latex-compile-actions";
 import { childWindowLabel, ownerWindowLabel } from "@/lib/child-windows";
 import { sendPreviewInverseFailure } from "@/lib/preview-forward";
+import { currentProjectSourcePaths } from "@/store/project-index";
+import { compilePathResolver } from "@/lib/compile-file-path";
+import { normalizeProjectPath } from "@/lib/project-intelligence/source";
+import { openProjectLocation } from "@/lib/open-location";
 import { listenHere } from "@/lib/window-events";
 
 type FileState = ReturnType<typeof useFilesStore.getState>;
@@ -53,6 +57,7 @@ export type PreviewWorkspaceCommand =
   | { action: "auto-compile" | "syntax-check" | "stop-on-error"; value: boolean }
   | { action: "compile-mode"; value: "normal" | "fast" }
   | { action: "engine"; engine: string; flavor?: TexFlavor | null }
+  | { action: "first-error"; requestGeneration: number }
   | { action: "source-location"; file: string | null; line: number; column?: number }
   | {
     action: "inverse";
@@ -75,6 +80,31 @@ function inverseClick({ page, x, y, word, wordContext, checkpoint }: { page?: un
     wordContext: typeof before === "string" && typeof after === "string" ? { before, after } : undefined,
     checkpoint,
   };
+}
+
+export async function openFirstCompileError(requestGeneration: number): Promise<boolean> {
+  const { lastAttemptIdentity: attempt, errors, status } = useCompileStore.getState();
+  if (!attempt || attempt.requestGeneration !== requestGeneration || status === "compiling") return false;
+  const stillCurrent = () =>
+    useFilesStore.getState().projectId === attempt.projectId &&
+    resolveCompileTarget().mainDoc === attempt.mainDocument &&
+    useCompileStore.getState().lastAttemptIdentity === attempt;
+  if (!stillCurrent()) return false;
+  const resolve = compilePathResolver(currentProjectSourcePaths(), { longerPaths: false });
+  for (const { kind, file, line, column } of errors) {
+    if (kind !== "error" || !file || !line || !Number.isSafeInteger(line) || line < 1) continue;
+    const relative = normalizeProjectPath(file);
+    const path = relative && resolve(relative);
+    if (!path || useFilesStore.getState().tree.some((entry) =>
+      entry.path === path && (entry.unreadable || entry.placeholder))) continue;
+    try {
+      return await openProjectLocation({ path, line, column: column ?? undefined }, { stillCurrent });
+    } catch (error) {
+      void logError("open compile error", error);
+      return false;
+    }
+  }
+  return false;
 }
 
 export function sendPreviewCommand(projectId: string, command: PreviewWorkspaceCommand): Promise<void> {
@@ -151,6 +181,11 @@ export async function startPreviewWorkspaceBridge(): Promise<() => void> {
           if (useTourStore.getState().activeTourId) break;
           useSettingsStore.getState().setSettingsOpen(true);
           await getCurrentWindow().setFocus();
+          break;
+        }
+        case "first-error": {
+          if (await openFirstCompileError(payload.requestGeneration)) await getCurrentWindow().setFocus();
+          else await emitTo(preview, "preview:show-logs", payload);
           break;
         }
         case "source-location": {
