@@ -5,6 +5,7 @@ import { createBlankProject, replaceEditorSource, writeProjectText } from "../..
 const output = process.env.COMPILE_SAMPLES;
 test.skip(!output, "Run with scripts/measure-compile.py and a disposable native app");
 
+let shortProject: string;
 for (const size of ["short", "long"]) {
   test(`compile latency (${size})`, async ({ tauriPage: page }) => {
     test.setTimeout(600_000);
@@ -83,8 +84,18 @@ Draft0. See \cite{k}.
 \input{body}
 \end{document}`);
     await page.waitForFunction('window.probe.store.getState().status !== "compiling"', 30_000);
+    const cases = ["clean", "same", "sentence", "bibliography", "typing"];
+    if (size === "short") {
+      shortProject = await page.evaluate<string>(`document.querySelector("[data-e2e-project-id]").dataset.e2eProjectId`);
+    } else {
+      cases.push("manual", "during");
+    }
+    let draft = 0;
+    let ref = 0;
     for (let round = 0; round <= 5; round++) {
-      for (const scenario of ["clean", "same", "sentence", "bibliography", "typing"]) {
+      for (const scenario of cases) {
+        if (scenario === "bibliography") ref++;
+        else if (!["clean", "same"].includes(scenario)) draft++;
         const result = await page.evaluate<string>(`(async () => {
           const p = window.probe;
           const {store, editor, tauri, index} = p;
@@ -92,16 +103,17 @@ Draft0. See \cite{k}.
           const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
           const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
           const scenario = "${scenario}";
-          const round = ${round};
+          const manual = scenario === "manual";
+          const during = scenario === "during";
           const typing = scenario === "typing";
-          const ref = round + Number(scenario === "bibliography" || typing);
-          const draft = round * 2 + Number(!["clean","same"].includes(scenario)) + Number(typing);
+          const ref = ${ref};
+          const draft = ${draft};
           const project = document.querySelector("[data-e2e-project-id]").dataset.e2eProjectId;
           if (scenario === "bibliography") {
             await tauri.writeFileContent(project, "refs.bib",
               "@book{k,author={Lee},title={Ref"+ref+"},year={2020},publisher={Press}}");
           }
-          store.getState().setAutoCompile(typing);
+          store.getState().setAutoCompile(typing || manual || during);
           view.focus();
           const from = view.state.doc.toString().indexOf("Draft");
           const to = view.state.doc.toString().indexOf(".", from);
@@ -123,7 +135,17 @@ Draft0. See \cite{k}.
             }
           } else {
             row.trigger = Date.now();
+            if (manual) {
+              change(from, to, marker);
+              await delay(150);
+            }
             void store.getState().recompile({ fromScratch: scenario === "clean" });
+            if (during) {
+              while (!row.request && Date.now() - row.start < 5000) await frame();
+              if (store.getState().status !== "compiling") throw Error("missed running build");
+              row.trigger = Date.now();
+              change(from, to, marker);
+            }
           }
           while (Date.now() - row.start < 20000) {
             await frame();
@@ -150,6 +172,7 @@ Draft0. See \cite{k}.
               if (view.state.selection.main.head !== 2) throw new Error("editor did not respond");
               row.interactive = Date.now();
             }
+            if (manual && Date.now() - row.trigger < 3600) continue;
             if (row.interactive && p.publication?.at >= row.applied &&
                 index.useIndexStore.getState().intelligenceState.status !== "running") {
               row.end = Date.now();
@@ -169,8 +192,30 @@ Draft0. See \cite{k}.
         })()`);
         const row = JSON.parse(result);
         if (!row.request || !["published", "unchanged"].includes(row.publication)) throw Error(result);
+        const expected = scenario === "during" ? 2 : 1;
+        if (row.calls.compile_project !== expected) throw Error(result);
         appendFileSync(output!, JSON.stringify({ size, round, scenario, ...row }) + "\n");
       }
     }
+    if (size !== "long" || !shortProject) return;
+    const label = await page.evaluate<string>(`window.__TAURI_INTERNALS__.invoke("window_open_new",
+      { projectId: ${JSON.stringify(shortProject)}, request: null, session: null }).then(r => r.window)`);
+    const other = await page.waitForWindow(w => w.label === label, { timeout: 30_000 });
+    await other.waitForFunction(`!!document.querySelector("[data-e2e-project-id]")`, 30_000);
+    await new Promise(resolve => setTimeout(resolve, 4000));
+    const start = Date.now();
+    for (const target of [page, other]) {
+      await target.evaluate(`import("/src/store/compile.ts").then(({useCompileStore}) => {
+        window.paired = null;
+        void useCompileStore.getState().recompile().then(result => {
+          window.paired = result?.ok ?? false;
+        });
+        return true;
+      })`);
+    }
+    for (const target of [page, other]) {
+      await target.waitForFunction("window.paired === true", 30_000);
+    }
+    appendFileSync(output! + ".pair", JSON.stringify({ start, end: Date.now() }));
   });
 }

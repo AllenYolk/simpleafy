@@ -88,7 +88,7 @@ def report(folder, samples):
             row = json.loads(line)
             trigger = row["trigger"]
             ticks = [s for s in samples if row["start"] <= s[0] <= row["end"]]
-            engine = [s for s in ticks if s[4]]
+            engine = [s for s in ticks if s[4] and s[0] >= row["request"]]
             if not engine or not row["pages"] or row["end"] < row["interactive"]:
                 raise RuntimeError("incomplete compiler or preview sample")
             cpu = sum(s[1] for s in ticks)
@@ -185,6 +185,18 @@ def main():
             app.terminate()
             app.wait(timeout=10)
     report(folder, samples)
+    pair = json.loads((folder / "rows.jsonl.pair").read_text())
+    ticks = [s for s in samples if pair["start"] <= s[0] <= pair["end"]]
+    starts = len(set.union(*(s[4] for s in ticks)))
+    if starts != 2 or max(len(s[4]) for s in ticks) != 1:
+        raise RuntimeError("expected two serial compilers across windows")
+    cpu = sum(s[1] for s in ticks)
+    elapsed = pair["end"] - pair["start"]
+    print(
+        f"Two windows: {elapsed} ms, {starts} starts, {cpu} CPU ms, "
+        f"{cpu * 100 / elapsed:.0f}% average, {max(s[2] for s in ticks):.0f}% peak, "
+        f"{max(s[3] for s in ticks) / 1024:.0f} MiB peak"
+    )
 
 
 if __name__ == "__main__":
