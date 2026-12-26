@@ -26,6 +26,8 @@ Target `AllenYolk/simpleafy` explicitly for issues and PRs.
   The lockfile pins the archive hash.
 - Pass the target triple to both sidecar scripts. Running them without arguments
   can print usage and exit successfully without fetching anything.
+- On a cache miss, the Biber script can print `mirror download failed` even when no mirror is set. It tries SourceForge next. Check the final exit status and output path. Stop if the checksum fails.
+- Vite can reach the Node heap limit during production builds. The local gate allows 6 GiB. For a manual build, use `NODE_OPTIONS=--max-old-space-size=6144 pnpm build` or set the same option for `pnpm tauri build` if your Mac has enough memory.
 - A first desktop build downloads and compiles the Rust dependencies. Allow
   time for linking. `pnpm tauri dev` launches the app after linking.
 - The standalone command is `simpleafy`. The helper inside Simpleafy.app is
@@ -47,7 +49,7 @@ earlier releases outside Cargo's generated bundle directory.
 ```bash
 (
   set -eu
-  pnpm tauri build --bundles app --no-sign
+  NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=6144}" pnpm tauri build --bundles app --no-sign
   APP="${CARGO_TARGET_DIR:-src-tauri/target}/release/bundle/macos/Simpleafy.app"
   OUT=$(mktemp -d)
   STAGE="$OUT/stage"
@@ -372,6 +374,7 @@ not fetch or require any sidecar.
 ## Day-to-day
 
 ```bash
+export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=6144}"
 pnpm tauri dev          # run the app with hot reload (frontend) + cargo incremental (backend)
 pnpm build              # typecheck + build the frontend (tsc -b && vite build)
 pnpm tauri build        # build the unsigned local bundle
@@ -666,7 +669,7 @@ Build locally on Apple Silicon. There is no release pipeline or in-app updater
 
 ```bash
 ./scripts/bump-version.sh "$NEW_VERSION"
-pnpm tauri build
+NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=6144}" pnpm tauri build
 ```
 
 The default output is `src-tauri/target/release/bundle/` (or `$CARGO_TARGET_DIR/release/bundle/`). Fetch both [compiler tools](#first-run) before building. The unsigned bundle is an intermediate output. For personal testing follow [Local ad-hoc release](#local-ad-hoc-release). For distribution follow [Developer ID and notarization](#distribution-developer-id-and-notarization). Verify the exact package you intend to share.

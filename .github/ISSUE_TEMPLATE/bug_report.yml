@@ -45,6 +45,14 @@ body:
       placeholder: 0.7.2
     validations:
       required: true
+  - type: input
+    id: compiler
+    attributes:
+      label: Compiler and TeX distribution (for build problems)
+      description: Check Compile options → Compiler. Include your TeX distribution if you use latexmk.
+      placeholder: Tectonic V1, Tectonic V2, or latexmk with MacTeX
+    validations:
+      required: false
   - type: textarea
     id: logs
     attributes:

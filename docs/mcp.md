@@ -2,7 +2,15 @@
 
 Use the [terminal command](cli.md) for a client that starts an MCP server. For a client that takes a URL and headers, connect directly to the running app. To chat with a CLI agent inside Simpleafy, see [Writing with AI](AICopilot.md).
 
-Use the CLI or the desktop connection below. The repository's `server.json` and `mcpb/` describe an older packaging format. There is no published MCP bundle to download.
+When testing against `pnpm tauri dev`, set `SIMPLEAFY_DATA_DIR` to the same absolute directory in the process that launches the CLI server. The default for the development app is `~/.simpleafy-dev`. Without this setting, the CLI looks for the [desktop connection](#connect-to-the-desktop-app) under `~/.simpleafy` and `auto` can fall back to the standalone server.
+
+The repository's `server.json` and `mcpb/` describe an older packaging format. There is no published MCP bundle to download.
+
+## Check an MCP server
+
+**Settings → CLI Agents → MCP** lets Simpleafy check servers you add. When you open the tab, it checks up to 64 enabled servers and repeats the check every minute while the panel is loaded. Changing tabs can leave it loaded. Validation can start a local command or connect to a remote endpoint and request its tool list, even without an agent conversation. Disable or remove servers you no longer use.
+
+The Agent panel does not pass those servers to CLI agents. To let another client access your manuscript, use one of the two connections below. See [Privacy](Privacy.md) for the data involved.
 
 ## Set up a client from Terminal
 

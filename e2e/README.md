@@ -310,9 +310,9 @@ up in the next.
 Build e2e apps with the overlay:
 
 ```bash
-VITE_E2E_HOOKS=1 pnpm tauri build --debug --features e2e-testing --bundles app \
+VITE_E2E_HOOKS=1 NODE_OPTIONS=--max-old-space-size=6144 pnpm tauri build --debug --features e2e-testing --bundles app \
   --config src-tauri/tauri.e2e.conf.json
-SIMPLEAFY_E2E_APP_BINARY="$PWD/src-tauri/target/debug/bundle/macos/Simpleafy.app/Contents/MacOS/simpleafy" \
+SIMPLEAFY_E2E_APP_BINARY="${CARGO_TARGET_DIR:-$PWD/src-tauri/target}/debug/bundle/macos/Simpleafy.app/Contents/MacOS/simpleafy-desktop" \
   ./scripts/e2e.sh
 ```
 
@@ -335,14 +335,14 @@ context.
 On macOS, `scripts/e2e.sh` refuses to run a packaged binary that is not
 bundled as `io.github.allenyolk.simpleafy.e2e`, because its web storage would not be
 isolated: a build with the production identifier writes into the installed
-app's store, and a binary outside an app bundle writes into the `simpleafy`
+app's store, and a binary outside an app bundle writes into the `simpleafy-desktop`
 store that dev sessions use. Rebuild it as an app bundle with the overlay, or
 set `SIMPLEAFY_E2E_ALLOW_SHARED_STORAGE=1` to run it anyway (a leftover build
 from an earlier setup, for example).
 
 Dev-mode runs on macOS are the exception. A `pnpm tauri dev` binary has no
 bundle identifier, so WebKit files its storage under the process name,
-`~/Library/WebKit/simpleafy`, which is also where your own `pnpm tauri dev`
+`~/Library/WebKit/simpleafy-desktop`, which is also where your own `pnpm tauri dev`
 sessions keep theirs. The runner leaves that folder alone. Use a packaged
 build when a run must not see state from your dev sessions.
 

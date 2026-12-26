@@ -27,18 +27,20 @@ licensing, and distribution policy.
 
 ### Command line
 
-`simpleafy` manages Simpleafy projects without launching the desktop app. It
-builds from source in this repository and is not published as a standalone
-package yet.
+The desktop build includes a CLI. To run a CLI from this checkout, first let `pnpm tauri dev` finish building the desktop app and staging its compiler tools. In a second terminal, run these commands from the repository root. Substitute your own manuscript directory for `$HOME/Papers/draft`.
 
 ```bash
+export SIMPLEAFY_DATA_DIR="$HOME/.simpleafy-dev"
+export SIMPLEAFY_APP="${CARGO_TARGET_DIR:-$PWD/src-tauri/target}/debug/simpleafy-desktop"
 cargo run -p simpleafy-cli --bin simpleafy -- --help
 cargo run -p simpleafy-cli --bin simpleafy -- -C "$HOME/Papers/draft" check
 ```
 
-Run these commands from the checkout and substitute your own manuscript directory for `$HOME/Papers/draft`. The installed command defaults to the current directory. Pass `-C <path>` to point at
-another project. Run `simpleafy --help` for the full command list. The
-[CLI reference](../cli.md) has examples and exit codes.
+- **Settings and MCP.** A separately launched CLI defaults to `~/.simpleafy`. Use the same `SIMPLEAFY_DATA_DIR` as the app for its bibliography verification preference and [MCP connection](../mcp.md). If you set a custom directory, use that path in both terminals.
+- **Compiling with Biber.** Point `SIMPLEAFY_APP` at the desktop executable so the CLI finds `tectonic` and `tectonic-biber` beside it. The target-suffixed Biber download in `src-tauri/binaries` alone is insufficient. If the app was built with a custom Cargo target directory, use that same directory here.
+- **Installed copies.** Close this terminal before switching back to the installed command, or run `unset SIMPLEAFY_DATA_DIR SIMPLEAFY_APP` if you set them just for this session.
+
+See the [CLI reference](../cli.md) for examples and exit codes.
 
 ## Model data and agent checks
 

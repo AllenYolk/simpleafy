@@ -37,7 +37,7 @@ To build an app you can use without a development server, stop the dev process w
 
 ### Try a paper
 
-1. Press **⇧⌘O** and choose a manuscript folder, or [create your first paper](docs/README.md#compile-your-first-pdf). Keep a backup of important work.
+1. On the welcome screen, choose **Open folder** for an existing manuscript or **Skip** to [create your first paper](docs/README.md#compile-your-first-pdf). Later, use **⇧⌘O** to open a folder. Keep a backup of important work.
 2. Press **⌘Enter**. Tectonic downloads missing TeX resources on first use. Compile once while connected before working offline.
 3. In the editor, press **⌘K** and type part of a file or section name. Press **⇧⌘J** to find the passage in the PDF. Click the PDF to return to the source.
 4. To share the result, use **Export PDF with history…** in the command palette or save a copy from the preview. If the build fails, click **Failed** to find the error. The preview can still show the last successful PDF.
@@ -58,7 +58,7 @@ To build an app you can use without a development server, stop the dev process w
 Select text and press **⌘L** to [compare a rewrite](docs/AICopilot.md) before applying it. The editor flags changes to quantities, citations and formulas locally. Check the meaning yourself.
 
 - Configuring a writing provider enables automatic completions by default. Set **Settings → Writing AI → Instructions → AI completion model → Off** to keep manual rewrites without sending text as you type.
-- A [CLI agent](docs/agent-edit-scope.md) writes to disk. Its default edit scope is the entire project. Narrow the scope before sending. Simpleafy checks the edits after the turn and reports changes it cannot safely undo. Scope does not limit what the agent can read or reverse external commands.
+- A [CLI agent](docs/agent-edit-scope.md) writes to disk. Its default edit scope is the entire project. Narrow the scope before sending. Simpleafy checks the edits after the turn and reports changes it cannot safely undo. Scope does not restrict what the agent can read. Reverting edits cannot undo external commands.
 - **Settings → General → Disable AI** stops the app's AI features. [Online bibliography checks, downloads and sync](docs/Privacy.md) have separate controls.
 
 ## Project links

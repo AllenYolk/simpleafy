@@ -12,7 +12,9 @@ You can skip AI setup and cloud sync. For a confidential paper, read [Privacy](P
 
 ## Compile your first PDF
 
-1. In the library, click **New project** (the **+** button). Choose **New project** in the dialog, name it `First draft`, then click **Create project**.
+If **Welcome to Simpleafy** appears, press Esc or click **Skip** to reach the library. **Show me around** starts a tour. **Open folder** opens an existing manuscript in place.
+
+1. In the library, click **New project** on the empty screen or use the **+** button. Choose **New project** in the dialog, name it `First draft`, then click **Create project**.
 2. Open `main.tex` and replace the starter text with this example.
 
    ```tex
@@ -76,6 +78,8 @@ Before deleting anything, back up the projects and checkpoints you want to keep.
 | Optional TexLab download | `~/Library/Application Support/io.github.allenyolk.simpleafy/language-servers` | Delete the folder. |
 | Optional terminal command | `/usr/local/bin/simpleafy`, or `~/.local/bin/simpleafy` when `/usr/local/bin` is not writable | Choose **Remove** next to **Terminal command** in **Settings → General → System integration** before you delete the app, or delete the file. |
 | Optional Finder Quick Action | `~/Library/Services/Open in Simpleafy.workflow` | Choose **Remove** next to **Finder Quick Actions** in **Settings → General → System integration**, or delete the workflow. |
+
+If you ran `pnpm tauri dev`, quit it and check `~/.simpleafy-dev` (or your custom `SIMPLEAFY_DATA_DIR`) and `~/Library/WebKit/simpleafy-desktop` separately. Back up any projects there. Removing the checkout alone leaves this data in place.
 
 Folders you opened in place stay where they are. Removing one from the library only disconnects it.
 

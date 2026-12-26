@@ -22,8 +22,10 @@ Open the provider's **Models** list. Turn on the models you want in the picker. 
 
 ## Refresh model details
 
-At the bottom of **Providers and keys**, **Refresh** updates model details such as context length and image support. To fetch the models your account can use, click **Refresh** inside the provider's **Models** list.
+To fetch the models your account can use, click **Refresh** inside the provider's **Models** list.
 
-The app includes compatibility and model data. To supply your own, set `SIMPLEAFY_AI_MODELS_URL` for the compatibility catalog and `SIMPLEAFY_MODEL_METADATA_URL` for model details. Use HTTPS addresses in the environment that launches Simpleafy, or in your login shell when the app starts from Finder, the Dock or `open`.
+The separate **Refresh** at the bottom of **Providers and keys** concerns metadata such as context length and image support. By default the app uses bundled data. Without `SIMPLEAFY_MODEL_METADATA_URL`, this button returns the current status without downloading anything.
+
+For remote updates, set `SIMPLEAFY_MODEL_METADATA_URL` for model details or `SIMPLEAFY_AI_MODELS_URL` for the compatibility catalog. Use HTTPS addresses in the environment that launches Simpleafy, or in your login shell when the app starts from Finder, the Dock or `open`.
 
 [User guide](README.md) · [Rewrite a selection](AICopilot.md#rewrite-a-selection) · [Inline suggestions](AICopilot.md#get-suggestions-as-you-type)

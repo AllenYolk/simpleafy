@@ -30,7 +30,7 @@ Run the closest regression test first. For filesystem, Git, process or project b
 | Both | `scripts/gate.sh` |
 | Documentation only | Check affected links, examples and instructions |
 
-The local gates cover lint, English catalogs, type checking, production frontend build and Vitest, or Rust formatting, Clippy and nextest. Keep the commit hook enabled. GitHub Actions CI is manual. See [checks before opening a PR](docs/development.md#checks-before-opening-a-pr) for specialized suites.
+The local gates cover lint, English catalogs, type checking, production frontend build and Vitest, or Rust formatting, Clippy and nextest. `pnpm install` configures the pre-commit hook. It runs checks for the files you stage, including `cargo nextest` for Rust changes. Keep it enabled. GitHub Actions CI is manual. See [checks before opening a PR](docs/development.md#checks-before-opening-a-pr) for specialized suites.
 
 ## Open a pull request
 

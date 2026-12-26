@@ -12,7 +12,7 @@ A [latexmk build](CompilationEngines.md) uses your local TeX installation. Insta
 
 ## Choose a download source
 
-Under **Settings → Downloads → Sources**, choose **Where downloads come from**.
+Under **Settings → Downloads → Sources**, choose **Where downloads come from**. The interface mentions a Simpleafy mirror, but this build has no built-in mirror. Both preset choices use the original hosts.
 
 | Setting | Effect |
 | --- | --- |
