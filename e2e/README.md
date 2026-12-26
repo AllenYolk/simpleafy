@@ -126,6 +126,33 @@ limit what this says about interactive use. Checkpoint publication includes
 the fixed 1500 ms delay and overlaps rendering. The unchanged builds reused the
 checkpoint. Every changed input published one.
 
+#### Automatic compilation for #326
+
+The long article now includes two additional scenarios. With auto compilation
+on, `manual` requests a build 150 ms after an edit and observes for at least
+3600 ms to catch a delayed rerun. In `during`, a new edit follows the first
+build IPC. Latencies start at the final edit and refer to the final build.
+Counters and CPU include both builds. The harness also reopens the short
+article in a second window and sends overlapping requests to the two projects.
+
+[Scheduling samples](compile-scheduling.csv) use the same app and offscreen
+conditions as #325, five warm runs per case. Each had one source write. Times
+are medians with min–max for canvas and CPU. Peak CPU and RSS are maxima.
+
+| Action | Requests / starts | Canvas ms | Interactive ms | Caret ms | CPU ms | Avg / peak % | RSS MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Typing with autosave | 1 / 1 | 3533 (3114–3620) | 3566 | 22 | 2540 (1470–2750) | 47 / 239 | 1432 |
+| Manual after edit | 1 / 1 | 1306 (1095–1369) | 1338 | 24 | 2740 (2460–3020) | 74 / 270 | 1441 |
+| Edit during build | 2 / 2 | 3448 (3417–3568) | 3483 | 26 | 4090 (2940–4150) | 91 / 285 | 1444 |
+
+Both windows completed in 786 ms in the contention check. The second waited
+266 ms on the app lock. Two engine PIDs were observed, never concurrently
+(1450 CPU ms, 184% average, 288% peak, 1747 MiB). The smaller pilot also
+serialized both requests, peaking at 382%. Only the edit during compilation
+needed another build, and the final canvas matched that edit. No redundant
+automatic start was reproduced. Keep the existing debounce, request coalescing
+and global lock. There is no production change or speedup claim.
+
 ### Editor performance
 
 Run the book-scale editor performance gate independently:
