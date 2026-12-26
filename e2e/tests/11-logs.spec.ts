@@ -77,7 +77,7 @@ test("a LaTeX error surfaces as an error status, and fixing it recovers", async 
         .poll(
           () =>
             tauriPage.evaluate<boolean>(
-              `import("/src/store/settings.ts").then(({ useSettingsStore }) => { const settings = useSettingsStore.getState(); return !settings.settingsOpen && (settings.assistantOpen || settings.chatFloating); })`,
+              `import("/src/store/settings.ts").then(({ useSettingsStore }) => { const settings = useSettingsStore.getState(); return !settings.settingsOpen && settings.assistantOpen; })`,
             ),
           { message: "Ask AI hands the errors to the assistant when one is set up", timeout: 15_000 },
         )

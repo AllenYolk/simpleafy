@@ -4,12 +4,12 @@ import { createRef } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Circle } from "lucide-react";
 import { describe, expect, it, vi } from "vitest";
-import type { ComposerCommand } from "./composer-command-registry";
 import {
   filterSlashCommands,
   isSlashCommandInput,
   slashCommandQuery,
   SlashCommandMenu,
+  type ComposerCommand,
   type SlashCommandMenuHandle,
 } from "./SlashCommandMenu";
 

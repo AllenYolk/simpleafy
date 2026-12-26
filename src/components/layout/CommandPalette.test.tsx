@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerCommand, registry } from "@simpleafy/registry";
+import { registerPaletteCommands } from "@/contributions/commands";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { aiEnabled, useAiGateStore } from "@/store/ai-gate";
 import { useFilesStore } from "@/store/files";
@@ -85,6 +86,26 @@ afterEach(() => {
 });
 
 describe("CommandPalette", () => {
+  it("finds available commands as the AI switch changes", async () => {
+    registerPaletteCommands();
+    useFilesStore.setState({ projectId: "paper", activePath: "main.tex" });
+    useAiGateStore.setState({ disabled: false, loaded: true });
+    renderPalette();
+    const input = screen.getByRole("combobox");
+    const user = userEvent.setup();
+    await user.type(input, "chat");
+    const label = enShell.commands.writingAi.toggleAgent.label;
+    expect(screen.getByRole("option", { name: label, selected: true })).toBeVisible();
+    act(() => useAiGateStore.setState({ disabled: true }));
+    expect(screen.queryByText(label)).toBeNull();
+    await user.clear(input);
+    await user.type(input, "visual mode");
+    expect(screen.queryByText("Visual mode settings")).toBeNull();
+    await user.clear(input);
+    await user.type(input, "word count");
+    expect(screen.getByRole("option", { name: /Word count/, selected: true })).toBeVisible();
+  });
+
   it("opens the selected read-only file by path before indexing finishes", async () => {
     const openFile = vi.fn();
     useFilesStore.setState({

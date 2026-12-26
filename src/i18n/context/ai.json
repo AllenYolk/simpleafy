@@ -165,23 +165,6 @@
       }
     }
   },
-  "commands": {
-    "groups": {
-      "skills": "Heading above skill entries in the slash command menu"
-    },
-    "archive": {
-      "label": "Slash command that files the current chat away"
-    },
-    "goal": {
-      "label": "Slash command that sets a standing objective for the assistant"
-    },
-    "model": {
-      "label": "Slash command that opens the model picker"
-    },
-    "files": {
-      "label": "Attach menu entry that picks files from disk"
-    }
-  },
   "composer": {
     "plan": "Label on the composer toggle that turns Plan mode on and off",
     "personaNone": "Picks no persona, leaving the default instructions in place",
@@ -196,38 +179,11 @@
     "label": "Field label for the standing objective the assistant works toward",
     "clear": "Removes the standing objective"
   },
-  "history": {
-    "staleBadge": "Badge on a chat started from an older version of the project",
-    "deleteFallbackTitle": "Stands in for the chat title when the chat has no title",
-    "untitled": "Default name of a chat with no title yet"
-  },
-  "home": {
-    "headingAccent": "Trailing fragment of the home heading that is painted in the accent gradient; it must appear verbatim at the end of the heading",
-    "recentStaleBadge": "Screen reader label on the dot marking a chat from an older project version"
-  },
   "models": {
     "trust": {
       "verified": "Badge: the assistant has been tested on this model",
       "untested": "Badge: the assistant has not been tested on this model yet",
       "blocked": "Badge: the assistant cannot run on this model"
-    }
-  },
-  "runtime": {
-    "builtIn": "Name of the in-app assistant runtime, the alternative to a CLI agent",
-    "cli": "Name of the runtime that drives an external command line coding agent"
-  },
-  "shortcuts": {
-    "shorten": {
-      "label": "Prompt that makes the selected text more concise"
-    },
-    "expand": {
-      "label": "Prompt that adds detail to a section, not expanding a tree node"
-    },
-    "keywords": {
-      "label": "Prompt that extracts index keywords from the paper"
-    },
-    "myLibrary": {
-      "label": "Prompt that searches the user's own imported references"
     }
   },
   "subagents": {

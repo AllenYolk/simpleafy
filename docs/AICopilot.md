@@ -1,6 +1,6 @@
 # Writing with AI
 
-For a sentence or paragraph, use Writing AI to compare suggestions in the editor. For work across files, open the agent panel. A CLI agent can change files on disk as it works.
+For a sentence or paragraph, use Writing AI to compare suggestions in the editor. For work across files, press ⌘K and run **AI: Toggle Agent Panel**. You can also find it by typing `chat`. A CLI agent can change files on disk as it works.
 
 ## Turn AI off
 

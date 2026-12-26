@@ -135,8 +135,8 @@
       "content": "Review, edit, set, and reset application keyboard shortcuts."
     },
     "mcp": {
-      "title": "Assistant MCP",
-      "content": "Choose which MCP servers the assistant can use."
+      "title": "MCP for CLI agents",
+      "content": "Choose which MCP servers and tools your CLI agents can use."
     },
     "help": {
       "title": "Help and About",

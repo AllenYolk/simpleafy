@@ -1,4 +1,5 @@
 import {
+  type ComponentType,
   forwardRef,
   Fragment,
   useCallback,
@@ -8,9 +9,20 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import type { ComposerCommand } from "./composer-command-registry";
 import { useScrollTopOnChange } from "@/hooks/use-scroll-top-on-change";
 import { Listbox, ListboxHeading, ListboxOption } from "@/components/ui/listbox";
+
+export interface ComposerCommand {
+  id: string;
+  label: string;
+  description: string;
+  icon: ComponentType<{ className?: string }>;
+  action: () => void;
+  kind?: "action" | "insert";
+  insertText?: string;
+  group?: string;
+  keywords?: string;
+}
 
 interface SlashCommandKeyEvent {
   key: string;

@@ -27,9 +27,9 @@ import {
 import {
   filterSlashCommands,
   SlashCommandMenu,
+  type ComposerCommand,
   type SlashCommandMenuHandle,
 } from "@/components/ai/SlashCommandMenu";
-import type { ComposerCommand } from "@/components/ai/composer-command-registry";
 import { useAutoSizeTextarea } from "@/components/ai/use-auto-size-textarea";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
