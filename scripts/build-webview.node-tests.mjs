@@ -12,7 +12,9 @@ test("Tauri keeps identical assets, replaces changed trees and stops on build fa
   const script = fileURLToPath(new URL("./build-webview.mjs", import.meta.url));
   writeFileSync(join(cwd, "pnpm"), `#!/bin/sh
 set -e
-mkdir -p "$3"
+mkdir -p "$3/project-kind" "$3/tool-art" "$3/emojibase/en"
+touch "$3/project-kind/open-folder-light.webp" "$3/project-kind/import-word-light.webp"
+touch "$3/tool-art/bibtex.webp" "$3/emojibase/en/data.json"
 echo html > "$3/index.html"
 echo "$ASSET" > "$3/app.js"
 test "$ASSET" != fail
@@ -23,6 +25,10 @@ test "$ASSET" != fail
   }).status;
   const js = join(cwd, "dist/app.js");
   assert.equal(build("one"), 0);
+  assert.ok(existsSync(join(cwd, "dist/project-kind/open-folder-light.webp")));
+  for (const retired of ["project-kind/import-word-light.webp", "tool-art", "emojibase"]) {
+    assert.equal(existsSync(join(cwd, "dist", retired)), false);
+  }
   const inode = statSync(js).ino;
   assert.equal(build("one"), 0);
   assert.equal(statSync(js).ino, inode);

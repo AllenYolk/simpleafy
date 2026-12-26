@@ -7,6 +7,13 @@ const output = `${stage}/dist`;
 try {
   execFileSync("pnpm", ["build", "--outDir", output], { stdio: "inherit" });
   if (!existsSync(`${output}/index.html`)) throw new Error("Missing WebView entry point");
+  // Vite still emits assets for the retired tools, emoji picker and import choices.
+  for (const folder of ["tool-art", "emojibase"]) {
+    rmSync(`${output}/${folder}`, { recursive: true, force: true });
+  }
+  for (const image of ["first-research-task", "import-html-light", "import-markdown-light", "import-typst-light", "import-word-light"]) {
+    rmSync(`${output}/project-kind/${image}.webp`, { force: true });
+  }
   if (!existsSync("dist")) {
     renameSync(output, "dist");
   } else {

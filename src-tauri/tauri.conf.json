@@ -64,10 +64,7 @@
     "macOS": {
       "hardenedRuntime": true,
       "entitlements": "entitlements.plist",
-      "minimumSystemVersion": "11.0",
-      "files": {
-        "Resources/zh-Hans.lproj/InfoPlist.strings": "./infoplist/zh-Hans.lproj/InfoPlist.strings"
-      }
+      "minimumSystemVersion": "11.0"
     },
     "windows": {
       "nsis": {
