@@ -55,7 +55,7 @@ describe("EditorToolbar consolidated insert menu & conditional controls", () => 
     openInsert();
 
     expect(screen.getByRole("menuitem", { name: toolbar.latexPackages })).toBeInTheDocument();
-    expect(screen.getByLabelText("Project info")).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Project info" })).toBeInTheDocument();
     expect(screen.getByTestId("editor-find-button")).toBeInTheDocument();
 
     expect(screen.queryByText(toolbar.heading)).toBeNull();

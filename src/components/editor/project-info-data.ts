@@ -69,6 +69,9 @@ export async function collectProjectInfo({ shouldCommit }: CollectProjectInfoOpt
     Math.floor(Date.now() / 1000);
 
   const result = await projectStats(targetProjectId, root);
+  if (result.fileCount === 0 && result.unreadable.length > 0) {
+    throw new Error(`Could not read ${root}`);
+  }
   if ((!shouldCommit || shouldCommit()) && useFilesStore.getState().projectId === targetProjectId) {
     useManuscriptMetaStore.getState().setWordCount(targetProjectId, result.stats.words, projectUpdatedAt);
   }

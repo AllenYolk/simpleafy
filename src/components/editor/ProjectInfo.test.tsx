@@ -12,7 +12,7 @@ import { useProjectAnalysisStore } from "@/store/project-analysis";
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { useProofreadingStore } from "@/store/proofreading";
 import { useSettingsStore } from "@/store/settings";
-import { ProjectInfoButton, ProjectInfoContent } from "./ProjectInfo";
+import { ProjectInfoIcon, ProjectInfoContent } from "./ProjectInfo";
 import {
   LanguageServiceRuntimeUnavailable,
   offerLanguageServiceSetup,
@@ -56,7 +56,6 @@ describe("ProjectInfoContent", () => {
   it("shows loading state before document statistics arrive", () => {
     render(<ProjectInfoContent snapshot={null} surface="source" />);
 
-    expect(screen.getByText("Counting…")).toBeInTheDocument();
     expect(screen.getByText("Counting the document…")).toBeInTheDocument();
   });
 
@@ -162,11 +161,11 @@ describe("ProjectInfoContent", () => {
     ).toBeInTheDocument();
   });
 
-  it("offers language service setup in the panel and marks the toolbar button while it waits", async () => {
+  it("offers language service setup in the panel and marks the project info icon while it waits", async () => {
     const user = userEvent.setup();
     render(
       <>
-        <ProjectInfoButton surface="source" />
+        <ProjectInfoIcon />
         <ProjectInfoContent snapshot={SNAPSHOT} surface="source" />
       </>,
     );
@@ -201,12 +200,12 @@ describe("ProjectInfoContent", () => {
 });
 
 describe("ProjectInfoContent with a language server set from the environment", () => {
-  it("says why the server did not start and marks the toolbar button", () => {
+  it("says why the server did not start and marks the project info icon", () => {
     const message = "SIMPLEAFY_TEXLAB points to a file that doesn't exist.";
     const initial = useProjectAnalysisStore.getState().snapshot.languageService;
     render(
       <>
-        <ProjectInfoButton surface="source" />
+        <ProjectInfoIcon />
         <ProjectInfoContent snapshot={SNAPSHOT} surface="source" />
       </>,
     );

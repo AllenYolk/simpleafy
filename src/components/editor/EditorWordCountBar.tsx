@@ -28,7 +28,8 @@ export function EditorWordCountBar() {
     projectId ? (s.byProject[projectId]?.wordCount?.words ?? null) : null,
   );
 
-  const [snapshot, setSnapshot] = useState<ProjectInfoSnapshot | null>(null);
+  const [result, setResult] = useState<ProjectInfoSnapshot | "failed" | null>(null);
+  const snapshot = result === "failed" ? null : result;
   const [selectionWords, setSelectionWords] = useState<number | null>(null);
   const [popoverOpen, setPopoverOpen] = useState(false);
 
@@ -47,10 +48,10 @@ export function EditorWordCountBar() {
     };
     void collectProjectInfo({ shouldCommit: isCurrent })
       .then((next) => {
-        if (isCurrent()) setSnapshot(next);
+        if (isCurrent()) setResult(next);
       })
       .catch(() => {
-        // Keep the last valid counts on transient failure.
+        if (isCurrent()) setResult((previous) => previous ?? "failed");
       });
   }, [projectId, mainDoc, activePath]);
 
@@ -61,7 +62,7 @@ export function EditorWordCountBar() {
   }, []);
 
   useEffect(() => {
-    setSnapshot(null);
+    setResult(null);
     syncSelection();
     refresh();
 
@@ -104,7 +105,7 @@ export function EditorWordCountBar() {
 
   let label: string;
   if (totalWords === null) {
-    label = t(($) => $.editor.projectInfo.counting);
+    label = result === "failed" ? "—" : t(($) => $.editor.projectInfo.counting);
   } else if (selectionWords !== null) {
     label = t(($) => $.editor.wordCountBar.selectionAndTotal, {
       count: totalWords,
@@ -139,11 +140,15 @@ export function EditorWordCountBar() {
           </span>
         }
       >
-        <WordCountPopover
-          snapshot={snapshot}
-          selectionWords={selectionWords}
-          activePath={activePath}
-        />
+        {result === "failed" ? (
+          <p role="alert" className="text-xs">{t(($) => $.editor.projectInfo.readFailed)}</p>
+        ) : (
+          <WordCountPopover
+            snapshot={snapshot}
+            selectionWords={selectionWords}
+            activePath={activePath}
+          />
+        )}
       </Popover>
     </div>
   );

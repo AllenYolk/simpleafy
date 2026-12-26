@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_DOCUMENT_STATS } from "@/lib/document-stats";
 import { useFilesStore } from "@/store/files";
@@ -68,7 +68,40 @@ describe("WordCountModal", () => {
 
     expect(collectProjectInfoMock).toHaveBeenCalledOnce();
     await waitFor(() => expect(screen.getByText("421")).toBeInTheDocument());
-    expect(screen.getByText("Words")).toBeInTheDocument();
+    for (const label of ["Words", "In text", "In headers", "Outside text", "Figures", "Math displayed"]) {
+      expect(screen.getByText(label)).toBeInTheDocument();
+    }
+    expect(screen.queryByText("Selection")).toBeNull();
+  });
+
+  it("keeps language tools available on failure and retries without showing zero", async () => {
+    collectProjectInfoMock.mockRejectedValueOnce(new Error("read failed"))
+      .mockResolvedValueOnce({ ...SNAPSHOT, selectionWords: 12 });
+    useSettingsStore.setState({ wordCountOpen: true });
+    render(<WordCountModal />);
+    expect(screen.getByRole("status")).toHaveTextContent("Counting the document");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not read");
+    expect(screen.queryByText("Words")).toBeNull();
+    expect(screen.getByText(/Proofreading.*main.tex/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("421")).toBeInTheDocument();
+    expect(screen.getByText("Selection")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("ignores late results after switching projects", async () => {
+    let finish!: (value: typeof SNAPSHOT) => void;
+    const first = new Promise<typeof SNAPSHOT>((resolve) => { finish = resolve; });
+    collectProjectInfoMock.mockReturnValueOnce(first)
+      .mockResolvedValueOnce({ ...SNAPSHOT, root: "new.tex" });
+    useFilesStore.setState({ projectId: "first" });
+    useSettingsStore.setState({ wordCountOpen: true });
+    render(<WordCountModal />);
+    act(() => useFilesStore.setState({ projectId: "second" }));
+    expect(await screen.findByText("new.tex · 3 files")).toBeInTheDocument();
+    await act(async () => finish(SNAPSHOT));
+    expect(screen.getByText("new.tex · 3 files")).toBeInTheDocument();
+    expect(collectProjectInfoMock.mock.calls[0][0].shouldCommit()).toBe(false);
   });
 
   it("closes from the Close button", async () => {

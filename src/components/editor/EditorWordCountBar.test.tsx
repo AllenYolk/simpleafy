@@ -290,6 +290,14 @@ describe("EditorWordCountBar (#236)", () => {
     expect(within(popover).getByText("2,200")).toBeInTheDocument();
   });
 
+  it("does not leave an unreadable project counting indefinitely", async () => {
+    mocks.collectProjectInfo.mockRejectedValue(new Error("unreadable"));
+    await act(async () => { render(<EditorWordCountBar />); });
+    expect(screen.getByTestId("editor-word-count-label")).toHaveTextContent("—");
+    fireEvent.click(screen.getByRole("button", { name: enEditor.wordCountBar.triggerAria }));
+    expect(screen.getByRole("alert")).toHaveTextContent(enEditor.projectInfo.readFailed);
+  });
+
   it("uses cached word count from useManuscriptMetaStore while the first refresh is still pending", () => {
     useManuscriptMetaStore.getState().setWordCount("proj-1", 512, 1000);
     const pending = deferred<ProjectInfoSnapshot>();
