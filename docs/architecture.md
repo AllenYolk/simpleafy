@@ -10,16 +10,17 @@ making document engines, filesystem policy, and external integrations explicit.
 | --- | --- |
 | `crates/simpleafy-core/` | Shared project manifest, path safety, build-directory policy, TeX discovery, compile time limits and compiler log reading |
 | `crates/simpleafy-cli/` | The `simpleafy` command (built as `simpleafy`): its commands, native compiler adapter, JSON contract and MCP server |
-| `crates/simpleafy-agent/` | Provider-neutral agent runtime |
+| `crates/simpleafy-agent/` | Provider adapters for the single-request Writing AI channel |
 | `crates/simpleafy-history/` | Content-addressed compile checkpoints |
 | `crates/simpleafy-acp/` | Agent Client Protocol client for CLI agents, on the official Rust SDK |
-| `crates/simpleafy-sandbox/` | Isolation for task commands and runs (macOS Seatbelt, Linux bubblewrap, the Windows AppContainer sandbox) and run profiles |
+| `crates/simpleafy-sandbox/` | Run profiles and command isolation, including macOS Seatbelt |
 | `crates/simpleafy-secrets/` | The encrypted secret store, the data folder and private-file helpers, shared by the app and the CLI |
-| `crates/simpleafy-online/` | Online LaTeX service client: sessions, project lists, folder import, browser cookie reading and Git-bridge sync |
-| `crates/simpleafy-preflight/` | Preflight checks in Rust, with the same results as the app's panel, for `simpleafy check` |
+| `crates/simpleafy-online/` | Overleaf sign-in and import into a local project (see [ADR-0005](adr/0005-keep-a-trimmed-simpleafy-online.md)) |
+| `crates/simpleafy-preflight/` | Source and output rules for `simpleafy check`. See [CLI coverage](cli.md#check-a-submission) for differences from the desktop panel |
 | `crates/simpleafy-lint/` | LaTeX, BibTeX, spelling and grammar checks for `simpleafy lint` |
 | `crates/simpleafy-doctools/` | Document statistics, SyncTeX file reading and bibliography cleaning, shared by the app and the CLI |
 | `crates/simpleafy-synctex/` | SyncTeX parsing and forward and inverse search, with no file access, shared by the app and the CLI |
+| `crates/simpleafy-s3/` | Request signing for S3-compatible cloud sync |
 | `crates/simpleafy-downloads/` | TeX toolchain and asset downloads, shared by the app and the CLI |
 | `src/` | Application shell, stores, Tauri adapters, contributions, and UI |
 | `packages/editor/` | Engine-neutral editor and language-service primitives |
@@ -34,7 +35,7 @@ making document engines, filesystem policy, and external integrations explicit.
 | `packages/templates/` | The new-project dialog and the modal coordinator |
 | `packages/ai-core/` and `packages/ai-tools/` | Provider and tool boundaries |
 | `packages/backend-port/` | Typed contract between a frontend shell and its backend |
-| `packages/compile-port/` | One contract for compiling, reading the output and SyncTeX, with the engines that run in a browser |
+| `packages/compile-port/` | Compile, output and SyncTeX interfaces |
 | `packages/i18n-contract/` | Supported locales, catalog helpers, and the translator contract |
 | `src-tauri/src/` | IPC commands, project sandbox, Git, engines, downloads, and secrets |
 | `src-tauri/resources/` | Licenses, dictionaries, font packs, and pinned runtime resources |
@@ -238,29 +239,21 @@ the same while other changes come and go. `locate` finds each change in the
 file as it is now and says whether it is applied, undone or edited since, and
 `rewrite` undoes or redoes the chosen changes and nothing else. The assistant's
 Review list reaches it through `agent_turn_revert_units` and
-`agent_turn_redo_units`. The later steps of PDF review (#465) use the same
-list.
+`agent_turn_redo_units`. See [reviewing changes](agent-edit-scope.md#review-changes) for user actions and recovery.
 
 ## AI providers and model trust
 
-`crates/simpleafy-agent` talks to every provider over one of four wire formats
-and has no idea which models the app trusts. That decision stays in the
-desktop adapter. `ai_model_registry.rs` reads the model catalog (bundled at
-`src-tauri/resources/ai-models.json`, refreshed from the CDN on each listing)
-and marks each model a provider returns as verified, blocked with a reason, or
-untested. Nothing is filtered out any more, so a model the catalog has not
-caught up with still shows in the picker. `ai_model_metadata.rs` attaches a
-trimmed models.dev snapshot: context window, output limit, modalities, tool
-support, cost. The snapshot comes from the bundled copy, a disk cache under
-`catalogs/` in the data directory, or a daily CDN refresh, and a listing never
-waits on that fetch. `agent_probe_model` runs one bounded tool call round trip
-against a model and stores the verdict in the config, where later listings and
-the run path pick it up. Before the assistant sends its first request,
-`agent_run` refuses a blocked model. It also refuses an untested model whose
-metadata says it cannot call tools, but only when the run declares tools: the
-composer's chat-only mode sends no tools and goes through. Each listed model
-also says where its trust came from (`trustSource` is `catalog` or `probe`),
-so the shell can tell a catalog verdict from one of the user's own probes.
+The desktop uses `simpleafy-agent` for direct writing requests. CLI agents
+are separate programs reached via ACP. They use their own sign-in and model
+settings. [Writing with AI](AICopilot.md) describes how to stop automatic
+completion while keeping manual requests available.
+
+The desktop loads model compatibility information and a metadata snapshot
+from bundled data. The optional [catalog URLs](ai-model-catalog.md#refresh-model-details)
+enable remote refreshes. Provider model lists can include verified, blocked
+and untested models. A probe tests a model with a bounded tool call and
+records its result locally. See [Privacy](Privacy.md) for when a model
+provider receives manuscript text.
 
 ## Notifications
 
@@ -274,8 +267,7 @@ language servers, and edits made by an AI agent. This work logs through
 app already shows status, like the status bar or the log pane. When a service
 such as a language server fails, it retries in the background without telling
 the user. If the language server is not installed yet, the Project info panel
-offers a Set up button. A dot on the panel's toolbar button shows that setup is
-waiting.
+offers a Set up button. A marker on **More actions → Project info** shows that setup is waiting.
 
 Two background failures can lose the user's work: a failed autosave and a
 checkpoint that could not be saved. A failed autosave keeps a sticky toast that
@@ -327,8 +319,7 @@ handles the rest:
   (`window_commands.rs`). Each window kind has its own capability file for
   plugin permissions, matched by label patterns such as `project-*`, never `*`.
 - Native open and save dialogs run in Rust (`path_grants.rs`). Exports and
-  imports outside a project accept only a path the user picked there, or on
-  Linux a path just dropped on the window.
+  imports outside a project use the paths authorized by those dialogs.
 - Connector API keys stay in Rust. The webview can save or clear one and ask
   whether one is saved, never read it back.
 - Saving a stdio MCP server with a new program, arguments or environment asks

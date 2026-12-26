@@ -2,7 +2,7 @@
 
 ## Connect a provider
 
-Open **Settings → Writing AI → Providers and keys**. Connecting a provider enables [automatic AI completion](AICopilot.md#get-suggestions-as-you-type) in LaTeX files. Each request includes text around the cursor.
+Open **Settings → Writing AI → Providers and keys**. Connecting a provider enables [automatic AI completion](AICopilot.md#get-suggestions-as-you-type) in LaTeX files by default unless you have selected **Off**. Each request includes text around the cursor.
 
 - **API provider**. Expand the provider, paste your key and click **Save**. Use **Replace key** to change a saved key.
 - **Ollama**. Start Ollama with a model installed, click **Check for Ollama** and select the model. If the list is empty, install a model in Ollama and click **Re-check**.

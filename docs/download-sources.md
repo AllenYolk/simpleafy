@@ -28,7 +28,7 @@ Simpleafy uses `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY` (either s
 
 A proxy set only in System Settings → Network is not used, and Simpleafy's own connections can't use a SOCKS proxy. Addresses on this computer (`127.0.0.1`, `localhost`, `::1`) always connect directly.
 
-The `web_fetch` and `web_search` tools do not use the proxy, and a proxy that only exists as a local listener will not serve them.
+External CLI agents manage their own connections. Check the agent’s network settings separately.
 
 ## Install TeX Live packages
 

@@ -33,13 +33,13 @@ pnpm tauri dev
 
 The two scripts download and verify the Tectonic compiler and Biber bibliography tool. The first run also builds the Rust dependencies. Leave the terminal open while you use the app. The development library defaults to `~/.simpleafy-dev`. **Opening a folder in place edits the original files**, even in development.
 
-For a local Mac app, see [building and signing a local copy](docs/development.md#local-ad-hoc-release). For missing tools or a failed download, see [setup notes](docs/development.md#local-setup-notes).
+To build an app you can use without a development server, stop the dev process with Control-C and follow [Local ad-hoc release](docs/development.md#local-ad-hoc-release). See [First launch](docs/README.md#first-launch) for macOS trust prompts. If setup fails, check the [toolchain](docs/development.md#local-setup-notes) and [compiler downloads](docs/development.md#first-run).
 
 ### Try a paper
 
 1. Press **⇧⌘O** and choose a manuscript folder, or [create your first paper](docs/README.md#compile-your-first-pdf). Keep a backup of important work.
 2. Press **⌘Enter**. Tectonic downloads missing TeX resources on first use. Compile once while connected before working offline.
-3. Press **⌘K** and type part of a file or section name. Press **⇧⌘J** to find the passage in the PDF. Click the PDF to return to the source.
+3. In the editor, press **⌘K** and type part of a file or section name. Press **⇧⌘J** to find the passage in the PDF. Click the PDF to return to the source.
 4. To share the result, use **Export PDF with history…** in the command palette or save a copy from the preview. If the build fails, click **Failed** to find the error. The preview can still show the last successful PDF.
 
 ## Working on a manuscript

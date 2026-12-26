@@ -51,20 +51,20 @@ For an existing paper, press ⇧⌘O and choose the folder containing the root f
 
 Simpleafy has no automatic updater. For a source checkout, update your branch, reinstall the locked dependencies and refresh both [compiler tools](../README.md#build-from-source) before rebuilding. To replace an installed copy, quit the app first. Back up your data before updating.
 
-Library projects live in `~/.simpleafy/projects`, and the checkpoints of every project live in `~/.simpleafy/checkpoints`. A folder you opened in place stays where it is. Simpleafy only remembers it.
+Library projects live in `~/.simpleafy/projects`, and the checkpoints of every project live in `~/.simpleafy/checkpoints`. A folder opened in place stays at its original path. Changes are written there.
 
 Local [checkpoints](Checkpoints.md) help undo edits, but they share your Mac with the original files. Keep a separate backup.
 
 - [Cloud sync](Integrations.md) copies library projects to storage you choose. It mirrors changes, including deletions, so it is not a backup.
 - [Export a source ZIP](Export.md#send-the-latex-source) or a [checkpoint archive](Checkpoints.md#back-up-the-history) to keep a copy somewhere else.
 
-Use Time Machine, or copy `~/.simpleafy` yourself, if you want a backup of everything Simpleafy keeps. Back up every folder you opened in place as well. Those files live outside `~/.simpleafy`, and checkpoints skip some of them.
+Back up the data directory and any folders opened in place. For a manual copy, quit Simpleafy first and protect the backup like the original. The data directory includes [encrypted credentials and their key](Privacy.md#local-data-and-credentials). Backing it up alone misses external projects, Keychain entries and some interface preferences.
 
 ## Reset and uninstall
 
 Simpleafy keeps projects, settings and saved credentials outside the app, so moving the app to the Trash leaves them on your Mac.
 
-To start over while keeping the app, open **Settings → Data Storage** and empty the **Recycle Bin**, then use **Reset to defaults** in each settings section you want to clear. Deleting a library project only moves it to the Recycle Bin until you empty it.
+To reset preferences, use **Reset to defaults** in the relevant settings section. Deleted library projects stay in **Settings → Data Storage → Recycle Bin** until permanently removed. Emptying the bin also deletes their checkpoints.
 
 Before deleting anything, back up the projects and checkpoints you want to keep. Remove the optional command and Finder action in Settings while the app is still installed. Then quit Simpleafy and drag it to the Trash. Only remove the data below if you want to erase it.
 
