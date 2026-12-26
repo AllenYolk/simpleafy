@@ -49,7 +49,6 @@ function makeLibraryProject(id = "proj-1", name = "NeurIPS Paper"): ProjectInfo 
     main_doc: "main.tex",
     color: "#475569",
     has_preview: false,
-    exports: [],
     kind: "document",
     forked_from: null,
     recovery_pending: false,

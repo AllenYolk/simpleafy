@@ -10,7 +10,6 @@ import {
   CircleDot,
   CircleOff,
   Eye,
-  FileDown,
   FileText,
   FolderOpen,
   GitFork,
@@ -113,12 +112,6 @@ function hasFlags(t: Translate): ProjectFlag[] {
       meta: { label: t(($) => $.library.home.filters.preview), icon: icon(Eye) },
       test: (project) => project.has_preview,
     },
-    {
-      value: "exports",
-      aliases: ["export"],
-      meta: { label: t(($) => $.library.home.search.values.exports), icon: icon(FileDown) },
-      test: (project) => (project.exports ?? []).length > 0,
-    },
   ];
 }
 
@@ -189,12 +182,6 @@ function textScopes(t: Translate): TextScope<ProjectInfo, QueryMeta>[] {
       aliases: ["folder"],
       meta: { label: t(($) => $.library.home.search.values.folderPath), icon: text },
       get: (project) => folderDisplayPath(project),
-    },
-    {
-      value: "export",
-      aliases: ["exports"],
-      meta: { label: t(($) => $.library.home.search.values.exports), icon: text },
-      get: (project) => (project.exports ?? []).flatMap((item) => [item.filename, item.format, item.path]),
     },
     {
       value: "details",

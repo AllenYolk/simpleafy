@@ -80,7 +80,7 @@ pub use latexmk_env::{
 };
 pub use manifest::{
     is_simpleafy_manifest, sniff_simpleafy_manifest, CheckpointCaptureMode, CheckpointPolicy,
-    Engine, ExportRecord, ProjectManifest, TexSpec, MAX_MANIFEST_BYTES,
+    Engine, ProjectManifest, TexSpec, MAX_MANIFEST_BYTES,
 };
 pub use tex_flavor::{detect_tex_flavor, source_tex_flavor, tex_program_flavor, TexFlavor};
 pub use tree::{

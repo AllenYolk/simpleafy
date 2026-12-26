@@ -20,7 +20,7 @@ operator-list names. A source assertion alone is never labeled Render.
 | Hover PDF preview | slides in for compiled projects, disabled via the appearance setting | 21 |
 | Auto-compile on open | split/pdf layouts render the PDF without pressing compile | 02 |
 | Book context menu | fork (unique name), delete (scoped confirm override) | 21 |
-| Project metadata dialogs | details and export history open/close without leaving a blocking layer | 21 |
+| Project details | closing the dialog restores access to the library | 21 |
 | Advanced project filters | the popover opens and an outside click dismisses it | 21 |
 | Project rename (toolbar inline) | edit, save, revert | 22 |
 | Back to library / reopen | project-close dirty-buffer flush survives reopen | 22, 50 |

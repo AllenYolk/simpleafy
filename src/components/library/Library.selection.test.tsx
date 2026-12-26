@@ -57,7 +57,6 @@ function project(id: string, name: string, extra: Record<string, unknown> = {}) 
     created_at: 1,
     updated_at: 1,
     has_preview: false,
-    exports: [],
     forked_from: null,
     recovery_pending: false,
     location: { kind: "library" },

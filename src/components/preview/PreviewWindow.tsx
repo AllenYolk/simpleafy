@@ -768,7 +768,7 @@ export function PreviewWindow({
       }) : filename;
       if (!destination || projectIdRef.current !== projectId) return;
       if (olderPdf || olderPdfRef.current || previewDocumentRef.current !== previewDocument) {
-        if (!await confirmOlderPdf("preview") || projectIdRef.current !== projectId) return;
+        if (!await confirmOlderPdf() || projectIdRef.current !== projectId) return;
       }
       if (!isTauri()) {
         downloadBytes(previewDocument.bytes, "application/pdf", filename);
@@ -1042,8 +1042,6 @@ export function PreviewWindow({
           scale={scale} setScale={setScale} setClampedScale={setClampedScale} userZoom={userZoom} fitPreview={fitPreview}
           exporting={exporting}
           exportDisplayedPreview={() => void downloadDisplayedPdf()}
-          downloadActionLabel={() =>
-            olderPdf ? t(($) => $.preview.actions.downloadStalePdf) : t(($) => $.preview.actions.downloadPdf)}
           inverted={inverted}
           setInverted={setInverted}
           onCopyPath={copyPath()}

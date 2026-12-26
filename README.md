@@ -8,6 +8,8 @@ A local-first LaTeX editor for **Apple silicon Macs**. Open a folder of ordinary
 
 **macOS 11+ · English interface · Single author · [AGPL-3.0-or-later](LICENSE)**
 
+Simpleafy is an independent hard fork of [Oleafly](https://github.com/Oleafly/Oleafly) (`AGPL-3.0-or-later`). Thank you to Prajwal S. Venkateshmurthy and all Oleafly contributors for building and sharing the original workspace.
+
 [Build from source](#build-from-source) · [First PDF](docs/README.md#compile-your-first-pdf) · [Shortcuts](docs/KeyboardShortcuts.md) · [Privacy](docs/Privacy.md) · [Troubleshooting](docs/features.md)
 
 ![An example manuscript with the project outline, LaTeX source and compiled PDF side by side](docs/screenshots/workspace.png)
@@ -40,7 +42,7 @@ To build an app you can use without a development server, stop the dev process w
 1. On the welcome screen, choose **Open folder** for an existing manuscript or **Skip** to [create your first paper](docs/README.md#compile-your-first-pdf). Later, use **⇧⌘O** to open a folder. Keep a backup of important work.
 2. Press **⌘Enter**. Tectonic downloads missing TeX resources on first use. Compile once while connected before working offline.
 3. In the editor, press **⌘K** and type part of a file or section name. Press **⇧⌘J** to find the passage in the PDF. Click the PDF to return to the source.
-4. To share the result, use **Export PDF with history…** in the command palette or save a copy from the preview. If the build fails, click **Failed** to find the error. The preview can still show the last successful PDF.
+4. To share the result, use **Export PDF** in the command palette or either preview window. If the build fails, click **Failed** to find the error. The preview can still show the last successful PDF.
 
 ## Working on a manuscript
 
@@ -84,8 +86,6 @@ See [CITATION.cff](CITATION.cff) for citation metadata. For work based on `main`
 
 ---
 
-## License & Acknowledgements
+## License
 
 Simpleafy is free and open-source software distributed under the [GNU Affero General Public License v3.0 or later](LICENSE) ([Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Notice](NOTICE) · [Third-Party Licenses](THIRD_PARTY_LICENSES.md)).
-
-Simpleafy is an independent hard fork of [Oleafly](https://github.com/Oleafly/Oleafly) (`AGPL-3.0-or-later`). The original workspace was created by Prajwal S. Venkateshmurthy and the Oleafly contributors.

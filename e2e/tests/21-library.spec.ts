@@ -7,7 +7,7 @@ async function ensureLibraryFixture(tauriPage: TauriPage) {
     tauriPage.locator('[data-testid="library"][data-projects-loaded="true"]'),
   ).toBeVisible({ timeout: 30_000 });
   const hasProject = await tauriPage.evaluate<boolean>(
-    `Array.from(document.querySelectorAll('[data-testid="project-grid"] button[aria-label^="Open "]'))
+    `Array.from(document.querySelectorAll('[data-testid="project-list"] button[aria-label^="Open "]'))
       .some((button) => button.textContent.includes('E2E Doc'))`,
   );
   if (hasProject) return;
@@ -238,7 +238,7 @@ test("the library header search filters projects and clears cleanly", async ({
   await expect(search).toBeVisible();
   await expect(search).toHaveAttribute(
     "placeholder",
-    /Search \d+ projects? by name, ID, main file, color, or export/u,
+    /Search \d+ projects? by name, ID, main file, or folder/u,
   );
 
   await search.fill("a project name that cannot exist in this test");
@@ -347,29 +347,12 @@ test("hovering a compiled project slides in its PDF preview, gated by the settin
   await tauriPage.click('[aria-label="Close settings"]');
 });
 
-test("project details and export history release their modal layers after closing", async ({
+test("closing project details releases the modal layer", async ({
   tauriPage,
 }) => {
-  await createBlankProject(tauriPage, `Modal Layers ${Date.now()}`);
-  await tauriPage.click('[data-toolbar-part="home"][aria-label="Home"]');
-  await expect(
-    tauriPage.locator('[data-testid="library"][data-projects-loaded="true"]'),
-  ).toBeVisible();
-  const openContextMenu = () =>
-    tauriPage.evaluate(
-      `(() => {
-        const book = document.querySelector('[data-testid="project-grid"] button[aria-label^="Open "]');
-        const r = book.getBoundingClientRect();
-        book.dispatchEvent(new MouseEvent('contextmenu', {
-          bubbles: true, cancelable: true, clientX: r.left + r.width / 2,
-          clientY: r.top + r.height / 2, button: 2,
-        }));
-        return true;
-      })()`,
-    );
-
-  await openContextMenu();
+  await tauriPage.press('[aria-label="Actions for E2E Doc"]', "Enter");
   await expect(tauriPage.getByText("Project details", { exact: true })).toBeVisible();
+  await expect(tauriPage.getByText("Export history", { exact: true })).toHaveCount(0);
   await tauriPage.evaluate(
     `Array.from(document.querySelectorAll('[role="menuitem"]')).find((item) => item.textContent.includes("Project details")).click()`,
   );
@@ -380,15 +363,6 @@ test("project details and export history release their modal layers after closin
   await expect(
     tauriPage.getByText("Read-only metadata used by project search and filters."),
   ).toHaveCount(0);
-
-  await openContextMenu();
-  await expect(tauriPage.getByText("Export history", { exact: true })).toBeVisible();
-  await tauriPage.evaluate(
-    `Array.from(document.querySelectorAll('[role="menuitem"]')).find((item) => item.textContent.includes("Export history")).click()`,
-  );
-  await expect(tauriPage.getByText("Files exported from", { exact: false })).toBeVisible();
-  await tauriPage.getByText("Close", { exact: true }).click();
-  await expect(tauriPage.getByText("Files exported from", { exact: false })).toHaveCount(0);
 
   await tauriPage.waitForFunction(`(() => {
     const button = document.querySelector('[data-tour="settings"]');

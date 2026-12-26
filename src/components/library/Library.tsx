@@ -3,7 +3,6 @@ import { lazy } from "@/lib/preloadable";
 import { Trans, useTranslation } from "react-i18next";
 import {
   BookmarkX,
-  Clock3,
   FolderInput,
   SearchX,
   SlidersHorizontal,
@@ -84,7 +83,6 @@ import {
   resolveManuscriptWordCount,
 } from "@/lib/manuscript-meta";
 import { decodeAppError, PROJECT_NOT_FOUND } from "@/lib/app-error";
-import { useDisplayPath } from "@/lib/display-path";
 import { logError } from "@/lib/log";
 import { notifyError, toast } from "@/lib/toast";
 import { useFilesStore } from "@/store/files";
@@ -137,16 +135,6 @@ const DIALOG_NAME_CLASS = "[overflow-wrap:anywhere]";
 
 const ALL_FILTER = "all";
 const CUSTOM_FILTER = "custom";
-
-function keyedExports(exports: ProjectInfo["exports"]) {
-  const occurrences = new Map<string, number>();
-  return [...(exports ?? [])].reverse().map((item) => {
-    const base = `${item.path}:${item.date}:${item.filename}:${item.format}`;
-    const occurrence = occurrences.get(base) ?? 0;
-    occurrences.set(base, occurrence + 1);
-    return { item, key: `${base}:${occurrence}` };
-  });
-}
 
 function latestProject(projects: readonly ProjectInfo[], project: ProjectInfo | null): ProjectInfo | null {
   return (project && projects.find((item) => item.id === project.id)) || project;
@@ -224,7 +212,6 @@ function FilterSelect({
 
 export function Library() {
   const { t } = useTranslation(["common", "library"]);
-  const displayPath = useDisplayPath();
   const page = useHomeViewStore((s) => s.page);
   const allProjects = useFilesStore((s) => s.projects);
   const cloudStatus = useCloudStore((s) => s.status);
@@ -252,7 +239,6 @@ export function Library() {
   useMarqueeSelection(scrollRef, page === "library" && projects.length > 0);
   useWindowDragHoverGuard(scrollRef, page === "library");
   const [detailsProject, setDetailsProject] = useState<ProjectInfo | null>(null);
-  const [historyProject, setHistoryProject] = useState<ProjectInfo | null>(null);
   const [previewProject, setPreviewProject] = useState<ProjectInfo | null>(null);
   const [previewBytes, setPreviewBytes] = useState<Uint8Array | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -319,7 +305,6 @@ export function Library() {
   };
   const openFromLibrary = (project: ProjectInfo) => openWhenReachable(project, openProject);
   const currentDetailsProject = latestProject(projects, detailsProject);
-  const currentHistoryProject = latestProject(projects, historyProject);
 
   const releasePointerLock = () => {
     const release = (observer?: MutationObserver) => {
@@ -410,9 +395,6 @@ export function Library() {
     details: (project) => {
       window.setTimeout(() => setDetailsProject(project), 0);
     },
-    history: (project) => {
-      window.setTimeout(() => setHistoryProject(project), 0);
-    },
     exportZip: (project) => {
       void exportProjectZip({ projectId: project.id, projectName: project.name });
     },
@@ -436,7 +418,6 @@ export function Library() {
       copyIntoLibrary: (project) => cardHandlers.current?.copyIntoLibrary(project),
       remove: (project) => cardHandlers.current?.remove(project),
       details: (project) => cardHandlers.current?.details(project),
-      history: (project) => cardHandlers.current?.history(project),
       exportZip: (project) => cardHandlers.current?.exportZip(project),
       fork: (project) => cardHandlers.current?.fork(project),
       trash: (project) => cardHandlers.current?.trash(project),
@@ -804,77 +785,8 @@ export function Library() {
                 ? t(($) => $.library.projects.detailsDialog.previewAvailable)
                 : t(($) => $.library.projects.detailsDialog.previewUnavailable)}
             </dd>
-            <dt className="text-muted-foreground">
-              {t(($) => $.library.projects.detailsDialog.exports)}
-            </dt>
-            <dd>{currentDetailsProject.exports.length}</dd>
           </dl>
         )}
-      </DialogContent>
-    </Dialog>
-  );
-
-  const renderHistoryDialog = () => (
-    historyProject && <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) {
-          setHistoryProject(null);
-          releasePointerLock();
-        }
-      }}
-    >
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>{t(($) => $.library.projects.exportsDialog.title)}</DialogTitle>
-          <DialogDescription asChild>
-            <p>
-              {currentHistoryProject ? (
-                <Trans
-                  ns="library"
-                  i18nKey={($) => $.library.projects.exportsDialog.from}
-                  values={{ name: currentHistoryProject.name }}
-                  components={{
-                    name: <strong className="font-medium text-foreground" />,
-                  }}
-                />
-              ) : (
-                t(($) => $.library.projects.exportsDialog.fromUnknown)
-              )}
-            </p>
-          </DialogDescription>
-        </DialogHeader>
-        {currentHistoryProject &&
-          (currentHistoryProject.exports.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              {t(($) => $.library.projects.exportsDialog.empty)}
-            </p>
-          ) : (
-            <div className="flex max-h-[50vh] flex-col gap-2 overflow-y-auto">
-              {keyedExports(currentHistoryProject.exports).map(({ item, key }) => (
-                <div
-                  key={key}
-                  className="flex flex-col gap-1 rounded-lg border bg-card p-3"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="min-w-0 break-words text-sm font-medium">
-                      {item.filename}
-                    </span>
-                    <span className="shrink-0 text-xs font-medium uppercase text-muted-foreground">
-                      {item.format || t(($) => $.library.projects.exportsDialog.fallbackFormat)}
-                    </span>
-                  </div>
-                  <span className="select-text break-all font-mono text-xs text-muted-foreground">
-                    {displayPath(item.path)}
-                  </span>
-                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <Clock3 className="size-3" />
-                    {projectDateTime(item.date)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ))}
       </DialogContent>
     </Dialog>
   );
@@ -1177,7 +1089,6 @@ export function Library() {
 
       {renderDetailsDialog()}
 
-      {renderHistoryDialog()}
 
       {forkTarget && (
         <ModalShell

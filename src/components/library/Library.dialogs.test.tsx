@@ -76,14 +76,6 @@ const PAPER = {
   created_at: 1,
   updated_at: 1,
   has_preview: true,
-  exports: [
-    {
-      filename: "paper.pdf",
-      format: "pdf",
-      path: "/tmp/paper.pdf",
-      date: 1_700_000_000,
-    },
-  ],
   forked_from: "origin-paper",
   recovery_pending: false,
 };
@@ -96,7 +88,6 @@ const NOTE = {
   engine: "typst",
   kind: "diagram",
   has_preview: false,
-  exports: [],
   forked_from: null,
 };
 
@@ -340,33 +331,6 @@ describe("Library project dialogs", () => {
     expect(dialog).toHaveTextContent(
       enLibrary.projects.detailsDialog.previewAvailable,
     );
-  });
-
-  it("lists the export history", async () => {
-    render(<Library />);
-    await openListActions(PAPER.name);
-    fireEvent.click(
-      await screen.findByRole("menuitem", {
-        name: enLibrary.projects.exportHistory,
-      }),
-    );
-    const dialog = await screen.findByRole("dialog");
-    expect(dialog).toHaveTextContent(enLibrary.projects.exportsDialog.title);
-    expect(dialog).toHaveTextContent("paper.pdf");
-    expect(dialog).toHaveTextContent("/tmp/paper.pdf");
-  });
-
-  it("reports a project with no exports", async () => {
-    render(<Library />);
-    await openListActions(NOTE.name);
-    fireEvent.click(
-      await screen.findByRole("menuitem", {
-        name: enLibrary.projects.exportHistory,
-      }),
-    );
-    expect(
-      await screen.findByText(enLibrary.projects.exportsDialog.empty),
-    ).toBeInTheDocument();
   });
 
   it("exports a project source zip directly from the row menu", async () => {
@@ -650,22 +614,6 @@ describe("Library dialog details", () => {
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent(enCommon.actions.no);
     expect(dialog).toHaveTextContent(enLibrary.projects.detailsDialog.previewUnavailable);
-
-    fireEvent.keyDown(dialog, { key: "Escape" });
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  });
-
-  it("names an export without a format by the fallback word and closes the history", async () => {
-    seedProjects([
-      { ...PAPER, exports: [{ filename: "notes", format: "", path: "/tmp/notes", date: 1_700_000_000 }] },
-      NOTE,
-    ]);
-    render(<Library />);
-    await openListActions(PAPER.name);
-    fireEvent.click(await screen.findByRole("menuitem", { name: enLibrary.projects.exportHistory }));
-
-    const dialog = await screen.findByRole("dialog");
-    expect(dialog).toHaveTextContent(enLibrary.projects.exportsDialog.fallbackFormat);
 
     fireEvent.keyDown(dialog, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

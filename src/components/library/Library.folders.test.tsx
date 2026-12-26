@@ -87,7 +87,6 @@ function library(id: string, extra: Partial<ProjectInfo> = {}): ProjectInfo {
     updated_at: 1,
     color: "#287fd1",
     has_preview: false,
-    exports: [],
     forked_from: null,
     recovery_pending: false,
     location: { kind: "library" },

@@ -22,8 +22,8 @@
   },
   "home": {
     "searchLabel": "Search projects",
-    "searchPlaceholder_one": "Search {{total}} project by name, ID, main file, color, or export",
-    "searchPlaceholder_other": "Search {{total}} projects by name, ID, main file, color, or export",
+    "searchPlaceholder_one": "Search {{total}} project by name, ID, main file, or folder",
+    "searchPlaceholder_other": "Search {{total}} projects by name, ID, main file, or folder",
     "clearSearch": "Clear project search",
     "import": "Import",
     "advancedFilters": "Advanced project filters",
@@ -110,7 +110,6 @@
       "values": {
         "linkedFolder": "Linked folder",
         "forked": "Forked",
-        "exports": "Exports",
         "today": "Today",
         "yesterday": "Yesterday",
         "id": "ID",
@@ -143,7 +142,6 @@
     "recoveryModified": "Restore interrupted",
     "actions": "Actions for {{name}}",
     "details": "Project details",
-    "exportHistory": "Export history",
     "exportSourceZip": "Export source (.zip)",
     "changeColor": "Project color",
     "fork": "Fork project",
@@ -184,15 +182,7 @@
       "bookmarked": "Bookmarked",
       "preview": "PDF preview",
       "previewAvailable": "Available",
-      "previewUnavailable": "Not available",
-      "exports": "Exports"
-    },
-    "exportsDialog": {
-      "title": "Export history",
-      "from": "Files exported from <name>“{{name}}”</name>",
-      "fromUnknown": "Files exported from this project",
-      "empty": "This project has no recorded exports",
-      "fallbackFormat": "file"
+      "previewUnavailable": "Not available"
     },
     "forkDialog": {
       "close": "Close fork dialog",

@@ -45,9 +45,6 @@
     },
     "forkDialog": {
       "confirm": "Button that creates the copy"
-    },
-    "exportsDialog": {
-      "fallbackFormat": "Shown when an exported file has no recorded format"
     }
   },
   "import": {

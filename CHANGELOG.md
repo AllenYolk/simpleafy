@@ -23,7 +23,7 @@ Changes on `main` since the 0.7.2 version bump. These entries describe the sourc
 - **Licences in the app bundle**: `LICENSE`, `NOTICE`, `THIRD_PARTY_LICENSES.md` and the notice, licence text and hardening script of the modified Biber sidecar ship in `Contents/Resources/resources/licenses/`.
 
 ### Changed
-- Save a preview copy without history or export with history. Both ask before writing an older PDF (#351).
+- Use **Export PDF** in the command palette or either preview window. Simpleafy asks before exporting an older PDF (#351). It no longer records or displays export history. Existing records remain in local project metadata.
 - The editor keeps one word count. **More actions** now opens project details and LaTeX packages. The outline, citations and Agent panel show fewer empty prompts (#352, #355–358).
 - Repeated builds with identical PDFs reuse the displayed document after verifying the bytes. SyncTeX and checkpoints still advance (#347).
 - Reuse word counts for unchanged text and publish bibliography updates together when opening a project (#363, #364).

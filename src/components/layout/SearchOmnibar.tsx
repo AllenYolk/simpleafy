@@ -86,12 +86,6 @@ function searchableEngine(project: ProjectInfo) {
 }
 
 function projectSearchFields(project: ProjectInfo, bookmarked: boolean) {
-  const exports = (project.exports ?? [])
-    .map(
-      (item) =>
-        `${item.filename} ${item.format} ${item.path} ${searchableDate(item.date)}`,
-    )
-    .join(" ");
   return {
     id: project.id,
     project_id: project.id,
@@ -121,8 +115,6 @@ function projectSearchFields(project: ProjectInfo, bookmarked: boolean) {
     pdf_preview: project.has_preview
       ? "yes true available compiled pdf"
       : "no false missing",
-    export: exports,
-    exports,
   };
 }
 

@@ -280,7 +280,7 @@ test("palette lists every registered core command", async ({ tauriPage }) => {
     "New project…",
     "Recompile",
     "Go to PDF (SyncTeX)",
-    "Export PDF with history…",
+    "Export PDF",
     "Word count",
     "Git history",
     "Checkpoints",

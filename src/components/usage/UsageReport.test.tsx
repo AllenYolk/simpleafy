@@ -159,7 +159,6 @@ function project(id: string, name: string): ProjectInfo {
     created_at: 0,
     updated_at: 0,
     has_preview: false,
-    exports: [],
     forked_from: null,
     recovery_pending: false,
   };

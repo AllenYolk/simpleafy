@@ -28,7 +28,6 @@ function project(id: string, updated = 1): ProjectInfo {
     created_at: 1,
     updated_at: updated,
     has_preview: false,
-    exports: [],
     forked_from: null,
     recovery_pending: false,
   };

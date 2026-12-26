@@ -78,7 +78,6 @@ beforeEach(() => {
         created_at: 1,
         updated_at: 1,
         has_preview: true,
-        exports: [],
         forked_from: null,
         recovery_pending: false,
       },
@@ -116,7 +115,7 @@ describe("Library bookmark filters", () => {
     const search = screen.getByRole("combobox", { name: "Search projects" });
     expect(search).toHaveAttribute(
       "placeholder",
-      "Search 1 project by name, ID, main file, color, or export",
+      "Search 1 project by name, ID, main file, or folder",
     );
     fireEvent.change(search, {
       target: { value: "missing project" },
@@ -321,7 +320,6 @@ describe("Library bookmark filters", () => {
           created_at: 0,
           updated_at: 0,
           has_preview: false,
-          exports: [],
           forked_from: null,
           recovery_pending: true,
         },
@@ -356,7 +354,6 @@ describe("Library bookmark filters", () => {
     ).toBeInTheDocument();
     for (const unsafeAction of [
       "Project details",
-      "Export history",
       "Fork project",
       "Delete project",
     ]) {

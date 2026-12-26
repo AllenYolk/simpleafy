@@ -89,12 +89,10 @@ function compiledOutputNotice(): ExportNotice | undefined {
   return (names) => i18n.t(($) => $.core.export.savedStale, names);
 }
 
-export function confirmOlderPdf(action: "preview" | "export") {
+export function confirmOlderPdf() {
   return askInApp({
     title: i18n.t(($) => $.core.export.olderPdfTitle),
-    message: action === "preview"
-      ? i18n.t(($) => $.core.export.olderPreview)
-      : i18n.t(($) => $.core.export.olderExport),
+    message: i18n.t(($) => $.core.export.olderExport),
     confirmLabel: i18n.t(($) => $.core.export.saveOlderPdf),
   });
 }
@@ -120,7 +118,7 @@ export async function exportCurrentPdf(): Promise<void> {
     assertProjectOpen(projectId);
     if (!useCompileStore.getState().pdfBytes) return;
     const notice = compiledOutputNotice();
-    if (notice && !await confirmOlderPdf("export")) return;
+    if (notice && !await confirmOlderPdf()) return;
     assertProjectOpen(projectId);
     if (useCompileStore.getState().pdfBytes !== pdfBytes) {
       toast.info(i18n.t(($) => $.core.export.pdfChanged));

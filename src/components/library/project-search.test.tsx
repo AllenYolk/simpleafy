@@ -21,7 +21,6 @@ function project(id: string, overrides: Partial<ProjectInfo> = {}): ProjectInfo 
     created_at: NOW - DAY,
     updated_at: NOW - DAY,
     has_preview: false,
-    exports: [],
     forked_from: null,
     recovery_pending: false,
     ...overrides,
@@ -35,7 +34,6 @@ const PROJECTS = [
   project("linked", {
     name: "Linked paper",
     location: { kind: "linked", display_path: "~/Papers/linked", availability: "ok" },
-    exports: [{ date: NOW, filename: "camera-ready.pdf", path: "out/camera-ready.pdf", format: "pdf" }],
   }),
 ];
 
@@ -79,8 +77,7 @@ describe("project search schema", () => {
     expect(ids("is:folder")).toEqual(["linked"]);
     expect(ids("is:library -is:forked")).toEqual(["notes", "thesis"]);
     expect(ids("has:pdf")).toEqual(["thesis"]);
-    expect(ids("has:exports")).toEqual(["linked"]);
-    expect(ids("no:preview no:exports")).toEqual(["notes", "poster"]);
+    expect(ids("no:preview")).toEqual(["linked", "notes", "poster"]);
   });
 
   it("omits the removed color search field", () => {
@@ -100,12 +97,11 @@ describe("project search schema", () => {
   });
 
   it("searches text everywhere by default and narrows with in:", () => {
-    expect(ids("camera")).toEqual(["linked"]);
     expect(ids("papers")).toEqual(["linked"]);
     expect(ids("notes.md")).toEqual(["notes"]);
     expect(ids("paper in:name")).toEqual(["linked"]);
     expect(ids("notes in:file")).toEqual(["notes"]);
-    expect(ids("camera in:name")).toEqual([]);
+    expect(ids("papers in:name")).toEqual([]);
   });
 
   it("sorts by name, creation and recent activity", () => {

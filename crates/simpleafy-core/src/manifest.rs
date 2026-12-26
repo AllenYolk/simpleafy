@@ -111,13 +111,6 @@ pub struct TexSpec {
     pub recorded_at: f64,
 }
 
-#[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq)]
-pub struct ExportRecord {
-    pub date: f64,
-    pub filename: String,
-    pub path: String,
-}
-
 #[derive(Default, Clone, Debug, PartialEq, Eq)]
 pub enum CheckpointCaptureMode {
     #[default]
@@ -261,8 +254,6 @@ pub struct ProjectManifest {
     #[serde(default)]
     pub kind: String,
     #[serde(default)]
-    pub exports: Vec<ExportRecord>,
-    #[serde(default)]
     pub hidden: bool,
     #[serde(default)]
     pub forked_from: Option<String>,
@@ -287,7 +278,6 @@ impl Default for ProjectManifest {
             sync_include: Vec::new(),
             color: String::new(),
             kind: String::new(),
-            exports: Vec::new(),
             hidden: false,
             forked_from: None,
             checkpoints: CheckpointPolicy::default(),
@@ -380,6 +370,7 @@ mod tests {
         manifest.validate().unwrap();
         let output = serde_json::to_value(manifest).unwrap();
         assert_eq!(output["future"]["enabled"], true);
+        assert!(output.get("exports").is_none());
         assert!(output.get("sync_exclude").is_none());
         assert!(output.get("sync_include").is_none());
     }

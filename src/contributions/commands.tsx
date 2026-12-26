@@ -605,7 +605,7 @@ export function registerPaletteCommands() {
   palette({
     id: "palette.export-pdf",
     group: () => i18n.t(($) => $.shell.commandGroups.compile),
-    label: () => i18n.t(($) => $.shell.commands.exportPdf.label),
+    label: () => i18n.t(($) => $.preview.actions.downloadPdf),
     icon: () => <Download className="size-4" strokeWidth={1.75} />,
     order: 24,
     when: (ctx) => !!ctx.projectId && engineLoaded() && engine().capabilities.produces_pdf,
