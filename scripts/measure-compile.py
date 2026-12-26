@@ -82,7 +82,7 @@ def report(folder, samples):
     with (folder / "samples.csv").open("w") as out:
         writer = csv.writer(out, lineterminator="\n")
         writer.writerow(
-            "size round case visibility requestMs spawnMs texMs engineMs readyMs appliedMs canvasMs interactiveMs endMs editMs cpuMs toolCpuMs avgPct peakPct rssMiB requests starts passes bibtex biber pdfReads bytes pages checkpoint".split()
+            "size round case visibility requestMs spawnMs texMs engineMs prepareMs firstTexMs bibMs rerunMs pdfMs finishMs readyMs appliedMs canvasMs interactiveMs endMs editMs cpuMs toolCpuMs avgPct peakPct rssMiB requests starts passes bibtex biber pdfReads bytes pages checkpoint".split()
         )
         for line in (folder / "rows.jsonl").read_text().splitlines():
             row = json.loads(line)
@@ -91,6 +91,12 @@ def report(folder, samples):
             engine = [s for s in ticks if s[4] and s[0] >= row["request"]]
             if not engine or not row["pages"] or row["end"] < row["interactive"]:
                 raise RuntimeError("incomplete compiler or preview sample")
+            phases = row["phases"]
+            marks = [
+                row["request"],
+                *(phases.get(key) for key in ("tex", "bib", "rerun", "pdf", "write")),
+                row["read"],
+            ]
             cpu = sum(s[1] for s in ticks)
             writer.writerow(
                 [
@@ -102,6 +108,10 @@ def report(folder, samples):
                     engine[0][0] - trigger,
                     engine[-1][0] - engine[0][0],
                     row["engineMs"],
+                    *(
+                        b - a if a is not None and b is not None else None
+                        for a, b in zip(marks, marks[1:])
+                    ),
                     *(
                         row[key] - trigger
                         for key in ("read", "applied", "visible", "interactive", "end")
