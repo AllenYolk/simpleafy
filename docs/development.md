@@ -421,6 +421,40 @@ labels and library counts matched. Median request latency fell from 125 to
 include resolution still run for every request. The process keeps up to
 1,024 digests and counts, without manuscript text or paths.
 
+#### Opening a large project (#330)
+
+At `af498ebaf` on the same mini, use two copies of the #329 manuscript,
+one in the library (A), one opened in place (B). Give each 24 separate
+BibTeX files, a PNG, distinct section names, citation keys and first-page
+text. In each fresh isolated debug process open A, close it, inject B's
+folder request, then switch A/B twice. Neither project initially has a PDF.
+Time from the open request, insert a unique comment as soon as the loaded
+main document is editable and switch to split view. Check the last chapter
+and citation in the index, the rendered first page's text and all saved
+comments after close. Every open issued two compile requests, four source
+batches and 24 bibliography reads. B retained the trust prompt.
+
+Three alternating pairs ran offscreen with a timer standing in for suspended
+animation frames. Values are ms to first edit plus frame / queryable index /
+rendered PDF / span of bibliography reads. Columns follow A B A B A B.
+
+```text
+old 221/644/4643/34 241/838/3837/22 148/871/2870/29 161/896/2895/31 164/891/2892/27 404/836/3835/65
+new 214/434/4432/27 234/823/3823/20 137/896/2897/20 157/885/2885/22 150/874/2875/24 394/780/3783/61
+old 216/1409/4408/37 230/839/3838/24 241/894/2894/32 174/886/2887/27 177/889/2890/26 411/885/3885/60
+new 212/545/4544/33 246/814/3814/21 153/897/2897/20 161/887/2886/20 150/893/2893/20 548/892/3910/59
+old 214/1078/4076/39 238/797/3796/23 147/873/2872/30 157/891/2891/30 175/892/2893/31 403/837/3836/52
+new 210/1109/4108/32 231/659/3670/21 143/887/2887/21 164/889/2889/21 148/873/2871/23 215/838/3839/62
+```
+
+Publishing bibliographies once cut their median span from 30.5 to 21.5 ms.
+Median editable time on first library open fell from 149 to 144 ms and
+across 12 reopens from 151.5 to 133 ms. First-edit dispatch stayed at
+3 ms on cold opens and 1 ms on reopens. Linked reopens varied widely
+(134–394 vs 132–531 ms). Process launch through fixture setup before the
+first request took 1857/1576/1563 vs 6202/1593/1575 ms. These observations
+cannot establish a foreground startup, index or PDF speedup.
+
 ### Shared target directory and stale worktree test binaries
 
 Cargo defaults to `src-tauri/target`. When sharing `CARGO_TARGET_DIR` between
