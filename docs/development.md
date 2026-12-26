@@ -383,6 +383,44 @@ and lowers process priority for heavy steps.
 - Optional registry checks require network access. Use `pnpm audit --prod --audit-level high`
   or `cargo deny --workspace --all-features --config src-tauri/deny.toml check` as applicable.
 
+### Workspace measurements
+
+#### Project word counts (#329)
+
+From the repository root run
+`cargo test --release -p simpleafy-doctools --lib document_stats_benchmark -- --ignored --nocapture`.
+The fixture walks 259 files (1,680,606 bytes, 159,195 words). On the M2 mini
+at `ccf5955b9`, listing took 0.72 ms, reading 10.30 ms and counting 33.70 ms
+(medians). Three alternating pairs of ten warm runs gave the following
+end-to-end native medians in ms, excluding IPC.
+
+| Run | Original (range) | Reuse counts by content (range) |
+| --- | --- | --- |
+| 1 | 59.60 (56.85–61.47) | 29.16 (26.85–32.13) |
+| 2 | 62.11 (56.73–63.75) | 24.42 (24.22–25.11) |
+| 3 | 57.70 (56.43–60.23) | 28.06 (24.94–30.46) |
+
+For the editor replay use the [isolated debug app](../e2e/README.md),
+unminified Vite output and a local 55,512-word project with 24 included
+chapters. Open each of the first two chapters, append ` word` ten times
+35 ms after each frame with a 180 ms pause halfway, wait 1,150 ms, select
+the last five words for 200 ms and clear. Repeat three times. Time
+`document_stats` from the WebView fetch to response and count UTF-8
+payload bytes. Each row had four requests and 20,252 response bytes.
+
+| Round | Original ms | Changed ms | Request bytes, old / new |
+| --- | --- | --- | --- |
+| 1 | 124,118,123,131 | 38,44,35,38 | 57,100 / 57,092 |
+| 2 | 125,129,125,117 | 35,48,40,46 | 76,166 / 76,158 |
+| 3 | 125,136,127,118 | 33,44,30,50 | 76,366 / 76,358 |
+
+The project IDs differed by two bytes. All response fields, selection
+labels and library counts matched. Median request latency fell from 125 to
+39 ms. Across 60 edits per build, median dispatch stayed at 3 ms (ranges
+2–11 and 2–12), and the next frame at 4 ms (3–17 and 3–18). Reads and
+include resolution still run for every request. The process keeps up to
+1,024 digests and counts, without manuscript text or paths.
+
 ### Shared target directory and stale worktree test binaries
 
 Cargo defaults to `src-tauri/target`. When sharing `CARGO_TARGET_DIR` between

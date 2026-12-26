@@ -2018,7 +2018,26 @@ pub fn document_stats_for_text(text: &str) -> DocumentStats {
 }
 
 pub fn document_stats_for_path(_path: &str, text: &str) -> DocumentStats {
-    document_stats_for_text(text)
+    use simpleafy_core::content::ContentHash;
+    use std::sync::{Mutex, PoisonError};
+
+    // Only the counts are content-dependent. Always recheck reads and resolve includes.
+    static COUNTS: Mutex<BTreeMap<ContentHash, DocumentStats>> = Mutex::new(BTreeMap::new());
+    let key = ContentHash::digest(text.as_bytes());
+    if let Some(stats) = COUNTS
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .get(&key)
+    {
+        return *stats;
+    }
+    let stats = document_stats_for_text(text);
+    let mut counts = COUNTS.lock().unwrap_or_else(PoisonError::into_inner);
+    if counts.len() >= 1024 {
+        counts.clear();
+    }
+    counts.insert(key, stats);
+    stats
 }
 
 fn is_drive_prefixed(path: &str) -> bool {
@@ -3187,6 +3206,26 @@ mod tests {
     }
 
     #[test]
+    fn recount_tracks_includes_and_read_failures_with_unchanged_root_text() {
+        let project = project("stats-recount");
+        write(&project, "main.tex", b"Root.\\input{part.tex}");
+        write(&project, "part.tex", b"One two.");
+        let original = collect(&project, "main.tex");
+        assert_eq!(original.stats.words, 3);
+        write(&project, "part.tex", b"Changed.");
+        let changed = collect(&project, "main.tex");
+        assert_eq!(changed.stats.words, 2);
+        assert_eq!(changed.files[1].stats, document_stats_for_text("Changed."));
+        assert_eq!(collect(&project, "part.tex").stats, changed.files[1].stats);
+        std::fs::remove_file(project.root.join("part.tex")).unwrap();
+        let missing = collect(&project, "main.tex");
+        assert_eq!(missing.stats.words, 1);
+        assert_eq!(missing.unreadable, ["part.tex"]);
+        write(&project, "part.tex", b"One two.");
+        assert_eq!(collect(&project, "main.tex"), original);
+    }
+
+    #[test]
     fn missing_absolute_and_remote_includes_are_unreadable_by_name() {
         let project = project("stats-unreadable");
         write(
@@ -3430,7 +3469,7 @@ mod tests {
             let start = Instant::now();
             let result = collect(&project, "main.tex");
             samples.push(start.elapsed().as_secs_f64() * 1000.0);
-            assert_eq!(result.file_count, first.file_count);
+            assert_eq!(result, first);
         }
         let text_bytes: u64 = first
             .files
