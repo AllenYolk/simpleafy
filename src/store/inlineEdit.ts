@@ -51,7 +51,7 @@ interface InlineEditState {
   confirmRestatement: () => void;
   selectCandidate: (index: number | null) => void;
   fail: (msg: string) => void;
-  relocate: (from: number, to: number) => void;
+  relocate: (from: number, to: number, original?: string) => void;
   withdraw: () => void;
   reset: (outcome?: "accepted" | "applied") => void;
 }
@@ -227,8 +227,8 @@ export const useInlineEditStore = create<InlineEditState>((set) => ({
     if (active(session)) recordStatus(session, session.mode === "rewrite" ? "withdrawn" : "cancelled");
     set((st) => (active(st.session) ? { session: { ...st.session, phase: "error", error } } : st));
   },
-  relocate: (from, to) =>
-    set((st) => (st.session ? { session: { ...st.session, from, to } } : st)),
+  relocate: (from, to, original) =>
+    set((st) => (st.session ? { session: { ...st.session, from, to, original: original ?? st.session.original } } : st)),
   withdraw: () => {
     const session = useInlineEditStore.getState().session;
     if (active(session)) recordStatus(session, session.mode === "rewrite" ? "withdrawn" : "cancelled");

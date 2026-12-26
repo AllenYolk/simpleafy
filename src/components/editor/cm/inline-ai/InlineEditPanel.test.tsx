@@ -2,7 +2,9 @@
 import { Profiler } from "react";
 import { act, fireEvent, getDefaultNormalizer, render, screen, waitFor } from "@testing-library/react";
 import { EditorState } from "@codemirror/state";
+import { history, undo } from "@codemirror/commands";
 import { EditorView } from "@codemirror/view";
+import { remoteChange } from "@simpleafy/editor/collaboration";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import core from "@/i18n/locales/en/core.json" with { type: "json" };
 import en from "@/i18n/locales/en/editor.json" with { type: "json" };
@@ -70,6 +72,8 @@ vi.mock("@/components/ai/ModelSelector", () => ({
 import { resetProviderConfigCache } from "@/components/ai/provider-config";
 import { setEditorView } from "@/components/editor/cm/controller";
 import { InlineEditPanel } from "./InlineEditPanel";
+import { inlineDiffPlugin } from "./plugin";
+import { openInlineEditWithInstruction } from "./openSession";
 
 const inlineAi = en.inlineAi;
 const savedUi = en.savedInstructions;
@@ -126,6 +130,78 @@ afterEach(() => {
 });
 
 describe("InlineEditPanel", () => {
+  function previewRewrite() {
+    view?.destroy();
+    const editor = new EditorView({
+      doc: "Took 5 ms. Next.",
+      selection: { anchor: 0, head: 10 },
+      extensions: [inlineDiffPlugin, history()],
+      parent: document.body,
+    });
+    view = editor;
+    setEditorView(editor);
+    inline.runInlineCompletion.mockImplementationOnce(async ({ onToken }) => {
+      onToken("Took 9");
+      onToken("Took 5 s.");
+    });
+    act(() => { openInlineEditWithInstruction(editor, "Shorten"); });
+    return editor;
+  }
+
+  it("compares the completed rewrite locally, applies it once and allows undo", async () => {
+    const editor = previewRewrite();
+    const notice = await screen.findByRole("status");
+    expect(notice).toHaveTextContent("Before 5 ms");
+    expect(notice).toHaveTextContent("After 5 s");
+    expect(editor.state.doc.toString()).toBe("Took 5 ms. Next.");
+    fireEvent.click(screen.getByLabelText(inlineAi.accept));
+    expect(editor.state.doc.toString()).toBe("Took 5 s. Next.");
+    act(() => { undo(editor); });
+    expect(editor.state.doc.toString()).toBe("Took 5 ms. Next.");
+    expect(inline.runInlineCompletion).toHaveBeenCalledOnce();
+  });
+
+  it("refreshes the comparison for local edits and removes it on withdrawal", async () => {
+    const editor = previewRewrite();
+    await screen.findByText(inlineAi.checkChanges);
+    act(() => editor.dispatch({ changes: { from: 5, to: 6, insert: "7" } }));
+    expect(screen.getByRole("status")).toHaveTextContent("Before 7 ms");
+    act(() => editor.dispatch({ changes: { from: 5, to: 6, insert: "8" }, annotations: remoteChange.of(true) }));
+    expect(screen.getByText(inlineAi.withdrawn)).toBeInTheDocument();
+    expect(screen.queryByText(inlineAi.checkChanges)).toBeNull();
+    fireEvent.keyDown(window, { key: "Enter" });
+    expect(editor.state.doc.toString()).toBe("Took 8 ms. Next.");
+  });
+
+  it("clears the notice on retry and rejects the next candidate without writing", async () => {
+    const editor = previewRewrite();
+    await screen.findByText(inlineAi.checkChanges);
+    fireEvent.click(screen.getByLabelText(inlineAi.retry));
+    expect(screen.queryByText(inlineAi.checkChanges)).toBeNull();
+    inline.runInlineCompletion.mockImplementationOnce(async ({ onToken }) => onToken("Only 6 ms."));
+    fireEvent.click(screen.getByLabelText(inlineAi.submit));
+    expect(await screen.findByRole("status")).toHaveTextContent("After 6 ms");
+    fireEvent.click(screen.getByLabelText(inlineAi.reject));
+    expect(editor.state.doc.toString()).toBe("Took 5 ms. Next.");
+    expect(screen.queryByText(inlineAi.checkChanges)).toBeNull();
+    expect(inline.runInlineCompletion).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves no notice when switching to a wording-only rewrite", async () => {
+    const editor = previewRewrite();
+    await screen.findByText(inlineAi.checkChanges);
+    fireEvent.keyDown(window, { key: "Escape" });
+    inline.runInlineCompletion.mockImplementationOnce(async ({ onToken }) => onToken("Later."));
+    act(() => {
+      editor.dispatch({ selection: { anchor: 11, head: 16 } });
+      openInlineEditWithInstruction(editor, "Rephrase");
+    });
+    await screen.findByLabelText(inlineAi.accept);
+    expect(screen.queryByText(inlineAi.checkChanges)).toBeNull();
+    expect(inline.runInlineCompletion).toHaveBeenCalledTimes(2);
+    expect(editor.state.doc.toString()).toBe("Took 5 ms. Next.");
+  });
+
   it("leaves streamed text to CodeMirror and updates the controls when review starts", async () => {
     openSession();
     const onRender = vi.fn();
