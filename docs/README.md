@@ -32,7 +32,7 @@ If Simpleafy starts on a Mac it cannot run on, for example an Intel build or a M
 
 3. Press ⌘Enter to compile. The bundled compiler downloads missing packages on first use. Look for **1 Results** and **See Section 1.** in the PDF.
 4. Change `8\%` to `7\%` and press ⌘Enter again. Check that the PDF shows 7%. If the build fails, open **Logs** in the preview and fix the first error.
-5. Press ⌘K, choose **Export PDF…** and pick a destination outside the project.
+5. Press ⌘K, choose **Export PDF with history…** and pick a destination outside the project.
 
 For an existing paper, press ⇧⌘O and choose the folder containing the root file, bibliography and figures. If the wrong file compiles, right-click the root `.tex` file in the Explorer and choose **Set as main document**. See [compile targets](CompilationEngines.md) for projects with several documents.
 

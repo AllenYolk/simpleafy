@@ -95,7 +95,7 @@
       "label": "Equation"
     },
     "exportPdf": {
-      "label": "Export PDF…"
+      "label": "Export PDF with history…"
     },
     "exportZip": {
       "label": "Export source (.zip)…",

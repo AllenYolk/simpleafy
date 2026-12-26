@@ -4,11 +4,13 @@
 
 1. Press ⌘Enter and wait for the build to finish. Check the title, page count and final edits in the preview.
 2. If you see **Recompile to update PDF**, open **Logs** and fix the first error. A failed build can leave the previous PDF on screen.
-3. Press ⌘K, choose **Export PDF…** and save outside the project folder.
+3. Press ⌘K, choose **Export PDF with history…** and save outside the project folder.
 
-**Export PDF…** records the export in project history. If you save an older PDF, the confirmation tells you so. Exporting does not compile the paper.
+**Export PDF with history…** saves the compiled PDF and records the export in project history. If a new build replaces the PDF while you choose a location, check the preview and try again.
 
-The download button in either preview window saves the displayed PDF. In **More preview controls**, the action reads **Download PDF** or **Download stale, non-current PDF**. Use **Copy output path** to open the build output in another tool.
+In either preview window, **Save preview PDF (no history)…** saves a copy of the PDF on screen. For an older copy, choose **Save older PDF (no history)…**. Use **Copy output path** to open the build output in another tool.
+
+Both actions ask before writing an older PDF or saving after a failed build. Neither starts a compile.
 
 ## Send the LaTeX source
 

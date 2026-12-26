@@ -60,6 +60,7 @@ import {
   uint8ToBase64,
   writeBytesFile,
 } from "@/lib/tauri";
+import { confirmOlderPdf } from "@/features/export";
 import { pickSavePath } from "@/lib/native-file-dialog";
 import { downloadBytes } from "@/lib/download-blob";
 import {
@@ -825,6 +826,7 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
     displayedCheckpoint !== null &&
     displayedCheckpointCurrent;
   const pdfIsStale = viewerDocument !== null && !pdfIsCurrent;
+  const olderPdf = pdfIsStale || Boolean(retainedLoadFailure) || status === "error" || status === "unavailable";
   const displayedBytes = viewerDocument?.bytes ?? null;
   const syncTexAvailable = canUseSyncTexForCheckpoint(displayedCheckpoint);
   const annotationLayerRef = useRef<HTMLDivElement>(null);
@@ -961,12 +963,7 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
       }
       const filename = `${baseName}.${extension}`;
 
-      if (!isTauri()) {
-        downloadBytes(exportBytes, mimeType, filename);
-        return;
-      }
-
-      const destination = await pickSavePath({
+      const destination = isTauri() ? await pickSavePath({
         defaultPath: filename,
         filters: [
           {
@@ -974,8 +971,20 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
             extensions: [extension],
           },
         ],
-      });
+      }) : filename;
       if (!destination) return;
+      if (!isImage) {
+        const latest = useCompileStore.getState();
+        if (projectId !== useFilesStore.getState().projectId) return;
+        if (olderPdf || latest.pdfBytes !== displayedBytes || latest.status === "error" ||
+            latest.status === "unavailable" || !isCompileCheckpointCurrent(displayedCheckpoint)) {
+          if (!await confirmOlderPdf("preview") || projectId !== useFilesStore.getState().projectId) return;
+        }
+      }
+      if (!isTauri()) {
+        downloadBytes(exportBytes, mimeType, filename);
+        return;
+      }
       await writeBytesFile(destination, uint8ToBase64(exportBytes));
       const fileName =
         basename(destination) || (isImage ? "image.png" : "document.pdf");
@@ -1086,7 +1095,7 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
   };
   const downloadActionLabel = (): string => {
     if (isImage) return t(($) => $.preview.actions.downloadImage);
-    if (pdfIsStale) return t(($) => $.preview.actions.downloadStalePdf);
+    if (olderPdf) return t(($) => $.preview.actions.downloadStalePdf);
     return t(($) => $.preview.actions.downloadPdf);
   };
 

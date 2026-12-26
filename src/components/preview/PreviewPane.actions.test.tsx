@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   },
   notifyError: vi.fn(),
   logError: vi.fn(),
+  askInApp: vi.fn(),
   pickSavePath: vi.fn(),
   writeBytesFile: vi.fn(),
   saveFileBase64: vi.fn(),
@@ -111,6 +112,7 @@ vi.mock("@/lib/tauri", async (importOriginal) => ({
   pdfAnnotationsList: async () => ({ items: [], readOnly: false, setAside: false }),
   pdfAnnotationsAdd: mocks.pdfAnnotationsAdd,
 }));
+vi.mock("@/store/confirm-dialog", () => ({ askInApp: mocks.askInApp }));
 vi.mock("@/lib/native-file-dialog", () => ({ pickSavePath: mocks.pickSavePath }));
 vi.mock("@/lib/toast", () => ({ toast: mocks.toast, notifyError: mocks.notifyError }));
 vi.mock("@/lib/log", () => ({ logError: mocks.logError, logWarning: vi.fn() }));
@@ -244,6 +246,28 @@ describe("PreviewPane image projects", () => {
 });
 
 describe("PreviewPane downloads", () => {
+  it("asks before saving the original preview when a build replaces it during the picker", async () => {
+    await renderPane();
+    mocks.pickSavePath.mockImplementationOnce(async () => {
+      useCompileStore.setState({ pdfBytes: new Uint8Array([9]), lastCompileCheckpoint: checkpoint(2, 2) as never });
+      return "/tmp/preview.pdf";
+    });
+    mocks.askInApp.mockResolvedValueOnce(true);
+    await userEvent.click(previewMenuItem(enPreview.actions.downloadPdf));
+    await waitFor(() => expect(mocks.writeBytesFile).toHaveBeenCalledWith("/tmp/preview.pdf", "AQID"));
+    expect(mocks.askInApp).toHaveBeenCalledOnce();
+  });
+
+  it("cancels saving a failed build without a success message", async () => {
+    await renderPane();
+    act(() => useCompileStore.setState({ status: "error" }));
+    mocks.askInApp.mockResolvedValueOnce(false);
+    await userEvent.click(previewMenuItem(enPreview.actions.downloadStalePdf));
+    expect(mocks.askInApp).toHaveBeenCalledOnce();
+    expect(mocks.writeBytesFile).not.toHaveBeenCalled();
+    expect(mocks.toast.successUnique).not.toHaveBeenCalled();
+  });
+
   it("hands the PDF to the browser outside the desktop app", async () => {
     mocks.tauri.enabled = false;
     await renderPane({ projectName: "" });

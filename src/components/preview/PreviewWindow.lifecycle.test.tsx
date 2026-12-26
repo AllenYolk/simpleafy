@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   readCompiledPdf: vi.fn(),
   saveFileBase64: vi.fn(),
   writeBytesFile: vi.fn(),
+  askInApp: vi.fn(),
   pickSavePath: vi.fn(),
   downloadBytes: vi.fn(),
   closeWindow: vi.fn(async () => {}),
@@ -41,11 +42,12 @@ vi.mock("@/lib/tauri", () => ({
   readCompiledPdf: mocks.readCompiledPdf,
   saveFileBase64: mocks.saveFileBase64,
   writeBytesFile: mocks.writeBytesFile,
-  uint8ToBase64: () => "AQ==",
+  uint8ToBase64: (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)),
   pdfSyncStatus: async () => ({ enabled: false, path: null, failed: null, localOnly: false }),
   pdfSyncNoteSaved: async () => {},
   appendAppLog: vi.fn(async () => {}),
 }));
+vi.mock("@/store/confirm-dialog", () => ({ askInApp: mocks.askInApp }));
 vi.mock("@/lib/native-file-dialog", () => ({ pickSavePath: mocks.pickSavePath }));
 vi.mock("@/lib/download-blob", () => ({ downloadBytes: mocks.downloadBytes }));
 vi.mock("@/lib/log", () => ({ logError: vi.fn(), logWarning: vi.fn() }));
@@ -363,6 +365,33 @@ describe("detached preview actions", () => {
     await waitFor(() =>
       expect(mocks.downloadBytes).toHaveBeenCalledWith(expect.any(Uint8Array), "application/pdf", "chapters_논문.pdf"),
     );
+  });
+
+  it("asks before writing a detached preview after source edits or a failed build", async () => {
+    mocks.native = true;
+    await showDocument();
+    act(() => mocks.listeners.get("preview:workspace")?.({ payload: {
+      ...workspace, compileRevision: 1, status: "success", errors: [], pdfStale: true,
+    } }));
+    mocks.pickSavePath.mockResolvedValue("/tmp/older.pdf");
+    mocks.askInApp.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    await userEvent.click(previewMenuItem(enPreview.actions.downloadStalePdf));
+    expect(mocks.writeBytesFile).not.toHaveBeenCalled();
+    refresh({ ...compiling("alpha", 2, 2), status: "error" });
+    await userEvent.click(previewMenuItem(enPreview.actions.downloadStalePdf));
+    expect(mocks.writeBytesFile).toHaveBeenCalledExactlyOnceWith("/tmp/older.pdf", "AQ==");
+    expect(mocks.askInApp).toHaveBeenCalledTimes(2);
+  });
+
+  it("stops a detached save when the project changes during the picker", async () => {
+    mocks.native = true;
+    await showDocument();
+    mocks.pickSavePath.mockImplementationOnce(async () => {
+      mocks.listeners.get("preview:project")?.({ payload: { projectId: "beta" } });
+      return "/tmp/other.pdf";
+    });
+    await userEvent.click(previewMenuItem(enPreview.actions.downloadPdf));
+    expect(mocks.writeBytesFile).not.toHaveBeenCalled();
   });
 
   it("saves the download where the user picks and does nothing when cancelled", async () => {

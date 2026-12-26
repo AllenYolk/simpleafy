@@ -48,6 +48,7 @@ import {
   sameCompileOutput,
   type CompileSuccessCheckpoint,
 } from "@/lib/compile-checkpoint";
+import { confirmOlderPdf } from "@/features/export";
 import { pickSavePath } from "@/lib/native-file-dialog";
 import { exportFileStem } from "@/lib/path-utils";
 import {
@@ -747,23 +748,33 @@ export function PreviewWindow({
     if (previewDocument) unlockPdf(previewDocument.identity, t(($) => $.preview.window.unlocking));
   };
 
+  const olderPdf = Boolean(!disableNativeBridge && previewDocument && (
+    !checkpointMatchesCurrentState(previewDocument.checkpoint, compileState) ||
+    (workspace?.compileRevision === previewDocument.checkpoint?.outputRevision && workspace?.pdfStale) ||
+    retainedLoadFailure || artifactFailure
+  ));
+  const olderPdfRef = useRef(olderPdf);
+  olderPdfRef.current = olderPdf;
   const downloadDisplayedPdf = async () => {
     if (!previewDocument || exporting) return;
-    const stem = compileState?.identity.mainDocument.replace(/\.[^.]+$/u, "");
+    const stem = previewDocument.checkpoint?.mainDocument.replace(/\.[^.]+$/u, "");
     const filename = `${exportFileStem(stem, "document")}.pdf`;
     setExporting(true);
     setExportMessage("");
     try {
+      const destination = isTauri() ? await pickSavePath({
+        defaultPath: filename,
+        filters: [{ name: "PDF", extensions: ["pdf"] }],
+      }) : filename;
+      if (!destination || projectIdRef.current !== projectId) return;
+      if (olderPdf || olderPdfRef.current || previewDocumentRef.current !== previewDocument) {
+        if (!await confirmOlderPdf("preview") || projectIdRef.current !== projectId) return;
+      }
       if (!isTauri()) {
         downloadBytes(previewDocument.bytes, "application/pdf", filename);
         setExportMessage(t(($) => $.preview.window.downloadStarted));
         return;
       }
-      const destination = await pickSavePath({
-        defaultPath: filename,
-        filters: [{ name: "PDF", extensions: ["pdf"] }],
-      });
-      if (!destination) return;
       await writeBytesFile(
         destination,
         uint8ToBase64(previewDocument.bytes),
@@ -777,14 +788,6 @@ export function PreviewWindow({
     }
   };
 
-  const displayedIsCurrent = checkpointMatchesCurrentState(
-    previewDocument?.checkpoint ?? null,
-    compileState,
-  );
-  const displayedIsStale =
-    previewDocument !== null &&
-    !displayedIsCurrent &&
-    !disableNativeBridge;
   const copyPath = () => {
     if (disableNativeBridge || !isTauri()) return undefined;
     const shownDocument = previewDocument?.checkpoint?.mainDocument;
@@ -931,7 +934,7 @@ export function PreviewWindow({
   );
 
   const renderStaleNotice = () => (
-    (displayedIsStale || retainedLoadFailure || artifactFailure) &&
+    olderPdf &&
       previewDocument && (
         <output
           className="flex shrink-0 items-start gap-2 border-b border-amber-500/40 bg-amber-500/15 px-3 py-2 text-amber-950 dark:text-amber-100"
@@ -1019,7 +1022,7 @@ export function PreviewWindow({
             status={workspace?.status ?? "idle"}
             errors={workspace?.logCleared ? [] : (workspace?.errors ?? [])}
             compileTimeMs={workspace?.compileTimeMs ?? null}
-            stale={Boolean(displayedIsStale || retainedLoadFailure || artifactFailure)}
+            stale={olderPdf}
             hasDocument={Boolean(previewDocument)}
             onRecompile={() => void command({ action: "compile" })}
           />
@@ -1040,7 +1043,7 @@ export function PreviewWindow({
           exporting={exporting}
           exportDisplayedPreview={() => void downloadDisplayedPdf()}
           downloadActionLabel={() =>
-            displayedIsStale ? t(($) => $.preview.actions.downloadStalePdf) : t(($) => $.preview.actions.downloadPdf)}
+            olderPdf ? t(($) => $.preview.actions.downloadStalePdf) : t(($) => $.preview.actions.downloadPdf)}
           inverted={inverted}
           setInverted={setInverted}
           onCopyPath={copyPath()}

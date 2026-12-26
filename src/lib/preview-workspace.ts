@@ -3,6 +3,7 @@ import { emitTo } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   compileLogCleared,
+  isCompileCheckpointCurrent,
   useCompileStore,
   type CompileState,
   type LivePreviewState,
@@ -29,6 +30,7 @@ import { usePdfViewStore } from "@/store/pdf-view";
 import { offerTexSetupAfterSwitch } from "@/lib/latex-compile-actions";
 import { childWindowLabel, ownerWindowLabel } from "@/lib/child-windows";
 import { sendPreviewInverseFailure } from "@/lib/preview-forward";
+import { useProjectAnalysisStore } from "@/store/project-analysis";
 import { currentProjectSourcePaths } from "@/store/project-index";
 import { compilePathResolver } from "@/lib/compile-file-path";
 import { normalizeProjectPath } from "@/lib/project-intelligence/source";
@@ -43,6 +45,7 @@ export interface PreviewWorkspaceSnapshot extends
   projectId: string;
   projectName?: string;
   compileRevision: number;
+  pdfStale?: boolean;
   noMainDocument: boolean;
   systemTexLocked: boolean;
   logCleared?: boolean;
@@ -114,16 +117,19 @@ export function sendPreviewCommand(projectId: string, command: PreviewWorkspaceC
 export async function startPreviewWorkspaceBridge(): Promise<() => void> {
   if (!isTauri()) return () => {};
   const preview = childWindowLabel("preview");
+  let publishedCurrent = false;
   const publish = () => {
     const files = useFilesStore.getState();
     const projectId = files.projectId;
     if (!projectId || usePreviewDetachedStore.getState().projectId !== projectId) return;
     const compile = useCompileStore.getState();
+    publishedCurrent = isCompileCheckpointCurrent(compile.lastCompileCheckpoint);
     const previewState = previewWindowState(compile.status, compile.lastAttemptIdentity, compile.lastCompileCheckpoint, compile.failureReason);
     void emitTo(preview, "preview:workspace", {
       projectId, projectName: files.projectName, engine: files.engine, engineLoaded: files.engineLoaded, mainDoc: files.mainDoc,
       status: compile.status, log: compile.log, errors: compile.errors, diagnostics: compile.diagnostics,
       compileTimeMs: compile.compileTimeMs, compileRevision: compile.lastCompileCheckpoint?.outputRevision ?? 0,
+      ...(compile.lastCompileCheckpoint && !publishedCurrent ? { pdfStale: true } : {}),
       autoCompile: compile.autoCompile, compileMode: compile.compileMode,
       checkSyntaxBeforeCompile: compile.checkSyntaxBeforeCompile, stopOnFirstError: compile.stopOnFirstError,
       noMainDocument: effectiveMainDocMissing(resolveCompileTarget()),
@@ -232,6 +238,13 @@ export async function startPreviewWorkspaceBridge(): Promise<() => void> {
     if (timer !== undefined) return;
     timer = setTimeout(() => { timer = undefined; publish(); }, 100);
   };
+  const offAnalysis = useProjectAnalysisStore.subscribe((next, previous) => {
+    const revision = next.snapshot.identity.projectRevision;
+    if (revision === previous.snapshot.identity.projectRevision || !usePreviewDetachedStore.getState().projectId) return;
+    const checkpoint = useCompileStore.getState().lastCompileCheckpoint;
+    // Avoid resending the whole log on every edit while the preview remains stale.
+    if (checkpoint && isCompileCheckpointCurrent(checkpoint) !== publishedCurrent) schedule();
+  });
   const offCompile = useCompileStore.subscribe(schedule);
   const offRoots = useCompileRootStore.subscribe(schedule);
   const offDetached = usePreviewDetachedStore.subscribe(schedule);
@@ -251,5 +264,5 @@ export async function startPreviewWorkspaceBridge(): Promise<() => void> {
     const projectId = useFilesStore.getState().projectId;
     if (folderIsRestricted(next, projectId) !== folderIsRestricted(previous, projectId)) schedule();
   });
-  return () => { offRequest(); offCompile(); offRoots(); offDetached(); offFiles(); offAccess(); clearTimeout(timer); };
+  return () => { offRequest(); offAnalysis(); offCompile(); offRoots(); offDetached(); offFiles(); offAccess(); clearTimeout(timer); };
 }
