@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Cloud, Info } from "lucide-react";
 import type { DictionaryInfo } from "@simpleafy/backend-port";
 import type { ProofreadingDiagnostic, ProofreadingSurface } from "@simpleafy/editor";
 import { Button } from "@/components/ui/button";
-import { Popover } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -12,12 +11,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  collectProjectInfo,
-  type ProjectInfoSnapshot,
-} from "@/components/editor/project-info-data";
+import type { ProjectInfoSnapshot } from "./project-info-data";
 import { currentLocale } from "@/i18n";
-import { EMPTY_DOCUMENT_STATS } from "@/lib/document-stats";
 import { formatNumber } from "@/lib/intl";
 import { logError } from "@/lib/log";
 import {
@@ -538,46 +533,41 @@ function ProjectCodeSettings() {
 export function ProjectInfoContent({
   snapshot,
   surface,
+  retry,
 }: Readonly<{
   snapshot: ProjectInfoSnapshot | null;
+  retry?: () => void;
   surface: ProofreadingSurface;
 }>) {
   const { t } = useTranslation(["common", "editor"]);
   const activePath = useFilesStore((state) => state.activePath);
-  const stats = snapshot?.stats ?? EMPTY_DOCUMENT_STATS;
-
-  let rootSummary: string;
-  if (!snapshot) {
-    rootSummary = t(($) => $.editor.projectInfo.counting);
-  } else if (snapshot.fileCount > 1) {
-    rootSummary = t(($) => $.editor.projectInfo.fileSummary, {
-      count: snapshot.fileCount,
-      root: basename(snapshot.root),
-    });
-  } else {
-    rootSummary = basename(snapshot.root);
-  }
 
   return (
     <>
-      <p className="text-sm font-semibold text-foreground">{t(($) => $.editor.projectInfo.heading)}</p>
-      <p className="mt-0.5 truncate text-xs text-muted-foreground">{rootSummary}</p>
+      <h2 id="project-info-title" className="text-sm font-semibold text-foreground">{t(($) => $.editor.projectInfo.heading)}</h2>
+      {snapshot && (
+        <p className="mt-0.5 break-all text-xs text-muted-foreground">
+          {snapshot.fileCount > 1
+            ? t(($) => $.editor.projectInfo.fileSummary, { count: snapshot.fileCount, root: basename(snapshot.root) })
+            : basename(snapshot.root)}
+        </p>
+      )}
       <FolderSyncNote />
 
       {snapshot ? (
         <>
           <SectionLabel>{t(($) => $.editor.projectInfo.document)}</SectionLabel>
           <div className="divide-y divide-border/60">
-            <StatRow label={t(($) => $.editor.projectInfo.words)} value={stats.words} />
-            <StatRow indent label={t(($) => $.editor.projectInfo.inText)} value={stats.wordsInText} />
-            <StatRow indent label={t(($) => $.editor.projectInfo.inHeaders)} value={stats.wordsInHeaders} />
-            <StatRow indent label={t(($) => $.editor.projectInfo.outsideText)} value={stats.wordsOutsideText} />
-            <StatRow label={t(($) => $.editor.projectInfo.headers)} value={stats.headers} />
-            <StatRow label={t(($) => $.editor.projectInfo.figures)} value={stats.figures} />
-            <StatRow label={t(($) => $.editor.projectInfo.mathInline)} value={stats.mathInline} />
-            <StatRow label={t(($) => $.editor.projectInfo.mathDisplayed)} value={stats.mathDisplayed} />
-            <StatRow label={t(($) => $.editor.projectInfo.characters)} value={stats.characters} />
-            <StatRow label={t(($) => $.editor.projectInfo.lines)} value={stats.lines} />
+            <StatRow label={t(($) => $.editor.projectInfo.words)} value={snapshot.stats.words} />
+            <StatRow indent label={t(($) => $.editor.projectInfo.inText)} value={snapshot.stats.wordsInText} />
+            <StatRow indent label={t(($) => $.editor.projectInfo.inHeaders)} value={snapshot.stats.wordsInHeaders} />
+            <StatRow indent label={t(($) => $.editor.projectInfo.outsideText)} value={snapshot.stats.wordsOutsideText} />
+            <StatRow label={t(($) => $.editor.projectInfo.headers)} value={snapshot.stats.headers} />
+            <StatRow label={t(($) => $.editor.projectInfo.figures)} value={snapshot.stats.figures} />
+            <StatRow label={t(($) => $.editor.projectInfo.mathInline)} value={snapshot.stats.mathInline} />
+            <StatRow label={t(($) => $.editor.projectInfo.mathDisplayed)} value={snapshot.stats.mathDisplayed} />
+            <StatRow label={t(($) => $.editor.projectInfo.characters)} value={snapshot.stats.characters} />
+            <StatRow label={t(($) => $.editor.projectInfo.lines)} value={snapshot.stats.lines} />
             {snapshot.selectionWords !== null ? (
               <StatRow label={t(($) => $.editor.projectInfo.selection)} value={snapshot.selectionWords} />
             ) : null}
@@ -589,84 +579,48 @@ export function ProjectInfoContent({
               })}
             </p>
           ) : null}
-
-          <SectionLabel>
-            {activePath
-              ? t(($) => $.editor.projectInfo.proofreadingForFile, { name: basename(activePath) })
-              : t(($) => $.editor.projectInfo.proofreading)}
-          </SectionLabel>
-          <div className="divide-y divide-border/60">
-            <ProofreadingSection surface={surface} />
-          </div>
-          <ProjectSpellLanguage />
-          <ProjectCodeSettings />
-          <LanguageSetupNotice />
-          <LanguageServiceRefusalNotice />
-          <LanguageRuntimeNotice />
         </>
-      ) : (
-        <div className="py-6 text-center text-xs text-muted-foreground/70">
-          {t(($) => $.editor.projectInfo.countingDocument)}
+      ) : retry ? (
+        <div role="alert" className="space-y-2 pt-3 text-xs">
+          <p>{t(($) => $.editor.projectInfo.readFailed)}</p>
+          <Button size="sm" variant="outline" onClick={retry}>{t(($) => $.common.actions.retry)}</Button>
         </div>
+      ) : (
+        <p role="status" className="pt-3 text-xs text-muted-foreground">
+          {t(($) => $.editor.projectInfo.countingDocument)}
+        </p>
       )}
+
+      <SectionLabel>
+        {activePath
+          ? t(($) => $.editor.projectInfo.proofreadingForFile, { name: basename(activePath) })
+          : t(($) => $.editor.projectInfo.proofreading)}
+      </SectionLabel>
+      <div className="divide-y divide-border/60">
+        <ProofreadingSection surface={surface} />
+      </div>
+      <ProjectSpellLanguage />
+      <ProjectCodeSettings />
+      <LanguageSetupNotice />
+      <LanguageServiceRefusalNotice />
+      <LanguageRuntimeNotice />
     </>
   );
 }
 
-export function ProjectInfoButton({ surface }: Readonly<{ surface: ProofreadingSurface }>) {
-  const { t } = useTranslation(["common", "editor"]);
-  const [snapshot, setSnapshot] = useState<ProjectInfoSnapshot | null>(null);
+export function ProjectInfoIcon() {
   const setupOffered = useLanguageServiceSetupOffer() !== null;
   const refused = useLanguageServiceRefusal() !== null;
-  const generationRef = useRef(0);
-
-  const load = useCallback((open: boolean) => {
-    const generation = ++generationRef.current;
-    if (!open) return;
-    setSnapshot(null);
-    void collectProjectInfo()
-      .then((next) => {
-        if (generationRef.current === generation) setSnapshot(next);
-      })
-      .catch(() => {
-        if (generationRef.current === generation) {
-          setSnapshot({
-            root: "",
-            fileCount: 0,
-            unreadable: [],
-            stats: EMPTY_DOCUMENT_STATS,
-            files: [],
-            selectionWords: null,
-          });
-        }
-      });
-  }, []);
-
   return (
-    <Popover
-      ariaLabel={t(($) => $.editor.projectInfo.trigger)}
-      align="right"
-      closeOnClick={false}
-      className="w-64 p-3"
-      triggerClassName="h-auto w-full justify-start gap-2 rounded-sm px-2 py-1.5 text-sm"
-      trigger={
-        <>
-          <span className="relative inline-flex">
-            <Info className="size-4" />
-            {setupOffered || refused ? (
-              <span
-                data-testid="project-info-setup-marker"
-                aria-hidden="true"
-                className="absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-primary"
-              />
-            ) : null}
-          </span>
-          {t(($) => $.editor.projectInfo.trigger)}
-        </>
-      }
-      onOpenChange={load}
-    >
-      <ProjectInfoContent snapshot={snapshot} surface={surface} />
-    </Popover>
+    <span className="relative inline-flex">
+      <Info className="size-4" />
+      {setupOffered || refused ? (
+        <span
+          data-testid="project-info-setup-marker"
+          aria-hidden="true"
+          className="absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-primary"
+        />
+      ) : null}
+    </span>
   );
 }

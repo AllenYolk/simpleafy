@@ -137,6 +137,17 @@ describe("collectProjectInfo", () => {
     expect(snapshot.files).toHaveLength(2);
   });
 
+  it("does not replace the cached count with zero when the main file is unreadable", async () => {
+    const { useManuscriptMetaStore } = await import("@/store/manuscript-meta");
+    openProject();
+    useManuscriptMetaStore.getState().setWordCount("project-1", 42, 1);
+    bridge.documentStats.mockResolvedValueOnce({
+      root: "main.tex", fileCount: 0, stats: EMPTY_DOCUMENT_STATS, unreadable: ["main.tex"], files: [],
+    });
+    await expect(collectProjectInfo()).rejects.toThrow("main.tex");
+    expect(useManuscriptMetaStore.getState().getMeta("project-1")?.wordCount?.words).toBe(42);
+  });
+
   it("counts the active buffer alone without a project and never calls Rust", async () => {
     useFilesStore.setState({
       projectId: null,

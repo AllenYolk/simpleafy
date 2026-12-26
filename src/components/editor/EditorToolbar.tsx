@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -12,6 +12,7 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -19,7 +20,8 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { editorFind, getEditorView } from "./cm/controller";
 import { goToSyncTex } from "@/features/synctex";
 import { engineSyncsPath } from "@/lib/document-engine";
-import { ProjectInfoButton } from "@/components/editor/ProjectInfo";
+import { useSettingsStore } from "@/store/settings";
+import { ProjectInfoIcon } from "@/components/editor/ProjectInfo";
 import { useFilesStore } from "@/store/files";
 import { openLatexPackages } from "@/components/packages/open";
 import { cn } from "@/lib/utils";
@@ -165,6 +167,7 @@ export function EditorToolbar({
   showInsert?: boolean;
 }> = {}) {
   const { t } = useTranslation(["common", "editor"]);
+  const insertTrigger = useRef<HTMLButtonElement>(null);
   const [insertOpen, setInsertOpen] = useState(false);
   const projectKind = useFilesStore((s) => s.projectKind);
   const activePath = useFilesStore((s) => s.activePath);
@@ -193,6 +196,7 @@ export function EditorToolbar({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
+              ref={insertTrigger}
               data-testid="editor-insert-trigger"
               aria-label={insertLabel}
               onMouseDown={(e) => e.preventDefault()}
@@ -234,9 +238,15 @@ export function EditorToolbar({
                 onSelect={openLatexPackages}
               />
             )}
-            <ToolbarMenuHost>
-              <ProjectInfoButton surface="source" />
-            </ToolbarMenuHost>
+            <DropdownMenuItem
+              onSelect={() => {
+                insertTrigger.current?.focus();
+                useSettingsStore.getState().setWordCountOpen(true);
+              }}
+            >
+              <ProjectInfoIcon />
+              {t(($) => $.editor.projectInfo.trigger)}
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       )}

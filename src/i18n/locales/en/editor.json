@@ -287,6 +287,7 @@
     "trigger": "Project info",
     "heading": "Project info",
     "counting": "Counting…",
+    "readFailed": "Could not read the document for word count.",
     "countingDocument": "Counting the document…",
     "fileSummary_one": "{{root}} · {{count}} file",
     "fileSummary_other": "{{root}} · {{count}} files",

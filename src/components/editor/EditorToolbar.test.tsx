@@ -29,6 +29,7 @@ vi.mock("@/components/editor/project-info-data", () => ({
   collectProjectInfo: collectProjectInfoMock,
 }));
 
+import { WordCountModal } from "./WordCountModal";
 import { EditorToolbar, IconBtn } from "./EditorToolbar";
 
 class ResizeObserverStub {
@@ -90,7 +91,7 @@ describe("EditorToolbar (#222 consolidated header tools)", () => {
     openInsertMenu();
     expect(screen.getByRole("menuitem", { name: "Insert figure" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "LaTeX packages" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Project info")).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Project info" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("menuitem", { name: "LaTeX packages" }));
     expect(actions.packages).toHaveBeenCalledOnce();
@@ -134,57 +135,20 @@ describe("EditorToolbar (#222 consolidated header tools)", () => {
     openInsertMenu();
     expect(screen.queryByRole("menuitem", { name: "Insert figure" })).toBeNull();
     expect(screen.getByRole("menuitem", { name: "LaTeX packages" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Project info")).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Project info" })).toBeInTheDocument();
   });
 
-  it("counts the document only when the Project info panel is opened", async () => {
-    render(<EditorToolbar />);
+  it("opens full project details from Insert and returns focus on Escape", async () => {
+    render(<><EditorToolbar /><WordCountModal /></>);
     expect(collectProjectInfoMock).not.toHaveBeenCalled();
-
     openInsertMenu();
-    fireEvent.click(screen.getByLabelText("Project info"));
-
-    expect(collectProjectInfoMock).toHaveBeenCalledOnce();
-    expect(await screen.findByText("81,028")).toBeInTheDocument();
-    expect(screen.getByText("book.tex · 3 files")).toBeInTheDocument();
-  });
-
-  it("breaks the word total down into text, headers, and outside-text rows", async () => {
-    render(<EditorToolbar />);
-    openInsertMenu();
-    fireEvent.click(screen.getByLabelText("Project info"));
-
-    expect(await screen.findByText("11,960")).toBeInTheDocument();
-    for (const label of ["In text", "In headers", "Outside text", "Figures", "Math displayed"]) {
-      expect(screen.getByText(label)).toBeInTheDocument();
-    }
-  });
-
-  it("adds a Selection row only when the editor has a selection", async () => {
-    collectProjectInfoMock.mockResolvedValue({ ...SNAPSHOT, selectionWords: 12 });
-    const { unmount } = render(<EditorToolbar />);
-    openInsertMenu();
-    fireEvent.click(screen.getByLabelText("Project info"));
-    expect(await screen.findByText("Selection")).toBeInTheDocument();
-    unmount();
-
-    collectProjectInfoMock.mockResolvedValue(SNAPSHOT);
-    render(<EditorToolbar />);
-    openInsertMenu();
-    fireEvent.click(screen.getByLabelText("Project info"));
-    await waitFor(() => expect(screen.getByText("Words")).toBeInTheDocument());
-    expect(screen.queryByText("Selection")).not.toBeInTheDocument();
-  });
-
-  it("falls back to empty statistics when project counting fails", async () => {
-    collectProjectInfoMock.mockRejectedValue(new Error("count failed"));
-    render(<EditorToolbar />);
-
-    openInsertMenu();
-    fireEvent.click(screen.getByLabelText("Project info"));
-
-    await waitFor(() => expect(screen.getByText("Words")).toBeInTheDocument());
-    expect(screen.getAllByText("0").length).toBeGreaterThan(1);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Project info" }));
+    expect(await screen.findByText("book.tex · 3 files")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Project info" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Close" })).toHaveFocus());
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByTestId("editor-insert-trigger")).toHaveFocus();
   });
 });
 
