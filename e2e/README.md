@@ -153,6 +153,55 @@ needed another build, and the final canvas matched that edit. No redundant
 automatic start was reproduced. Keep the existing debounce, request coalescing
 and global lock. There is no production change or speedup claim.
 
+#### Incremental builds for #327
+
+The [stage samples](compile-incremental.csv) use the same isolated bundle,
+inputs and single-worker settings as #326. Each timed build reports the final
+request. Stage durations use receipt of the first Tectonic log messages for
+TeX, BibTeX, the first rerun, xdvipdfmx and writing artifacts. Preparation
+starts at IPC and includes process startup. Rerun includes all subsequent TeX
+passes. Finish includes writes, output checks, diagnostics and IPC delivery up
+to the PDF read. Batched delivery can put adjacent messages in one millisecond.
+The resource columns cover the whole observation through checkpoint settlement.
+
+Five warm samples per row. Durations are medians in ms. Ready and total CPU
+include min–max. Peak CPU and RSS are maxima. The timing columns are separate
+medians and may not add up.
+
+| Article and input | Request | Prep | TeX | Bib | Rerun | PDF | Finish | Ready | CPU ms | Avg / peak % | RSS MiB | Caret | Canvas |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| short clean | 26 | 70 | 28 | 0 | 43 | 79 | 24 | 272 (237–276) | 1010 (490–1020) | 50 / 201 | 924 | 20 | 627 |
+| short same | 18 | 78 | 28 | 1 | 23 | 79 | 25 | 258 (214–278) | 1050 (410–1140) | 53 / 256 | 934 | 20 | 611 |
+| short sentence | 62 | 79 | 28 | 0 | 22 | 80 | 23 | 289 (232–301) | 1120 (520–1270) | 56 / 268 | 934 | 21 | 664 |
+| short bibliography | 25 | 76 | 28 | 1 | 22 | 79 | 24 | 256 (215–282) | 1000 (550–1390) | 53 / 290 | 931 | 20 | 618 |
+| long clean | 31 | 133 | 43 | 0 | 75 | 84 | 26 | 361 (349–419) | 2190 (2050–2340) | 109 / 285 | 1367 | 23 | 1130 |
+| long same | 25 | 175 | 4 | 0 | 3 | 79 | 20 | 318 (308–377) | 2150 (1940–2360) | 114 / 283 | 1376 | 33 | 1093 |
+| long sentence | 76 | 125 | 54 | 0 | 3 | 78 | 23 | 356 (347–422) | 2510 (2370–2680) | 127 / 339 | 1381 | 170 | 1175 |
+| long bibliography | 27 | 120 | 50 | 0 | 40 | 82 | 28 | 314 (311–321) | 2050 (1600–2460) | 105 / 263 | 1389 | 20 | 1079 |
+
+One Tectonic process ran in each case, with one built-in BibTeX pass and no
+external Biber. After a sentence edit the internal engine median was 206 ms
+(short) and 259 ms (long), compared with 221 and 299 ms from scratch. The
+median request-to-read time outside that clock was 25 and 26 ms for the edit.
+A long-article log can arrive after the sampled engine start. This inflates
+Prep and compresses the TeX intervals, particularly on slow editor frames.
+Use the internal clock for attribution. The PDF conversion interval alone was
+around 80 ms on the short article.
+
+The second TeX run consumes the freshly generated bibliography. A clean build
+also reruns after the auxiliary file changes. No second tool launch or safely
+removable pass was found. Keep dependency checks, engine flags and build locks
+unchanged. No before/after speedup is claimed.
+
+After timing, the test breaks the included file, checks for diagnostics, fixes
+the file and compares incremental recovery with a clean build. Both articles
+matched on page count, full text including the revised reference, diagnostics
+and forward/inverse SyncTeX. Both exports matched the preview bytes for their
+respective builds. Native E2E and the focused 147 nextest cases plus the
+offline Tectonic project publication case passed. Running the Rust tests
+together under libtest had exposed a shared login-environment fixture in
+the argument test. Use nextest for per-test process isolation.
+
 ### Editor performance
 
 Run the book-scale editor performance gate independently:

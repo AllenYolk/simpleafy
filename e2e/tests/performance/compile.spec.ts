@@ -1,5 +1,5 @@
-import { appendFileSync } from "node:fs";
-import { test } from "../../fixtures";
+import { appendFileSync, readFileSync } from "node:fs";
+import { expect, test } from "../../fixtures";
 import { createBlankProject, replaceEditorSource, writeProjectText } from "../../helpers";
 
 const output = process.env.COMPILE_SAMPLES;
@@ -49,7 +49,14 @@ for (const size of ["short", "long"]) {
         }
       });
       await events.listenHere("compile:log", ({payload}) => {
-        if (probe.row) probe.transcript += payload;
+        if (!probe.row) return;
+        probe.transcript += payload;
+        for (const [phase, pattern] of Object.entries({
+          tex: "Running TeX", bib: "Running BibTeX", rerun: "Rerunning TeX",
+          pdf: "Running xdvipdfmx", write: "note: Writing "
+        })) {
+          if (payload.includes(pattern)) probe.row.phases[phase] ??= Date.now();
+        }
       });
       const send = window.fetch;
       window.fetch = function(url, options) {
@@ -57,7 +64,10 @@ for (const size of ["short", "long"]) {
         if (probe.row && String(url).startsWith("ipc:")) {
           const row = probe.row;
           row.calls[cmd] = (row.calls[cmd] || 0) + 1;
-          if (cmd === "compile_project") row.request = Date.now();
+          if (cmd === "compile_project") {
+            row.request = Date.now();
+            row.phases = {};
+          }
           if (cmd === "read_compiled_pdf") row.read = Date.now();
         }
         return send.call(this, url, options);
@@ -196,6 +206,38 @@ Draft0. See \cite{k}.
         if (row.calls.compile_project !== expected) throw Error(result);
         appendFileSync(output!, JSON.stringify({ size, round, scenario, ...row }) + "\n");
       }
+    }
+    // Compare actual artifacts outside the timed samples. A failed include must not poison the next run.
+    await writeProjectText(page, "body.tex", String.raw`\MissingCompileProbeCommand`);
+    await page.evaluate(`window.probe.store.getState().recompile().then(result => {
+      if (result?.ok !== false || !result.errors.length) throw Error("missing failure diagnostics");
+      return true;
+    })`);
+    await writeProjectText(page, "body.tex", "Recovered body. " + body);
+    const dest = output + "." + size + ".pdf";
+    for (const fromScratch of [false, true]) {
+      const bytes = await page.evaluate<string>(`(async () => {
+        const { store, tauri } = window.probe;
+        const result = await store.getState().recompile({ fromScratch: ${fromScratch} });
+        if (!result?.ok) throw Error(store.getState().log.slice(-800));
+        const { pdfBytes, diagnostics, lastCompileCheckpoint } = store.getState();
+        const { projectId, mainDocument } = lastCompileCheckpoint;
+        const hit = await tauri.synctexForward(projectId, mainDocument, mainDocument, 3);
+        if (hit?.page !== 1) throw Error("missing SyncTeX location");
+        const back = await tauri.synctexInverse(projectId, mainDocument, hit.page,
+          hit.x + hit.width / 2, hit.y + hit.height / 2);
+        if (back?.file !== mainDocument || back.line !== 3) throw Error(JSON.stringify({hit,back}));
+        const { text, pageCount } = await window.__e2ePdfProbe();
+        if (!text.includes("Recovered body") || !text.includes("Draft${draft}.")
+          || !text.includes("Ref${ref}") || text.includes("[?]")) throw Error(text.slice(0,250));
+        const actual = JSON.stringify({ text, pageCount, diagnostics, hit, back });
+        if (${fromScratch} && actual !== window.probe.recovered) throw Error("clean build differs");
+        window.probe.recovered = actual;
+        const path = await tauri.grantTestSavePath(${JSON.stringify(dest)});
+        await tauri.exportPdf(projectId, path);
+        return tauri.uint8ToBase64(pdfBytes);
+      })()`);
+      expect(readFileSync(dest).equals(Buffer.from(bytes, "base64"))).toBe(true);
     }
     if (size !== "long" || !shortProject) return;
     const label = await page.evaluate<string>(`window.__TAURI_INTERNALS__.invoke("window_open_new",
