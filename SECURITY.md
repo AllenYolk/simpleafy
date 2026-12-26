@@ -1,63 +1,23 @@
-# Security Policy
+# Security policy
 
-Simpleafy is a local-first desktop app: your documents, Git hosting tokens, and AI
-API keys live on your machine. We take the integrity of that boundary seriously.
+## Report a vulnerability privately
 
-## Reporting a vulnerability
+Please keep security reports out of public issues, discussions, pull requests and crash reports.
 
-**Please do not report security issues in public GitHub issues, discussions, or
-pull requests.**
+Use **Security → Report a vulnerability** on [this repository](https://github.com/AllenYolk/simpleafy/security) if available. If the button is missing, contact the maintainer privately using the email listed on [AllenYolk's GitHub profile](https://github.com/AllenYolk). Start with a short description and ask how to share sensitive details.
 
-Instead, use GitHub's private vulnerability reporting:
+Include the affected commit or version, macOS version, impact and reproduction steps using a synthetic project. Remove manuscript content, credentials, authorization codes, MCP tokens, account names and identifying paths. We aim to acknowledge reports within 72 hours. Tell us if you prefer to remain anonymous.
 
-1. Go to the repository's **Security** tab → **Report a vulnerability**
-   (or open <https://github.com/AllenYolk/simpleafy/security/advisories/new>).
-2. Describe the issue, the affected version/commit, and reproduction steps.
+## Scope and supported versions
 
-We aim to acknowledge a report within **72 hours** and to ship a fix or
-mitigation for confirmed high-severity issues as quickly as we reasonably can.
-We'll credit you in the release notes unless you'd prefer to stay anonymous.
+Security fixes target `main`. Only the most recent release is supported once one is available. For a source build, include the output of `git rev-parse HEAD`.
 
-## Scope - what we especially care about
+Reports of unintended reads or writes, unsafe command execution, credential disclosure or script injection are especially useful. Include how the project was opened, its trust state, the compiler, any agent permissions and whether the issue involved a preview or an external client.
 
-Because the frontend can drive privileged Rust commands, we're most interested
-in reports about:
+## Trust boundaries
 
-- **Path/sandbox escapes** - reading, writing, or deleting files outside a
-  project directory (e.g. via crafted paths or project ids, symlinks, or
-  traversal). File access is meant to stay within `~/.simpleafy/projects/<id>/`.
-- **Command execution** - getting the app to run arbitrary programs or shell
-  commands.
-- **Secret exposure** - leaking stored Git hosting tokens or AI API keys (from
-  encrypted local storage, process arguments, logs, or the network).
-- **Webview escapes / XSS** - script injection via rendered AI output, compile
-  logs, PDF content, or file contents, bypassing the app's Content Security
-  Policy.
-
-## Known limitations (by design, for now)
-
-These are documented trade-offs, not vulnerabilities - though we welcome help
-improving them:
-
-- **Secrets at rest** - AI provider credentials, Git hosting tokens, and MCP tokens
-  are stored as AES-256-GCM authenticated ciphertext under `~/.simpleafy/`.
-  Ciphertext files, the separate encryption key, and the shared lock file are
-  restricted to the current OS user. This prevents plaintext disclosure from
-  configuration files, logs, process arguments, and casual filesystem
-  inspection.
-- **Same-user compromise** - the encryption key and ciphertext are available
-  to the same OS account. A malicious process already running as that user may
-  be able to read both. The encrypted local store is not equivalent to hardware
-  backed storage or isolation from same-user processes.
-- **Unsigned builds** - release binaries for macOS and Windows are not yet
-  code-signed or notarized.
-
-## Supported versions
-
-Simpleafy is pre-1.0. Security fixes are applied to the `main` branch and shipped
-in the next release; only the latest release is supported.
-
-| Version | Supported |
-| --- | --- |
-| latest release | ✅ |
-| older releases | ❌ |
+- **Files.** Library projects normally live under `~/.simpleafy/projects/`. Opening another folder in place permits changes to the original files. Review unfamiliar projects before granting trust, allowing shell escape or enabling command-line tools.
+- **Agents.** [Edit scope](docs/agent-edit-scope.md) governs which changes the app keeps after a turn. Agents can read files and execute commands under their own permissions. A project snapshot cannot undo all side effects.
+- **Credentials.** The app stores provider keys, Git hosting tokens and MCP secrets in encrypted files in its data folder. The local encryption key is available to the same OS account. Treat the whole folder and its backups as sensitive. Cloud sync credentials use the macOS Keychain.
+- **Reports.** Opening a crash report sends a redacted draft to GitHub before submission. See [Privacy](docs/Privacy.md) for details and network controls.
+- **Builds.** A local ad-hoc signature does not identify a distributor. See the [distribution guide](docs/development.md#distribution-developer-id-and-notarization) for Developer ID signing and notarization.

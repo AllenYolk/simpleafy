@@ -1,6 +1,8 @@
 # The `simpleafy` command
 
-Move Simpleafy to **Applications**. Open **Settings → General → System integration** and click **Install** next to **Terminal command**. Open a new terminal and run `simpleafy --version`. Use **Update** if the command points to an older copy.
+For a source checkout, follow [Run the CLI from source](developer/README.md#command-line) to find the development compiler tools. When pairing with `pnpm tauri dev`, set `SIMPLEAFY_DATA_DIR="$HOME/.simpleafy-dev"` in the CLI environment unless you chose a different directory for the app. Otherwise the CLI reads the installed app's settings. The examples below use the installed command.
+
+For an installed build, move Simpleafy to **Applications**. Open **Settings → General → System integration** and click **Install** next to **Terminal command**. Open a new terminal and run `simpleafy --version`. Use **Update** if the command points to an older copy.
 
 Run commands in the folder containing the manuscript. To work from another directory, add `-C` and the project path, as in `simpleafy -C ~/Papers/draft compile`.
 

@@ -1,24 +1,20 @@
 # Simpleafy user guide
 
-Simpleafy runs on Macs with Apple silicon with macOS 11 or later. Open the disk image, drag **Simpleafy** to **Applications**, then launch it from there. For a source checkout, follow [Build from source](../README.md#build-from-source).
+Simpleafy is an English-language LaTeX editor for Apple silicon Macs running macOS 11 or later. [Build from source](../README.md#build-from-source) to try the current version. The project has no published installer yet.
 
 ## First launch
 
-Simpleafy is not notarized by Apple yet, so macOS asks you to confirm that you trust it the first time you open it. The alert says that the developer cannot be verified, or that Apple could not check the app for malicious software. The exact wording depends on your macOS version.
+If you started the app with `pnpm tauri dev`, keep the terminal running and skip to [your first PDF](#compile-your-first-pdf). In that mode, the data directory defaults to `~/.simpleafy-dev`. The paths below describe the installed app with default settings.
 
-1. Click **Cancel** in the alert. Keep the app in **Applications**.
-2. Open **System Settings → Privacy & Security** and scroll down to **Security**. On macOS 11 or 12, open **System Preferences → Security & Privacy → General** instead.
-3. Click **Open Anyway** next to Simpleafy, then click **Open** in the alert that returns.
+If you made a [local disk image](development.md#local-ad-hoc-release), open it and drag **Simpleafy** to **Applications**. The local build is not notarized. If macOS cannot verify the developer, only proceed if you trust the source and can verify the build. Follow [Apple's guidance on opening apps](https://support.apple.com/en-us/102445). Stop if macOS reports malware or a damaged app.
 
-macOS remembers the choice, so later launches open Simpleafy directly. **Open Anyway** appears only after you have tried to open the app, so launch it once more if you do not see the button. [Apple's guide to opening apps](https://support.apple.com/en-us/102445) describes the same steps.
-
-When Simpleafy is signed with a Developer ID and notarized, this alert no longer appears.
-
-If Simpleafy starts on a Mac it cannot run on, for example an Intel build or a Mac older than macOS 11, it shows an alert that names the requirement. A Mac that cannot run an Apple silicon app at all is stopped by macOS before Simpleafy starts.
+You can skip AI setup and cloud sync. For a confidential paper, read [Privacy](Privacy.md) first. When you open an existing folder, autosave writes to the original files.
 
 ## Compile your first PDF
 
-1. In the library, click **New project** (the **+** button). Choose **New project** in the dialog, name it `First draft`, then click **Create project**.
+If **Welcome to Simpleafy** appears, press Esc or click **Skip** to reach the library. **Show me around** starts a tour. **Open folder** opens an existing manuscript in place.
+
+1. In the library, click **New project** on the empty screen or use the **+** button. Choose **New project** in the dialog, name it `First draft`, then click **Create project**.
 2. Open `main.tex` and replace the starter text with this example.
 
    ```tex
@@ -31,7 +27,7 @@ If Simpleafy starts on a Mac it cannot run on, for example an Intel build or a M
    ```
 
 3. Press ⌘Enter to compile. The bundled compiler downloads missing packages on first use. Look for **1 Results** and **See Section 1.** in the PDF.
-4. Change `8\%` to `7\%` and press ⌘Enter again. Check that the PDF shows 7%. If the build fails, open **Logs** in the preview and fix the first error.
+4. Change `8\%` to `7\%` and press ⌘Enter again. Check that the PDF shows 7%. If the build fails, click **Failed** in the preview to jump to the first error or open **Logs**.
 5. Press ⌘K, choose **Export PDF with history…** and pick a destination outside the project.
 
 For an existing paper, press ⇧⌘O and choose the folder containing the root file, bibliography and figures. If the wrong file compiles, right-click the root `.tex` file in the Explorer and choose **Set as main document**. See [compile targets](CompilationEngines.md) for projects with several documents.
@@ -51,28 +47,28 @@ For an existing paper, press ⇧⌘O and choose the folder containing the root f
 | Continue on a second Mac | [Cloud sync and integrations](Integrations.md) |
 | Check anonymity, page limits and files for submission | [Preflight](Preflight.md) · [Export](Export.md) |
 | Run commands or connect an external AI client | [CLI](cli.md) · [MCP](mcp.md) |
-| See what can leave your Mac and what never does | [Privacy](Privacy.md) |
+| Check when data leaves your Mac | [Privacy](Privacy.md) |
 
 ## Updates, your data and backups
 
-Simpleafy does not update itself. There is no updater and no background download. To update, install a newer build over the one in **Applications**. Your projects, settings and checkpoints stay where they are.
+Simpleafy has no automatic updater. For a source checkout, update your branch, reinstall the locked dependencies and refresh both [compiler tools](../README.md#build-from-source) before rebuilding. To replace an installed copy, quit the app first. Back up your data before updating.
 
-Library projects live in `~/.simpleafy/projects`, and the checkpoints of every project live in `~/.simpleafy/checkpoints`. A folder you opened in place stays where it is. Simpleafy only remembers it.
+Library projects live in `~/.simpleafy/projects`, and the checkpoints of every project live in `~/.simpleafy/checkpoints`. A folder opened in place stays at its original path. Changes are written there.
 
-Nothing is backed up automatically. Simpleafy does not copy a project anywhere unless you ask it to:
+Local [checkpoints](Checkpoints.md) help undo edits, but they share your Mac with the original files. Keep a separate backup.
 
 - [Cloud sync](Integrations.md) copies library projects to storage you choose. It mirrors changes, including deletions, so it is not a backup.
 - [Export a source ZIP](Export.md#send-the-latex-source) or a [checkpoint archive](Checkpoints.md#back-up-the-history) to keep a copy somewhere else.
 
-Use Time Machine, or copy `~/.simpleafy` yourself, if you want a backup of everything Simpleafy keeps. Back up every folder you opened in place as well. Those files live outside `~/.simpleafy`, and checkpoints skip some of them.
+Back up the data directory and any folders opened in place. For a manual copy, quit Simpleafy first and protect the backup like the original. The data directory includes [encrypted credentials and their key](Privacy.md#local-data-and-credentials). Backing it up alone misses external projects, Keychain entries and some interface preferences.
 
 ## Reset and uninstall
 
 Simpleafy keeps projects, settings and saved credentials outside the app, so moving the app to the Trash leaves them on your Mac.
 
-To start over while keeping the app, open **Settings → Data Storage** and empty the **Recycle Bin**, then use **Reset to defaults** in each settings section you want to clear. Deleting a library project only moves it to the Recycle Bin until you empty it.
+To reset preferences, use **Reset to defaults** in the relevant settings section. Deleted library projects stay in **Settings → Data Storage → Recycle Bin** until permanently removed. Emptying the bin also deletes their checkpoints.
 
-To remove Simpleafy completely, quit the app, drag it to the Trash, then delete what it left behind:
+Before deleting anything, back up the projects and checkpoints you want to keep. Remove the optional command and Finder action in Settings while the app is still installed. Then quit Simpleafy and drag it to the Trash. Only remove the data below if you want to erase it.
 
 | What stays behind | Where | How to remove it |
 | --- | --- | --- |
@@ -82,6 +78,8 @@ To remove Simpleafy completely, quit the app, drag it to the Trash, then delete 
 | Optional TexLab download | `~/Library/Application Support/io.github.allenyolk.simpleafy/language-servers` | Delete the folder. |
 | Optional terminal command | `/usr/local/bin/simpleafy`, or `~/.local/bin/simpleafy` when `/usr/local/bin` is not writable | Choose **Remove** next to **Terminal command** in **Settings → General → System integration** before you delete the app, or delete the file. |
 | Optional Finder Quick Action | `~/Library/Services/Open in Simpleafy.workflow` | Choose **Remove** next to **Finder Quick Actions** in **Settings → General → System integration**, or delete the workflow. |
+
+If you ran `pnpm tauri dev`, quit it and check `~/.simpleafy-dev` (or your custom `SIMPLEAFY_DATA_DIR`) and `~/Library/WebKit/simpleafy-desktop` separately. Back up any projects there. Removing the checkout alone leaves this data in place.
 
 Folders you opened in place stay where they are. Removing one from the library only disconnects it.
 

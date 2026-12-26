@@ -7,13 +7,12 @@ backend owns filesystem access, compiler selection and process execution.
 
 Simpleafy targets Apple Silicon Macs and an English interface. For the supported
 features and scope contract, see the [product specification](../SPEC.md).
-For branch ownership, required checks, GitHub write boundaries and delivery,
-follow the [agent workflow](agents/workflow.md).
+For your first checkout, start with [Build from source](../README.md#build-from-source). Contributors can follow [Contributing](../CONTRIBUTING.md). Maintainer agents use the [delivery workflow](agents/workflow.md).
 
-Use `nvm use` to select [the pinned Node version](../.nvmrc) and make sure
+If you use nvm, run `nvm install` in the checkout, then `nvm use` to select [the pinned Node version](../.nvmrc) and make sure
 pnpm is on that version's PATH. The package manager version lives in
 [package.json](../package.json). Rustup reads [rust-toolchain.toml](../rust-toolchain.toml).
-Install cargo-nextest for Rust tests.
+For Rust tests, install `cargo-nextest` and make `python3` available on PATH.
 
 The fork baseline is `b062026` (see [NOTICE](../NOTICE)). If an upstream
 remote is configured, keep it read-only. Bring over individual fixes with
@@ -27,6 +26,8 @@ Target `AllenYolk/simpleafy` explicitly for issues and PRs.
   The lockfile pins the archive hash.
 - Pass the target triple to both sidecar scripts. Running them without arguments
   can print usage and exit successfully without fetching anything.
+- On a cache miss, the Biber script can print `mirror download failed` even when no mirror is set. It tries SourceForge next. Check the final exit status and output path. Stop if the checksum fails.
+- Vite can reach the Node heap limit during production builds. The local gate allows 6 GiB. For a manual build, use `NODE_OPTIONS=--max-old-space-size=6144 pnpm build` or set the same option for `pnpm tauri build` if your Mac has enough memory.
 - A first desktop build downloads and compiles the Rust dependencies. Allow
   time for linking. `pnpm tauri dev` launches the app after linking.
 - The standalone command is `simpleafy`. The helper inside Simpleafy.app is
@@ -48,7 +49,7 @@ earlier releases outside Cargo's generated bundle directory.
 ```bash
 (
   set -eu
-  pnpm tauri build --bundles app --no-sign
+  NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=6144}" pnpm tauri build --bundles app --no-sign
   APP="${CARGO_TARGET_DIR:-src-tauri/target}/release/bundle/macos/Simpleafy.app"
   OUT=$(mktemp -d)
   STAGE="$OUT/stage"
@@ -346,9 +347,7 @@ covers the port pattern, the contribution registry, and the alias wiring.
 
 ## First run
 
-Install the [Tauri prerequisites for macOS](https://v2.tauri.app/start/prerequisites/)
-and the toolchains above. For frontend-only development, install the locked
-dependencies and run `pnpm dev`. A full desktop checkout also needs the sidecars.
+Install the [Tauri prerequisites for macOS](https://v2.tauri.app/start/prerequisites/) and the toolchains above. Check that `rustc -vV` reports `host: aarch64-apple-darwin`. Use a native arm64 terminal. For frontend-only work, `pnpm dev` runs Vite without the desktop backend. To run the desktop app, use the following commands from the checkout.
 
 ```bash
 pnpm install --frozen-lockfile
@@ -357,8 +356,9 @@ pnpm install --frozen-lockfile
 pnpm tauri dev
 ```
 
-The scripts stage the pinned Tectonic and Biber binaries. A system TeX
-distribution is optional.
+The scripts stage the pinned Tectonic and Biber binaries in `src-tauri/binaries/`. A system TeX distribution is optional. If a checksum fails, stop and check the download source. Do not disable verification. A failure to find a sidecar at build time usually means a fetch failed or the architecture differs.
+
+`pnpm tauri dev` sets `SIMPLEAFY_DATA_DIR` to `~/.simpleafy-dev` unless you override it. Opening an existing project in place still edits its original files. Use a scratch project for tests. To verify your setup, [compile a short document](README.md#compile-your-first-pdf).
 
 TexLab uses the separate checksum-pinned language-server fetcher.
 Run `pnpm language-servers:fetch` when you need that optional editor
@@ -374,6 +374,7 @@ not fetch or require any sidecar.
 ## Day-to-day
 
 ```bash
+export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=6144}"
 pnpm tauri dev          # run the app with hot reload (frontend) + cargo incremental (backend)
 pnpm build              # typecheck + build the frontend (tsc -b && vite build)
 pnpm tauri build        # build the unsigned local bundle
@@ -452,7 +453,7 @@ app requires local trust.
 
 ### Checks before opening a PR
 
-Follow the [agent workflow](agents/workflow.md). Start with focused tests
+Follow [Contributing](../CONTRIBUTING.md). Start with focused tests
 and keep the pre-commit hook enabled. [The local gate](../scripts/gate.sh)
 runs the frontend suite with `--frontend`, the Rust suite with `--rust`, or both
 when no flag is given. Cloud CI is manual. The local gate limits concurrency
@@ -668,13 +669,10 @@ Build locally on Apple Silicon. There is no release pipeline or in-app updater
 
 ```bash
 ./scripts/bump-version.sh "$NEW_VERSION"
-pnpm tauri build
+NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=6144}" pnpm tauri build
 ```
 
-The installers land in `src-tauri/target/release/bundle/`. The build is
-unsigned. Each local macOS Apple Silicon build needs matching Tectonic and Biber
-sidecars, fetched with `./scripts/fetch-{tectonic,biber}.sh aarch64-apple-darwin`
-before it.
+The default output is `src-tauri/target/release/bundle/` (or `$CARGO_TARGET_DIR/release/bundle/`). Fetch both [compiler tools](#first-run) before building. The unsigned bundle is an intermediate output. For personal testing follow [Local ad-hoc release](#local-ad-hoc-release). For distribution follow [Developer ID and notarization](#distribution-developer-id-and-notarization). Verify the exact package you intend to share.
 
 `bundle.macOS.minimumSystemVersion` in `src-tauri/tauri.conf.json` is `11.0`, the
 first macOS on Apple silicon. The app checks the architecture and the macOS
@@ -717,4 +715,3 @@ archive, and the error tells people to update.
 
 After the update, a managed TinyTeX from an older tag shows an Update button in
 Settings → Engines → TeX environment → Manage distributions.
-

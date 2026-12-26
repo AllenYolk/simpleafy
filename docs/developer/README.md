@@ -18,22 +18,7 @@ For installation and writing help, start with the [user guide](../README.md).
 
 ## Build from source
 
-```bash
-git clone https://github.com/AllenYolk/simpleafy.git
-cd simpleafy
-pnpm install --frozen-lockfile
-host_target="$(rustc -vV | sed -n 's/^host: //p')"
-./scripts/fetch-tectonic.sh "$host_target"
-./scripts/fetch-biber.sh "$host_target"
-pnpm tauri dev
-```
-
-See the [development guide](../development.md) for prerequisites, platform
-setup, production builds, and the source-only command-line workflow.
-
-These scripts download the checksum-pinned compiler sidecars for your current
-platform into `src-tauri/binaries`. The `all` argument is for CI and release
-packaging, where every supported platform must be prepared.
+Follow the [Apple silicon setup](../../README.md#build-from-source) to install the locked dependencies and both compiler tools. See the [development guide](../development.md) for local testing, build measurements, packaging and signing.
 
 Editor intelligence through TexLab is optional for a local run.
 Fetch the language server with `pnpm language-servers:fetch`. See the
@@ -42,20 +27,20 @@ licensing, and distribution policy.
 
 ### Command line
 
-`simpleafy` manages Simpleafy projects without launching the desktop app. It
-builds from source in this repository and is not published as a standalone
-package yet.
+The desktop build includes a CLI. To run a CLI from this checkout, first let `pnpm tauri dev` finish building the desktop app and staging its compiler tools. In a second terminal, run these commands from the repository root. Substitute your own manuscript directory for `$HOME/Papers/draft`.
 
 ```bash
-cargo run -p simpleafy-cli --bin simpleafy -- compile
-cargo run -p simpleafy-cli --bin simpleafy -- check
-cargo run -p simpleafy-cli --bin simpleafy -- lint
-cargo run -p simpleafy-cli --bin simpleafy -- mcp
+export SIMPLEAFY_DATA_DIR="$HOME/.simpleafy-dev"
+export SIMPLEAFY_APP="${CARGO_TARGET_DIR:-$PWD/src-tauri/target}/debug/simpleafy-desktop"
+cargo run -p simpleafy-cli --bin simpleafy -- --help
+cargo run -p simpleafy-cli --bin simpleafy -- -C "$HOME/Papers/draft" check
 ```
 
-Commands run against the current directory. Pass `-C <path>` to point at
-another project. Run `simpleafy --help` for the full command list. The
-[CLI reference](../cli.md) has examples and exit codes.
+- **Settings and MCP.** A separately launched CLI defaults to `~/.simpleafy`. Use the same `SIMPLEAFY_DATA_DIR` as the app for its bibliography verification preference and [MCP connection](../mcp.md). If you set a custom directory, use that path in both terminals.
+- **Compiling with Biber.** Point `SIMPLEAFY_APP` at the desktop executable so the CLI finds `tectonic` and `tectonic-biber` beside it. The target-suffixed Biber download in `src-tauri/binaries` alone is insufficient. If the app was built with a custom Cargo target directory, use that same directory here.
+- **Installed copies.** Close this terminal before switching back to the installed command, or run `unset SIMPLEAFY_DATA_DIR SIMPLEAFY_APP` if you set them just for this session.
+
+See the [CLI reference](../cli.md) for examples and exit codes.
 
 ## Model data and agent checks
 

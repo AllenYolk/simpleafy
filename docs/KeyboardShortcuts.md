@@ -7,7 +7,7 @@ These are the macOS defaults. ⌘ means Command, ⌥ Option, ⇧ Shift and ⌃ C
 | Action | Keys |
 | --- | --- |
 | Compile | ⌘Enter |
-| Open the command palette | ⌘K |
+| [Find commands, files and sections](General.md#find-commands-and-text) | ⌘K |
 | Search all documents | ⇧⌘F |
 | Open a folder | ⇧⌘O |
 | Open a new window | ⇧⌘N |

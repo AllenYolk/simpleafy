@@ -54,11 +54,11 @@ The first time the agent panel opens, a short tour points out the panel, the CLI
 
 ## Install a CLI agent
 
-When Simpleafy can't find an agent's command line tool, the agent's card shows the vendor's own install command and a link to its instructions, in Settings and in the agent panel. The commands below are the vendors' installers for macOS.
+Choose an agent and follow the vendor's installation instructions for macOS. The links are also available in **Settings → CLI Agents** and the Agent panel when the program is missing.
 
-- **Codex CLI**: `curl -fsSL https://chatgpt.com/codex/install.sh | sh`, [instructions](https://learn.chatgpt.com/docs/codex/cli).
-- **Pi**: `curl -fsSL https://pi.dev/install.sh | sh`, [instructions](https://pi.dev/).
-- **Antigravity CLI**: `curl -fsSL https://antigravity.google/cli/install.sh | bash`, [instructions](https://antigravity.google/docs/getting-started/).
+- [Codex CLI](https://developers.openai.com/codex/cli/)
+- [Pi](https://pi.dev/)
+- [Antigravity CLI](https://antigravity.google/docs/getting-started/)
 
 Codex CLI and Pi run their bridge on Node.js. A card that says the agent needs a newer Node.js links to the [Node.js download page](https://nodejs.org/en/download). After installing, click **Check installed agents** again, then **Install bridge** if the card offers it.
 
