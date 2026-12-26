@@ -523,7 +523,6 @@
     "starting": "Starting {{agent}}",
     "startingFallback": "the agent",
     "startingHint": "The agent's command line tool is launching. This takes a few seconds the first time.",
-    "readySubtitle": "{{agent}} is ready in this project",
     "projectSubtitle": "Working on \"{{project}}\"",
     "signInFallback": "Sign in using this agent's CLI, then reconnect.",
     "reconnectAfterSignIn": "Reconnect after sign-in",

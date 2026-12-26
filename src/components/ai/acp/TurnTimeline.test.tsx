@@ -108,10 +108,11 @@ describe("the turn ledger", () => {
     ui.disconnect();
   });
 
-  it("keeps legacy events readable and the empty state static", () => {
+  it("announces an empty timeline until legacy events appear", () => {
     const ui = timeline();
-    expect(screen.getByTestId("turn-timeline-empty")).toHaveTextContent("Your writing turns will appear here.");
+    expect(screen.getByRole("status")).toHaveTextContent("Your writing turns will appear here.");
     act(() => ui.source.setState({ events: { saved: [{ ...event(1, "agent_message_chunk", { content: { type: "text", text: "Imported answer" } }), turnId: null }] } }));
+    expect(screen.queryByText("Your writing turns will appear here.")).toBeNull();
     expect(screen.getByText("Imported answer")).toBeInTheDocument();
     expect(screen.queryByTestId("turn-honest-summary")).toBeNull();
     ui.disconnect();

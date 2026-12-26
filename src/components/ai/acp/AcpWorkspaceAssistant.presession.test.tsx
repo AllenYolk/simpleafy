@@ -266,12 +266,14 @@ describe("ACP start screen pre-session model & controls", () => {
 
     await waitFor(() => expect(ui.getByTestId("acp-model-label")).toHaveTextContent(enAi.acp.modelManaged));
     const composer = ui.getByLabelText(enAi.acp.composerAriaLabel);
+    expect(ui.getByTestId("acp-empty-state")).toHaveTextContent(enAi.acp.preSessionConnectHint);
     typeMessage(composer, "Draft before connect");
 
     fireEvent.click(ui.getByTestId("acp-connect-agent"));
 
     await waitFor(() => expect(acpStart).toHaveBeenCalledExactlyOnceWith("paper", "fixture"));
     await waitFor(() => expect(ui.getByTestId("acp-model-picker")).toHaveTextContent("First model"));
+    expect(ui.queryByTestId("acp-empty-state")).toBeNull();
     expect(ui.getByLabelText(enAi.acp.composerAriaLabel)).toHaveValue("Draft before connect");
   });
 

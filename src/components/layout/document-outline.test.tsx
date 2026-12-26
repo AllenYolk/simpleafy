@@ -440,7 +440,7 @@ describe("DocumentOutline", () => {
     expect(screen.getByText("Introduction")).toBeInTheDocument();
   });
 
-  it("starts an empty outline closed and centers a useful empty state", async () => {
+  it("starts empty outlines closed and shows one hint on expansion", async () => {
     mount(indexWith([]), "main.tex");
     const outlineToggle = screen.getByRole("button", { name: /outline/i });
     await waitFor(() =>
@@ -449,19 +449,30 @@ describe("DocumentOutline", () => {
         "false",
       ),
     );
+    outlineToggle.focus();
     fireEvent.click(outlineToggle);
-    expect(
-      screen.getByText("No sections or includes in this document."),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Add a section heading to build a navigable outline."),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("status").parentElement).toHaveClass(
-      "flex-col",
-      "overflow-auto",
-    );
-    expect(screen.getByRole("status")).toHaveClass("my-auto", "shrink-0");
-    expect(screen.getByRole("status").querySelector("svg.lucide-list")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Add a section heading");
+    expect(screen.queryByRole("button", { name: "Collapse all headings" })).toBeNull();
+    expect(outlineToggle).toHaveFocus();
+  });
+
+  it("distinguishes indexing from an empty outline", () => {
+    useIndexStore.setState({ building: true });
+    mount(indexWith([]), "main.tex");
+    expect(screen.getByRole("status")).toHaveTextContent("Mapping project structure");
+    act(() => useIndexStore.setState({ building: false }));
+    expect(screen.getByRole("button", { name: /outline/i })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("does not collapse a failed analysis as an empty document", () => {
+    const previous = useIndexStore.getState().intelligenceState;
+    useIndexStore.setState({ intelligenceState: { ...previous, status: "error" } });
+    try {
+      mount(indexWith([]), "main.tex");
+      expect(screen.getByRole("status")).toHaveTextContent("Structure could not be built");
+    } finally {
+      useIndexStore.setState({ intelligenceState: previous });
+    }
   });
 
   it("reopens when the active empty document gains its first heading", async () => {
@@ -489,6 +500,8 @@ describe("DocumentOutline", () => {
       expect(outlineToggle).toHaveAttribute("aria-expanded", "true");
       expect(screen.getByText("Introduction")).toBeInTheDocument();
     });
+    act(() => useIndexStore.setState({ index: indexWith([]) as never }));
+    expect(screen.getByRole("status")).toHaveTextContent("Add a section heading");
   });
 
   it("keeps an empty controlled outline open after its owner expands it", async () => {
@@ -511,7 +524,7 @@ describe("DocumentOutline", () => {
 
     expect(outlineToggle).toHaveAttribute("aria-expanded", "true");
     expect(
-      screen.getByText("No sections or includes in this document."),
+      screen.getByText("Add a section heading to see it here."),
     ).toBeInTheDocument();
   });
 

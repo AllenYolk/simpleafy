@@ -44,7 +44,6 @@ import {
   type InterruptedTurn,
 } from "@/lib/agent-turns";
 import { useTurnTimelineStore } from "@/store/turn-timeline";
-import { List } from "lucide-react";
 import { AcpSignIn } from "./AcpSignIn";
 import { ElicitationCard } from "./ElicitationCard";
 
@@ -426,13 +425,6 @@ export function AcpWorkspaceAssistant({
       .finally(() => setCancellingStart(false));
   };
 
-  const emptyStartSubtitle = (() => {
-    if (session) return t(($) => $.ai.acp.readySubtitle, { agent: agentNameOf(session.agentId) });
-    if (hasSelectablePreSessionModel) return t(($) => $.ai.acp.preSessionReadyHint);
-    if (modelsUnknown) return t(($) => $.ai.acp.preSessionConnectHint);
-    return t(($) => $.ai.acp.preSessionManagedHint);
-  })();
-
   const conversationArea = () => {
     if ((busy || starting) && !hasTimeline) {
       return (
@@ -478,16 +470,17 @@ export function AcpWorkspaceAssistant({
         </div>
       );
     }
-    if (selectedAgent && selectedReadiness === "ready") {
+    if (!session && selectedAgent && selectedReadiness === "ready") {
       return (
         <div
           data-testid="acp-empty-state"
-          className="mx-auto flex h-full min-h-32 max-w-xs flex-col items-center justify-center gap-2.5 py-10 text-center"
+          className="mx-auto flex max-w-xs flex-col items-center gap-2 py-2 text-center"
         >
-          <List aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.75} />
-          <div>
-            <p className="text-xs leading-relaxed text-muted-foreground">{emptyStartSubtitle}</p>
-          </div>
+          <output className="text-xs leading-relaxed text-muted-foreground">
+            {modelsUnknown ? t(($) => $.ai.acp.preSessionConnectHint)
+              : hasSelectablePreSessionModel ? t(($) => $.ai.acp.preSessionReadyHint)
+              : t(($) => $.ai.acp.preSessionManagedHint)}
+          </output>
           {modelsUnknown && (
             <Button
               type="button"
@@ -645,7 +638,7 @@ export function AcpWorkspaceAssistant({
         </div>
       )}
       {!hasMessages && (
-        <div className="px-3 pb-1 pt-1">
+        <div className="px-3 py-1 empty:hidden">
           <AgentPickerRow
             agents={agentRoster(catalog)}
             selectedId={agentId}

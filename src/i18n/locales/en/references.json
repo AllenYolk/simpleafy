@@ -8,10 +8,8 @@
     "added": "{{key}} is available in the project bibliography."
   },
   "empty": {
-    "citations": {
-      "detail": "Import a reference library or add a citation to begin.",
-      "title": "No citations yet"
-    }
+    "citations": "Use Import references above or add a citation in the editor.",
+    "readOnly": "No citations found in this read-only folder."
   },
   "filter": {
     "ariaLabelCitations": "Filter citations",
@@ -58,7 +56,7 @@
     "stale": "Updating citations…"
   },
   "verification": {
-    "frozenMessage": "The bibliography is frozen. Unfreeze it in References before editing.",
+    "frozenMessage": "The bibliography is frozen. Unfreeze it in Citations before editing.",
     "toggleFreeze": "Toggle bibliography freeze",
     "freeze": "Freeze bibliography files",
     "unfreeze": "Unfreeze bibliography files",
