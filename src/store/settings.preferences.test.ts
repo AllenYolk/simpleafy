@@ -82,6 +82,9 @@ describe("on/off preferences", () => {
       "ollama",
       "qwen3:4b",
     ]);
+    saved.setAiCompletionModel("", "off");
+    const restarted = await reload({});
+    expect([restarted.aiCompletionProvider, restarted.aiCompletionModel]).toEqual(["", "off"]);
   });
 
   it("toggles spellcheck both ways", () => {

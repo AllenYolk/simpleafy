@@ -8,7 +8,7 @@ Open **Settings → Writing AI → Providers and keys**. Connecting a provider e
 - **Ollama**. Start Ollama with a model installed, click **Check for Ollama** and select the model. If the list is empty, install a model in Ollama and click **Re-check**.
 - **Custom endpoint**. Click **Add custom provider**. Enter the endpoint and authentication details, then add the model ID your server accepts.
 
-Under **Writing AI → Instructions**, set **Default writing model** for rewrites and sentence suggestions. Choose **AI completion model** for inline suggestions. The [CLI agent panel](AICopilot.md#connect-a-cli-agent) has its own model picker.
+Under **Writing AI → Instructions**, set **Default writing model** for rewrites and sentence suggestions. Choose **AI completion model** for automatic requests as you type, or select **Off** to stop them. The [CLI agent panel](AICopilot.md#connect-a-cli-agent) has its own model picker.
 
 ## Find a missing model
 

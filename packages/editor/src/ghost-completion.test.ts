@@ -16,6 +16,7 @@ import {
   ghostCompletion,
   pendingGhostCompletion,
   requestedGhostCompletion,
+  type RequestedGhostOptions,
 } from "./ghost-completion";
 import { latexCompletions } from "./latex";
 import { loadSnippetRuntime } from "./snippets/loader";
@@ -510,15 +511,15 @@ describe("requested ghost completion", () => {
   function mountRequested(
     doc: string,
     request: ReturnType<typeof requester>["request"],
-    options: { enabled?: () => boolean; warm?: () => void; extensions?: Extension[] } = {},
+    { extensions = [], ...options }: RequestedGhostOptions & { extensions?: Extension[] } = {},
   ): EditorView {
     const view = new EditorView({
       state: EditorState.create({
         doc,
         selection: { anchor: doc.length },
         extensions: [
-          ...(options.extensions ?? []),
-          requestedGhostCompletion(request, { delayMs: 50, enabled: options.enabled, warm: options.warm }),
+          ...extensions,
+          requestedGhostCompletion(request, { delayMs: 50, ...options }),
         ],
       }),
       parent: document.body,
@@ -700,6 +701,31 @@ describe("requested ghost completion", () => {
     view.dispatch({ selection: { anchor: 0 } });
     expect(ahead.signal.aborted).toBe(true);
     view.destroy();
+  });
+
+  it("drops look-ahead and cached text on model changes but leaves local suggestions alone", async () => {
+    const requests = requester();
+    const unsubscribe = vi.fn();
+    const watch = vi.fn((_reset: () => void) => unsubscribe);
+    const view = mountRequested("Hello", requests.request, {
+      extensions: [ghostCompletion([sourceOf(["\\alpha"])])],
+      onSettingsChange: watch,
+    });
+    const reset = watch.mock.calls[0][0];
+    type(view, " w");
+    await shown(view, requests, "orld");
+    reset();
+    expect(requests.calls[1].signal.aborted).toBe(true);
+    expect(pendingGhostCompletion(view)).toBeNull();
+    type(view, "o");
+    await flush();
+    expect(pendingGhostCompletion(view)).toBeNull();
+    type(view, " \\alp");
+    await settle();
+    reset();
+    expect(pendingGhostCompletion(view)).toBe("ha");
+    view.destroy();
+    expect(unsubscribe).toHaveBeenCalledOnce();
   });
 
   it("warms the connection when typing starts after a quiet spell", async () => {

@@ -254,7 +254,7 @@
       },
       "completionModel": {
         "title": "AI completion model",
-        "description": "The model that writes completions while you type. Fast models, and models running on this computer, answer quickest."
+        "description": "Sends text around the cursor to this model as you type. Choose Off to stop automatic requests and keep manual writing tools. Disable AI in General stops all AI features."
       }
     },
     "models": {
@@ -659,7 +659,7 @@
         "customLabel": "Custom editor font size in pixels"
       },
       "ghostCompletion": {
-        "description": "Show the likely completion after the cursor. Press Tab to accept it.",
+        "description": "Show local word suggestions. Press Tab to accept. To stop AI requests as you type, set AI completion model to Off in Writing AI → Instructions.",
         "label": "Inline suggestion"
       },
       "stickyScroll": {

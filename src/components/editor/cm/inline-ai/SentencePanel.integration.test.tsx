@@ -7,6 +7,7 @@ import en from "@/i18n/locales/en/editor.json" with { type: "json" };
 import type { SentenceTrackResult } from "@/lib/ai-sentence";
 import type { AppConfig } from "@/lib/tauri";
 import { useInlineEditStore } from "@/store/inlineEdit";
+import { useSettingsStore } from "@/store/settings";
 import { useTourStore } from "@/store/tours";
 import { useFilesStore } from "@/store/files";
 import { useTurnTimelineStore } from "@/store/turn-timeline";
@@ -84,6 +85,7 @@ function mountEditor(selectionText: string) {
 beforeEach(() => {
   resetProviderConfigCache();
   useInlineEditStore.getState().reset();
+  useSettingsStore.setState({ aiCompletionProvider: "", aiCompletionModel: "off" });
   useTourStore.setState({ activeTourId: null });
   useFilesStore.setState({ projectId: "paper", activePath: "main.tex" });
   useTurnTimelineStore.setState({ byProject: { paper: [] }, loadedProjects: { paper: true } });

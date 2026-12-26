@@ -113,7 +113,7 @@ beforeEach(() => {
   inline.runInlineCompletion.mockResolvedValue(undefined);
   useInlineEditStore.getState().reset();
   useTourStore.setState({ activeTourId: null });
-  useSettingsStore.setState({ settingsOpen: false });
+  useSettingsStore.setState({ settingsOpen: false, aiCompletionProvider: "", aiCompletionModel: "off" });
   view = new EditorView({ state: EditorState.create({ doc: "hello world" }), parent: document.body });
   setEditorView(view);
 });

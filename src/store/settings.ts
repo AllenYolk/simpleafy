@@ -37,6 +37,13 @@ const SETTINGS_SECTIONS = new Set([
   "help",
 ]);
 
+// With no provider, an empty model follows the writing default and "off" opts out.
+export const AI_COMPLETION_OFF = "off";
+
+export function aiCompletionOff(state: SettingsState): boolean {
+  return !state.aiCompletionProvider && state.aiCompletionModel === AI_COMPLETION_OFF;
+}
+
 export type ViewMode = "split" | "editor" | "pdf";
 export type LayoutPreset =
   | "editor-preview-ai"

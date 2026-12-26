@@ -425,6 +425,7 @@ export type GhostRequester = (request: GhostRequest) => Promise<void>;
 
 export interface RequestedGhostOptions {
   enabled?: () => boolean;
+  onSettingsChange?: (reset: () => void) => () => void;
   warm?: () => void;
   delayMs?: number;
 }
@@ -524,8 +525,19 @@ export function requestedGhostCompletion(
       private contact = Number.NEGATIVE_INFINITY;
       private awaitingPopup = false;
       private readonly cache: CachedGhost[] = [];
+      private readonly unsubscribe?: () => void;
 
-      constructor(readonly view: EditorView) {}
+      constructor(readonly view: EditorView) {
+        this.unsubscribe = options.onSettingsChange?.(() => {
+          this.cancel();
+          this.dropAhead();
+          this.cache.length = 0;
+          this.contact = Number.NEGATIVE_INFINITY;
+          if (view.state.field(ghostField, false)?.kind === "ai") {
+            view.dispatch({ effects: setGhost.of(null) });
+          }
+        });
+      }
 
       update(update: ViewUpdate) {
         if (this.snippetTookOver(update)) return;
@@ -742,6 +754,7 @@ export function requestedGhostCompletion(
       }
 
       destroy() {
+        this.unsubscribe?.();
         this.cancel();
         this.dropAhead();
       }

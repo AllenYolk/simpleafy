@@ -28,11 +28,13 @@ To get comments without a rewrite, choose **Annotate only**. You can also search
 
 ## Get suggestions as you type
 
-Once you configure a writing provider, Simpleafy requests completions automatically as you type in LaTeX files. Each request sends text before and after the cursor to the model. Tab accepts a suggestion and Esc dismisses it.
+With a writing provider configured, Simpleafy requests completions by default as you type in LaTeX files. Each request sends text before and after the cursor to the model. Tab accepts a suggestion and Esc dismisses it.
 
-Choose **Settings → Writing AI → Instructions → AI completion model** to select a model for these requests. Otherwise Simpleafy uses the default writing model. For local completion, choose a model running on your Mac in Ollama.
+Set **Settings → Writing AI → Instructions → AI completion model** to **Off** to stop automatic requests and connection warmups. This cancels pending completions and clears AI suggestions. Selection rewrites, sentence suggestions and CLI agents stay available. Pick a model to resume. **Disable AI** in **General** takes priority and preserves your choice.
 
-**Inline suggestion** under **Settings → Appearance → Editor** controls the local word suggestions shown after the cursor. Turning it off leaves AI completion requests active. To stop those requests, turn on **Disable AI** in **Settings → General**.
+**Settings → Appearance → Editor → Inline suggestion** controls local word suggestions independently. These suggestions send nothing to a model.
+
+Simpleafy saves your choice on this Mac and includes it in settings exports. Importing a completion choice replaces yours. Without a choice, after a Writing AI reset or if a selected provider becomes unavailable, completions use the default writing model. **Off** prevents this fallback. Older versions that lack **Off** use the default model instead, so turn on **Disable AI** before downgrading to keep requests off.
 
 To check the manuscript as a whole, run [Consistency check](Preflight.md#run-a-consistency-check).
 

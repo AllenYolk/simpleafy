@@ -37,6 +37,11 @@ describe("AI completion model", () => {
     expect(picker).toHaveTextContent("GPT-MAIN");
 
     fireEvent.click(picker);
+    fireEvent.click(screen.getByText("Off"));
+    expect(picker).toHaveTextContent("Off");
+    expect(localStorage.getItem("simpleafy.aiCompletion.model")).toBe("off");
+
+    fireEvent.click(picker);
     fireEvent.click(screen.getByText("GPT-FAST"));
     expect(useSettingsStore.getState()).toMatchObject({
       aiCompletionProvider: "openai",

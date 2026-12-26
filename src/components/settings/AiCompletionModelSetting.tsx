@@ -9,10 +9,10 @@ import {
   pickActiveProvider,
 } from "@/lib/ai-providers";
 import type { AppConfig } from "@/lib/tauri";
-import { useSettingsStore } from "@/store/settings";
+import { AI_COMPLETION_OFF, aiCompletionOff, useSettingsStore } from "@/store/settings";
 
 export function AiCompletionModelSetting({ config }: Readonly<{ config: AppConfig }>) {
-  const { t } = useTranslation(["settings"]);
+  const { t } = useTranslation(["settings", "common"]);
   const providerId = useSettingsStore((s) => s.aiCompletionProvider);
   const modelId = useSettingsStore((s) => s.aiCompletionModel);
   const setModel = useSettingsStore((s) => s.setAiCompletionModel);
@@ -33,6 +33,7 @@ export function AiCompletionModelSetting({ config }: Readonly<{ config: AppConfi
     };
   }, [config, providerId, modelId]);
 
+  const off = useSettingsStore(aiCompletionOff);
   return (
     <div className="space-y-2" data-testid="settings-ai-completion-model">
       <p className="font-medium">{t(($) => $.settings.ai.instructions.completionModel.title)}</p>
@@ -40,9 +41,16 @@ export function AiCompletionModelSetting({ config }: Readonly<{ config: AppConfi
         {t(($) => $.settings.ai.instructions.completionModel.description)}
       </p>
       <ModelSelector
-        providerId={chosen?.providerId ?? ""}
-        modelId={chosen?.modelId ?? ""}
-        groups={groups}
+        providerId={off ? "" : chosen?.providerId ?? ""}
+        modelId={off ? AI_COMPLETION_OFF : chosen?.modelId ?? ""}
+        groups={[
+          {
+            id: "",
+            name: t(($) => $.settings.ai.instructions.completionModel.title),
+            models: [{ id: AI_COMPLETION_OFF, name: t(($) => $.common.state.off) }],
+          },
+          ...groups,
+        ]}
         contentClassName="z-[100]"
         disabled={groups.length === 0}
         onChange={setModel}

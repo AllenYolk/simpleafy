@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import { EditorView } from "@codemirror/view";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentEvent } from "@/lib/agent-backend";
 import type { AppConfig } from "@/lib/tauri";
@@ -11,7 +13,7 @@ vi.mock("@/lib/agent-backend", () => ({ streamViaBackend, warmAgentConnection })
 vi.mock("@/lib/config-cache", () => ({ getConfigCached }));
 vi.mock("@/lib/toast", () => ({ notifyError }));
 
-import { aiCompletionActive, requestAiCompletion, warmAiCompletion } from "@/lib/ai-completion";
+import { aiCompletionActive, aiCompletionExtension, requestAiCompletion, warmAiCompletion } from "@/lib/ai-completion";
 import { useAiGateStore } from "@/store/ai-gate";
 import { useSettingsStore } from "@/store/settings";
 
@@ -144,5 +146,59 @@ describe("aiCompletionActive", () => {
 
     useAiGateStore.setState({ disabled: true, loaded: true });
     expect(aiCompletionActive()).toBe(false);
+  });
+});
+
+describe("editor completion requests", () => {
+  it("cancels the stream, clears AI text and stays quiet until a model and global AI are enabled", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    const view = new EditorView({ extensions: [aiCompletionExtension], parent: document.body });
+    const { setAiCompletionModel } = useSettingsStore.getState();
+    const type = async (text: string) => {
+      const from = view.state.doc.length;
+      view.dispatch({ changes: { from, insert: text }, selection: { anchor: from + text.length }, userEvent: "input.type" });
+      await vi.advanceTimersByTimeAsync(100);
+    };
+    try {
+      streamViaBackend.mockImplementation(() => new Promise(() => {}));
+      useSettingsStore.setState({ editorGhostCompletion: false });
+      await type("Results sh");
+      const [, emit, signal] = streamViaBackend.mock.calls[0];
+      emit({ kind: "textDelta", text: "ow improvement." });
+      expect(view.dom.querySelector(".cm-ghostCompletion")).toHaveTextContent("ow");
+      setAiCompletionModel("", "off");
+      expect(signal.aborted).toBe(true);
+      emit({ kind: "textDelta", text: " Late." });
+      expect(view.dom.querySelector(".cm-ghostCompletion")).toBeNull();
+      vi.clearAllMocks();
+      useSettingsStore.setState({ editorGhostCompletion: true });
+      await type("ow");
+      useAiGateStore.setState({ disabled: true });
+      useAiGateStore.setState({ disabled: false });
+      await type(" a");
+      useAiGateStore.setState({ disabled: true });
+      setAiCompletionModel("openai", "gpt-fast");
+      await type(" strong");
+      expect(warmAgentConnection).not.toHaveBeenCalled();
+      expect(streamViaBackend).not.toHaveBeenCalled();
+      useAiGateStore.setState({ disabled: false });
+      await type(" trend");
+      expect(warmAgentConnection).toHaveBeenCalledOnce();
+      expect(streamViaBackend.mock.calls[0][3]).toEqual({ provider_id: "openai", model_id: "gpt-fast" });
+      setAiCompletionModel("openai", "gpt-other");
+      expect(streamViaBackend.mock.calls[0][2].aborted).toBe(true);
+    } finally {
+      view.destroy();
+      vi.useRealTimers();
+    }
+  });
+
+  it("rechecks Off after asynchronous configuration lookup", async () => {
+    warmAiCompletion();
+    const request = ask();
+    useSettingsStore.getState().setAiCompletionModel("", "off");
+    await request;
+    expect(warmAgentConnection).not.toHaveBeenCalled();
+    expect(streamViaBackend).not.toHaveBeenCalled();
   });
 });

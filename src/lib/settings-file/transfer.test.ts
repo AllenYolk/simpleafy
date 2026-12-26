@@ -123,6 +123,19 @@ describe("toggle values", () => {
 });
 
 describe("settings document", () => {
+  it("restores Off over a selected completion model without changing local suggestions", async () => {
+    const { setAiCompletionModel } = useSettingsStore.getState();
+    setAiCompletionModel("", "off");
+    const text = serializeSettingsDocument(buildSettingsDocument(snapshot()));
+    setAiCompletionModel("openai", "gpt-fast");
+    const read = readSettingsFile(text, snapshot());
+    if (!read.ok) throw new Error("expected a valid file");
+    await applySettingsPlan(read.plan, THEME);
+    expect(useSettingsStore.getState()).toMatchObject({
+      aiCompletionProvider: "", aiCompletionModel: "off", editorGhostCompletion: initial.settings.editorGhostCompletion,
+    });
+  });
+
   it("nests every setting under its settings section and never carries secrets", () => {
     const document = buildSettingsDocument(snapshot());
     expect(Object.keys(document)).toEqual([
