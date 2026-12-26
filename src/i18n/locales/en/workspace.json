@@ -71,8 +71,7 @@
     "resizeSections": "Resize {{first}} and {{second}}"
   },
   "sidebarFooter": {
-    "lspReady": "{{engine}} ready",
-    "words": "{{words}} w"
+    "lspReady": "{{engine}} ready"
   },
   "intelligence": {
     "badges": {
