@@ -15,7 +15,7 @@ usage() {
   --machine  机器 id；默认读 git config --local simpleafy.machine
   --next     下一步做什么，写进评论，换机器时用得上
 
-机器 id: mbp (MMX MBP) / mini (MacMini)
+Machine IDs: mbp, mini
 EOF
 }
 

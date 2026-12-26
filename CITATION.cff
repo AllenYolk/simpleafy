@@ -4,8 +4,6 @@ title: Simpleafy
 abstract: "A free, local-first LaTeX workspace for writing research papers, with scoped AI editing, citation management, proofreading, PDF preflight, and Git versioning."
 type: software
 authors:
-  - family-names: Huang
-    given-names: Yifan
   - name: "The Simpleafy contributors"
 repository-code: "https://github.com/AllenYolk/simpleafy"
 url: "https://github.com/AllenYolk/simpleafy"

@@ -61,3 +61,21 @@ fixtures/research-seeds/.validation.json
 
 # Local code-graph index (775 MB sqlite, machine-local, never shared)
 .codegraph/
+
+# Local maintainer instructions and one-off development records
+/AGENTS.md
+/docs/agents/
+/docs/fork-audit-*.md
+/docs/acp-pi-probe.md
+/docs/screenshots/library.png
+
+# Local credentials and signing material
+.env
+.env.*
+!.env.example
+!crates/simpleafy-preflight/tests/fixtures/projects/latex-article/project/.env
+*.p12
+*.pfx
+*.p8
+*.keychain-db
+*.mobileprovision

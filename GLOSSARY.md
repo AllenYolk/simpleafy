@@ -1,21 +1,30 @@
-# Simpleafy 术语
+# Simpleafy glossary
 
-| 术语 | 含义 | 避免混称 |
-| --- | --- | --- |
-| CLI agent | 经 ACP 读写项目，唯一可跨文件改动的 AI | ACP agent、内置 agent |
-| Agent 面板 | 发指令、看三轨时间线和审阅改动的侧栏 | chat 面板、AI 助手 |
-| 写作 AI 通道 | 单次文本请求，不调用工具、不记会话 | agent、chat |
-| 选区改写 | 对非空选区就地比较、接受或拒绝替换 | inline AI、内联编辑 |
-| 句子轨建议 | 先复述，候选默认折叠、不采用 | 句子改写 |
-| 复述 | 用一句话表达原句在论证中的作用 | 意图确认 |
-| 只标注 | 句子轨只指出问题，不给改写 | 批注模式 |
-| 一致性检查 | 手动只读检查术语、论据、重复、被动语态和矛盾 | lint、全文检索 |
-| 幽灵补全 | 停顿时灰字续写，Tab 接受，键入消失 | 自动补全 |
-| 一轮 | 从发指令到 CLI agent 停止的审阅单位 | 会话、回合 |
-| 范围 | 本次请求允许修改的源码区间 | 上下文、作用范围 |
-| 范围条 | 捕获选区、小节、文件或整个项目的控件 | 范围选择器 |
-| 意图 | 作者声明的修改目的，只作提示 | 模式、任务类型 |
-| 冻结区 | 范围外的源码，轮后对账时撤回越界改动 | 只读区、锁定区 |
-| 改动单元 | LaTeX 最小审阅片段，如命令、公式或条目 | hunk、diff 块 |
-| 越界报告 | 冻结区撤回项和未解决文件清单 | 违规记录 |
-| 检查点 | 编译成功后自动保存的可恢复项目版本 | 轮前快照、回退点 |
+Use these terms in code, tests and documentation. See the [product scope](SPEC.md) for how the features fit together.
+
+## Writing
+
+| Term | Meaning |
+| --- | --- |
+| CLI agent | A process connected through ACP that can read and edit project files across a turn. |
+| Agent panel | The sidebar for sending requests, inspecting the timeline and reviewing changes. |
+| Writing AI | A single text request without a tool loop or ongoing conversation. |
+| Selection rewrite | An in-place comparison of a selected passage with one proposed replacement. |
+| Sentence suggestions | Revisions the author can inspect after confirming the restatement. None is applied by default. |
+| Restatement | A short account of the sentence's role in the argument. |
+| Annotation only | Sentence feedback that identifies problems without suggesting replacement text. |
+| Consistency check | A manual, read-only review of terminology, evidence, repetition, passive voice and contradictions. |
+| Inline AI completion | Gray text offered during a pause. Tab accepts it and typing dismisses it. Local LaTeX suggestions work separately. |
+
+## Agent review and recovery
+
+| Term | Meaning |
+| --- | --- |
+| Turn | One agent request through completion, cancellation or failure and the review that follows. |
+| Edit scope | The source range whose edits Simpleafy keeps after the turn. Execution permissions are separate. |
+| Scope bar | The control that captures a selection, section, file or the entire project. |
+| Intent | The author's description of the goal. It guides the agent without enforcing permissions. |
+| Frozen region | Source outside the captured scope. Reconciliation handles changes here after the turn. |
+| Change unit | A reviewable piece of LaTeX, such as a command, formula or bibliography entry. |
+| Out-of-scope report | The list of reverted changes and files that could not be safely restored. |
+| Checkpoint | A recoverable project version, normally saved after a successful build. The temporary snapshot used for agent review has a different lifetime. |

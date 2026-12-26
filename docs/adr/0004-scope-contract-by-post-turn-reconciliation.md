@@ -1,14 +1,15 @@
-# 作用域契约靠事后对账执行，不拦截落盘
+# 0004 — Reconcile edits after each agent turn
 
-CLI agent（pi 等）经 ACP 运行时自己写盘，simpleafy 只能在 agent 主动发起的权限请求处拦截，无法强制所有写入都先过一遍。因此冻结区不靠"落盘前拦截"保证，而靠事后对账：每一轮开始前给项目拍快照，结束后按改动单元比对，落在冻结区里的改动单元自动回退并列入越界报告；范围内的改动单元默认保留，作者可逐个回退。权限请求里能看出越界的，照样提前拒绝，作为第二道保险。
+CLI agents can write directly to disk without asking the ACP client for permission. Reject permission requests that clearly cross the chosen boundary, but never rely on those requests to observe every write.
 
-## Considered Options
+## Decision
 
-- 影子副本：agent 在项目副本里改，只有作者接受的改动单元才写回。最干净，但要维护副本与合并，作者同时编辑时会冲突。
-- 让 simpleafy 声明 ACP `fs.writeTextFile` 能力、代理所有写入：依赖每个 agent 都走客户端 fs，不受我们控制。
+Capture the project before starting a turn. When it finishes, compare the working files with the snapshot by change unit. Keep in-scope changes for individual review. Revert changes outside the scope, including units that cross its boundary, when safe. Report unresolved files instead of overwriting concurrent work. The default scope covers the entire project.
 
-## Consequences
+A review card lists reversions and lets the author restore individual edits when the files still match. Tell the agent about reverted changes on its next turn. Interrupted turns need [recovery](../agent-edit-scope.md) before another request. [Cloud sync](0007-restore-single-active-cloud-sync.md) pauses during reconciliation.
 
-- 越界改动会在一轮进行中短暂出现在磁盘上，一轮结束才被撤回；一轮进行中编译看到的可能是越界状态。
-- 每一轮的快照只服务这一轮的对账与逐个回退，不是长期回退点。长期版本只靠两层：编译成功后的检查点，和作者自己的 git。SPEC 原有的「每次 AI 改动自动打点」要求已撤销。
-- 范围是可选的：不声明时一轮的范围是整个项目，没有冻结区，只做按改动单元审阅；越界报告放在本轮审阅卡里，被撤回的改动单元可手动「仍然保留」，下一轮会告诉 agent 它上一轮越界的改动已被撤回。
+## Alternatives and consequences
+
+A shadow project would need a merge step for concurrent edits. Advertising ACP file-writing support would still leave agents free to use their own filesystem access.
+
+An intermediate build can see out-of-scope edits. Scope does not restrict reads or reverse the effects of commands. The pre-turn snapshot is temporary. Use checkpoints and Git for durable history.
