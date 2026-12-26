@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   stopCompile: vi.fn(async () => {}),
   clearLog: vi.fn(),
   logCleared: false,
+  currentPdf: true,
   unsubscribe: vi.fn(),
   unsubscribeFiles: vi.fn(),
   setAutoCompile: vi.fn(), setCompileMode: vi.fn(), setCheckSyntaxBeforeCompile: vi.fn(), setStopOnFirstError: vi.fn(),
@@ -54,7 +55,7 @@ vi.mock("@/store/files", () => ({ engineSwitchToastKey: (projectId: string) => `
   subscribe: (listener: (next: unknown, previous: unknown) => void) => { mocks.filesChanged = listener; return mocks.unsubscribeFiles; },
 } }));
 vi.mock("@/store/preview-detached", () => ({ usePreviewDetachedStore: { getState: () => ({ projectId: mocks.detachedProject }), subscribe: (listener: () => void) => { mocks.detachedChanged = listener; return mocks.unsubscribeDetached; } } }));
-vi.mock("@/store/compile", () => ({ compileLogCleared: () => mocks.logCleared, useCompileStore: {
+vi.mock("@/store/compile", () => ({ isCompileCheckpointCurrent: () => mocks.currentPdf, compileLogCleared: () => mocks.logCleared, useCompileStore: {
   getState: () => ({ recompile: mocks.recompile, stopCompile: mocks.stopCompile, clearLog: mocks.clearLog, status: "success", log: "Build output", errors: [], diagnostics: [], compileTimeMs: 120,
     lastAttemptIdentity: null, lastCompileCheckpoint: mocks.checkpoint, failureReason: null,
     autoCompile: false, compileMode: "normal", checkSyntaxBeforeCompile: true, stopOnFirstError: false,
@@ -65,6 +66,7 @@ vi.mock("@/store/compile", () => ({ compileLogCleared: () => mocks.logCleared, u
 } }));
 import enShell from "@/i18n/locales/en/shell.json" with { type: "json" };
 import { useFolderAccessStore } from "@/store/folder-access";
+import { useProjectAnalysisStore } from "@/store/project-analysis";
 import { usePdfViewStore } from "@/store/pdf-view";
 import { startPreviewWorkspaceBridge } from "./preview-workspace";
 
@@ -218,6 +220,11 @@ describe("detached compile commands", () => {
           identity: { projectId: "current", mainDocument: "main.tex", projectRevision: 3, requestGeneration: 4 },
         },
       }));
+      mocks.currentPdf = false;
+      useProjectAnalysisStore.getState().activateProject({ projectId: "current", projectRevision: 4, languageServiceGeneration: 0 });
+      await vi.waitFor(() => expect(mocks.emitTo).toHaveBeenCalledWith("preview", "preview:workspace",
+        expect.objectContaining({ pdfStale: true, compileRevision: 7 })));
+      mocks.currentPdf = true;
       mocks.checkpoint = { ...checkpoint, projectId: "old" };
       mocks.emitTo.mockClear();
       mocks.handlers.get("preview:command")?.({ payload: { projectId: "current", action: "ready" } });

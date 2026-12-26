@@ -89,17 +89,22 @@ function compiledOutputNotice(): ExportNotice | undefined {
   return (names) => i18n.t(($) => $.core.export.savedStale, names);
 }
 
-function compiledPdfMatchesPreview(): boolean {
-  const { status, lastCompileCheckpoint: checkpoint } = useCompileStore.getState();
-  if (status !== "success" || checkpoint === null) return false;
-  const mainDoc = useFilesStore.getState().mainDoc || "main.tex";
-  return checkpoint.mainDocument === mainDoc && isCompileCheckpointCurrent(checkpoint);
+export function confirmOlderPdf(action: "preview" | "export") {
+  return askInApp({
+    title: i18n.t(($) => $.core.export.olderPdfTitle),
+    message: action === "preview"
+      ? i18n.t(($) => $.core.export.olderPreview)
+      : i18n.t(($) => $.core.export.olderExport),
+    confirmLabel: i18n.t(($) => $.core.export.saveOlderPdf),
+  });
 }
 
 export async function exportCurrentPdf(): Promise<void> {
   const { projectId, projectName } = useFilesStore.getState();
   if (!projectId) return;
-  if (!useCompileStore.getState().pdfBytes) {
+  const { pdfBytes, lastCompileCheckpoint } = useCompileStore.getState();
+  if (lastCompileCheckpoint && lastCompileCheckpoint.projectId !== projectId) return;
+  if (!pdfBytes) {
     toast.info(i18n.t(($) => $.shell.toolbar.compilePdfFirst));
     return;
   }
@@ -113,10 +118,16 @@ export async function exportCurrentPdf(): Promise<void> {
     });
     if (!dest) return;
     assertProjectOpen(projectId);
-    const { pdfBytes } = useCompileStore.getState();
-    if (!pdfBytes) return;
+    if (!useCompileStore.getState().pdfBytes) return;
     const notice = compiledOutputNotice();
-    await exportPdf(projectId, dest, compiledPdfMatchesPreview() ? undefined : uint8ToBase64(pdfBytes));
+    if (notice && !await confirmOlderPdf("export")) return;
+    assertProjectOpen(projectId);
+    if (useCompileStore.getState().pdfBytes !== pdfBytes) {
+      toast.info(i18n.t(($) => $.core.export.pdfChanged));
+      return;
+    }
+    // The build folder can change again before the backend copies it.
+    await exportPdf(projectId, dest, uint8ToBase64(pdfBytes));
     exportResultToast("PDF", dest, notice);
   } catch (e) {
     const detail = errorDetail(e);

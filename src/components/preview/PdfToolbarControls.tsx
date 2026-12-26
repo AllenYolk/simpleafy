@@ -451,12 +451,9 @@ export function PdfToolbarControls({
       ),
     });
     const invertLabel = t(($) => $.preview.actions.invert);
-    const downloadTooltip = isImage
+    const downloadLabel = downloadActionLabel?.() ?? (isImage
       ? t(($) => $.preview.actions.downloadImage)
-      : t(($) => $.preview.actions.downloadDisplayedPdf);
-    const downloadMenuLabel = isImage
-      ? t(($) => $.preview.actions.downloadImage)
-      : t(($) => $.preview.actions.downloadPdf);
+      : t(($) => $.preview.actions.downloadPdf));
     if (exportDisplayedPreview) {
       const download = exportDisplayedPreview;
       fileGroup.push(
@@ -464,14 +461,14 @@ export function PdfToolbarControls({
         id: "download",
         width: ICON_BUTTON_WIDTH,
         render: () => (
-          <Tooltip label={downloadTooltip}>
+          <Tooltip label={downloadLabel}>
             <Button
               variant="ghost"
               size="icon"
               className="size-7"
               disabled={!hasDocument || exporting}
               onClick={() => void download()}
-              aria-label={downloadActionLabel?.() ?? downloadMenuLabel}
+              aria-label={downloadLabel}
             >
               {exporting ? (
                 <Spinner size="sm" />
@@ -484,12 +481,12 @@ export function PdfToolbarControls({
         renderMenu: () => (
           <DropdownMenuItem
             key="download"
-            aria-label={downloadActionLabel?.() ?? downloadMenuLabel}
+            aria-label={downloadLabel}
             disabled={!hasDocument || exporting}
             onSelect={() => void download()}
           >
             <Download className="size-4" />
-            {downloadActionLabel?.() ?? downloadMenuLabel}
+            {downloadLabel}
           </DropdownMenuItem>
         ),
       },

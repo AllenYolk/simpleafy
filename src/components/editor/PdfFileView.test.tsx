@@ -134,7 +134,7 @@ describe("PdfFileView", () => {
     expect(screen.queryByRole("menuitem", { name: actions.settings })).toBeNull();
     expect(screen.queryByRole("menuitem", { name: actions.openWindow })).toBeNull();
     expect(screen.queryByRole("menuitem", { name: actions.savePdf })).toBeNull();
-    expect(screen.queryByRole("menuitem", { name: actions.downloadDisplayedPdf })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: actions.downloadPdf })).toBeNull();
   });
 
   it("rotates the page and jumps to a typed page", async () => {

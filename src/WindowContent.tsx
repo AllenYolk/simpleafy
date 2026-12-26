@@ -113,6 +113,7 @@ export function WindowContent({ view }: Readonly<{ view: WindowView }>) {
           <Suspense fallback={null}>
             <PreviewWindow />
           </Suspense>
+          <ConfirmHost />
           <Toaster />
           <Announcer />
         </ThemeProvider>

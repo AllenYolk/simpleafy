@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
   downloadProjectZip: vi.fn(),
   exportPdf: vi.fn(),
   exportProjectImage: vi.fn(),
-  compileStatus: "success" as string, checkpointCurrent: true, checkpoint: null as { mainDocument: string } | null, pdfPageToPng: vi.fn(),
+  compileStatus: "success" as string, checkpointCurrent: true, checkpoint: null as { projectId: string; mainDocument: string } | null, pdfPageToPng: vi.fn(),
   pickSavePath: vi.fn(),
   revealInDir: vi.fn(),
   askInApp: vi.fn(),
@@ -75,6 +75,7 @@ beforeEach(() => {
   mocks.compileStatus = "success";
   mocks.checkpointCurrent = true;
   mocks.checkpoint = null;
+  mocks.pdfBytes = new Uint8Array([1, 2]);
   usePdfViewStore.setState({ page: 1 });
 });
 
@@ -194,7 +195,7 @@ describe("export edge cases", () => {
 });
 
 describe("the exported PDF is the one on screen", () => {
-  it("sends the preview's bytes as they are when the save dialog closes", async () => {
+  it("refuses to substitute a new PDF while the save dialog is open", async () => {
     mocks.pickSavePath.mockImplementationOnce(async () => {
       mocks.pdfBytes = new Uint8Array([9, 8]);
       return "/tmp/out.pdf";
@@ -202,7 +203,9 @@ describe("the exported PDF is the one on screen", () => {
     await exportCurrentPdf();
     mocks.pdfBytes = new Uint8Array([1, 2]);
 
-    expect(mocks.exportPdf).toHaveBeenCalledExactlyOnceWith("paper-a", "/tmp/out.pdf", "base64:9,8");
+    expect(mocks.exportPdf).not.toHaveBeenCalled();
+    expect(mocks.info).toHaveBeenCalledWith(i18n.t(($) => $.core.export.pdfChanged));
+    expect(mocks.successUnique).not.toHaveBeenCalled();
   });
 
   it("still saves the shown PDF while a new compile is running", async () => {
@@ -214,11 +217,12 @@ describe("the exported PDF is the one on screen", () => {
     expect(mocks.infoUnique).not.toHaveBeenCalled();
   });
 
-  it("copies the compiled PDF on disk instead of sending bytes when it is the one on screen", async () => {
-    mocks.checkpoint = { mainDocument: "main.tex" };
+  it("pins the selected bytes even for a current PDF", async () => {
+    mocks.checkpoint = { projectId: "paper-a", mainDocument: "main.tex" };
     await exportCurrentPdf();
 
-    expect(mocks.exportPdf).toHaveBeenCalledExactlyOnceWith("paper-a", "/tmp/paper.pdf", undefined);
+    expect(mocks.exportPdf).toHaveBeenCalledExactlyOnceWith("paper-a", "/tmp/paper.pdf", "base64:1,2");
+    expect(mocks.askInApp).not.toHaveBeenCalled();
   });
 
   it("sends the bytes when the build folder may hold another PDF than the preview", async () => {
@@ -231,7 +235,8 @@ describe("the exported PDF is the one on screen", () => {
       mocks.exportPdf.mockClear();
       mocks.compileStatus = status;
       mocks.checkpointCurrent = current;
-      mocks.checkpoint = { mainDocument };
+      mocks.checkpoint = { projectId: "paper-a", mainDocument };
+      mocks.askInApp.mockResolvedValue(true);
       await exportCurrentPdf();
 
       expect(mocks.exportPdf).toHaveBeenCalledExactlyOnceWith("paper-a", "/tmp/paper.pdf", "base64:1,2");
@@ -253,6 +258,18 @@ describe("the exported PDF is the one on screen", () => {
 });
 
 describe("stale and failed compiles", () => {
+  beforeEach(() => { mocks.askInApp.mockResolvedValue(true); });
+
+  it("does not export or report success after declining an older PDF", async () => {
+    mocks.compileStatus = "error";
+    mocks.askInApp.mockResolvedValue(false);
+    await exportCurrentPdf();
+    expect(mocks.askInApp).toHaveBeenCalledWith(expect.objectContaining({ message: i18n.t(($) => $.core.export.olderExport) }));
+    expect(mocks.exportPdf).not.toHaveBeenCalled();
+    expect(mocks.successUnique).not.toHaveBeenCalled();
+    expect(mocks.infoUnique).not.toHaveBeenCalled();
+  });
+
   const notices = () => mocks.infoUnique.mock.calls.map((call) => call[1]);
 
   it.each([
