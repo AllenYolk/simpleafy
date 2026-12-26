@@ -69,12 +69,8 @@
       "keywords": "close end environment begin latex",
       "label": "Close LaTeX environment"
     },
-    "formatDocument": {
-      "keywords": "format tidy indent typstyle typst",
-      "label": "Format document"
-    },
     "formatSelection": {
-      "keywords": "format selection tidy indent typstyle typst",
+      "keywords": "format selection tidy indent",
       "label": "Format selection"
     },
     "createProject": {
@@ -84,10 +80,6 @@
     "diagramComposer": {
       "keywords": "diagram figure tikz composer draw canvas",
       "label": "Open Diagram Composer"
-    },
-    "typstPackages": {
-      "keywords": "typst universe packages import library browse vendor",
-      "label": "Browse Typst packages"
     },
     "latexPackages": {
       "keywords": "latex ctan packages usepackage preamble install tlmgr browse",
@@ -251,8 +243,7 @@
     },
     "synctex": {
       "keywords": "compile build latex pdf synctex forward jump",
-      "label": "Go to PDF (SyncTeX)",
-      "typstLabel": "Go to PDF"
+      "label": "Go to PDF (SyncTeX)"
     },
     "table": {
       "label": "Table"
@@ -327,14 +318,6 @@
     "crossReference": {
       "label": "Cross-reference"
     },
-    "typstInsights": {
-      "label": "Document insights",
-      "keywords": "figures tables equations headings labels citations todo fixme metadata abstract submission"
-    },
-    "typstDocumentSettings": {
-      "label": "Document settings",
-      "keywords": "page size margins columns font size language region justify leading line spacing numbering"
-    },
     "toggleComment": {
       "label": "Toggle comment",
       "keywords": "comment uncomment line block"
@@ -346,14 +329,6 @@
     "renameSymbol": {
       "label": "Rename symbol",
       "keywords": "rename symbol refactor"
-    },
-    "migrateToTypst": {
-      "label": "Convert to a Typst project",
-      "keywords": "typst convert migrate latex project new"
-    },
-    "typstMigrationReport": {
-      "label": "Show the Typst conversion report",
-      "keywords": "typst convert migrate report latex"
     },
     "present": {
       "label": "Present slides",
@@ -368,12 +343,8 @@
       "label": "Toggle Zen Mode"
     },
     "fastMath": {
-      "keywords": "fast math snippets expand as you type fraction subscript greek",
+      "keywords": "fast math snippets expand as you type fraction subscript greek latex",
       "label": "Toggle Fast math"
-    },
-    "visualSettings": {
-      "keywords": "appearance font typeface text size paragraph indent spacing justify heading writing",
-      "label": "Visual mode settings"
     },
     "togglePreview": {
       "keywords": "pdf preview show hide split editor only",
@@ -434,7 +405,7 @@
     },
     "insertFileLink": {
       "label": "Insert link to file",
-      "keywords": "link file path note reference"
+      "keywords": "link file path note reference href latex"
     },
     "notationTable": {
       "label": "Notation table",
@@ -473,11 +444,7 @@
       "off": "Off",
       "on": "On",
       "title": "Auto compile",
-      "help": "Compiles a few seconds after you stop typing, saving the open file first. After Stop, it waits for your next edit. A project that runs code compiles on open only while this is on.",
-      "typstHelp": "Typst keeps running and updates the PDF a moment after you stop typing. The open file saves on its own while this is on.",
-      "typstStarting": "Starting Typst",
-      "typstRestarting": "Typst is restarting",
-      "typstFailed": "Typst stopped after repeated errors. Edit the file to start it again."
+      "help": "Compiles a few seconds after you stop typing, saving the open file first. After Stop, it waits for your next edit. A project that runs code compiles on open only while this is on."
     },
     "compile": "Compile",
     "compiler": {
@@ -518,44 +485,6 @@
     "texRootLabel": "TEX root",
     "texRootNotTex": "% !TEX root in {{file}} points to {{target}}, which isn't a LaTeX file",
     "texRootOverride": "Compiles {{path}} (set by % !TEX root in {{file}})",
-    "typstVersion": {
-      "title": "Typst version (this project)",
-      "help": "Pin a version to keep this project's output the same when Simpleafy updates Typst. Default follows the version chosen in Settings. To install versions or test this project on a newer one, go to Settings → Engines → Typst.",
-      "default": "Default ({{version}})",
-      "defaultPlain": "Default",
-      "builtIn": "[built in]",
-      "system": "[system]",
-      "missing": "[not installed]",
-      "switchFailed": "Could not change the Typst version."
-    },
-    "typstFonts": {
-      "title": "Fonts (this project)",
-      "help": "Typst reads fonts from the project's fonts folder and the folders listed under font_paths in project.json. With project fonts only, the PDF does not depend on the fonts installed on this computer. Document settings lists the fonts Typst can find.",
-      "systemFonts": "Use system fonts",
-      "projectOnly": "Project fonts only",
-      "unsupported": "Needs a newer Typst",
-      "saveFailed": "Could not save the font setting."
-    },
-    "typstBuild": {
-      "title": "Build (this project)",
-      "help": "A reproducible build uses only project fonts and dates the PDF to the last commit. The same sources then give the same PDF on any computer.",
-      "standard": "Standard build",
-      "reproducible": "Reproducible build",
-      "saveFailed": "Could not save the build setting."
-    },
-    "typstVariant": {
-      "title": "Variant (this project)",
-      "help": "A variant passes its own values to sys.inputs, such as a draft or a camera-ready build. The variant you pick stays on this computer. Add or edit variants in Document settings.",
-      "none": "No variant"
-    },
-    "typEngine": {
-      "title": "Engine (this project)",
-      "help": "Typst compiles the document as written. Calepin also runs the code in it and puts the results in the PDF.",
-      "typst": "Typst <note>[built in]</note>",
-      "calepin": "Calepin <note>[runs code]</note>",
-      "calepinMissing": "Calepin <note>[not installed]</note>",
-      "installCalepin": "Install Calepin…"
-    },
     "code": {
       "title": "Code (this computer)",
       "help": "Quarto and Calepin can run the R, Python and Julia code in this project. Code runs with your permissions, so allow it only for a project you trust. The choice applies to this computer only and stays until you turn it off. Turning it off stops a compile that is running.",
@@ -569,7 +498,7 @@
     "texRootFormat": "Compiles {{path}} (a {{format}} document, built with its own engine)",
     "target": {
       "title": "Compile target",
-      "help": "With Follow the open file, a document of its own compiles by itself: a LaTeX file with its own \\documentclass, or a Markdown, Typst or Quarto file that no other document includes. A chapter or section compiles the document that includes it, and the files of a _quarto.yml project compile with the project. Other files compile the main document. A % !TEX root comment always wins.",
+      "help": "With Follow the open file, a standalone LaTeX document compiles on its own. For a chapter or section, Simpleafy compiles the document that includes it. Other files use the main document. A % !TEX root comment takes priority.",
       "open": "Follow the open file",
       "main": "Always the main document",
       "change": "Change main document…"
@@ -1121,7 +1050,7 @@
       },
       "dictionary": {
         "ariaLabel": "Proofreading spelling dictionary",
-        "description": "Hunspell pack used by Source and Visual spelling checks. Languages beyond the five included packs are downloaded on demand.",
+        "description": "Choose a Hunspell dictionary for spellcheck. Additional dictionaries download on demand.",
         "label": "Spelling dictionary",
         "downloadFailed": "The {{name}} dictionary could not be downloaded.",
         "downloaded": "{{name}} is ready for spell check.",
@@ -1129,7 +1058,7 @@
         "offlineRefused": "Offline mode is on. Turn it off to download {{name}}."
       },
       "harper": {
-        "description": "Check English grammar and style in LaTeX, Typst and Markdown, in both Source and Visual editing, with one-click fixes.",
+        "description": "Check English grammar and style in the source editor and apply fixes with one click.",
         "label": "Grammar & style (Harper)",
         "englishOnly": "Grammar checking only works for English. It is paused while the spelling dictionary is {{name}}."
       },
@@ -1143,7 +1072,7 @@
         "label": "Regionalism suggestions"
       },
       "spellcheck": {
-        "description": "Underline misspelled words with the selected offline Hunspell dictionary and offer replacement suggestions in Source and Visual editing.",
+        "description": "Underline misspelled words and suggest replacements using the selected offline Hunspell dictionary.",
         "label": "Spellcheck"
       },
       "wordChoice": {
@@ -1189,7 +1118,7 @@
       "empty": "No settings match",
       "keywords": {
         "ai": "writing AI providers keys models selection rewrite completions instructions",
-        "appearance": "theme, dark mode, light mode, colour, color, fonts, text size, zoom, layout, visual mode, typeface, paragraph indent, justify",
+        "appearance": "theme, dark mode, light mode, colour, color, fonts, text size, zoom, layout, typeface",
         "data": "backup, library folder, projects folder, storage, disk space, trash, recycle bin, delete projects, checkpoints, privacy, telemetry, network",
         "dictionary": "spelling, custom words, ignored words, proofreading, grammar rules",
         "downloads": "packages, fonts, dictionaries, offline files, mirror, CTAN, repository, tlmgr",
@@ -1353,10 +1282,6 @@
       "description": "{{phase}} Your compile is queued and starts automatically as soon as the engine is ready.",
       "stop": "Stop the install",
       "title": "TinyTeX is still downloading"
-    },
-    "typstQuit": {
-      "title": "Typst is still installing",
-      "description": "Typst {{version}} is downloading. If you quit now, the download stops and you'll need to start it again from Settings."
     },
     "packageQuit": {
       "title": "Simpleafy is still changing TeX packages",

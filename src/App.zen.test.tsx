@@ -206,7 +206,6 @@ vi.mock("@/components/library/Library", () => ({ Library: () => <div data-testid
 vi.mock("@/components/ai/AssistantOutputsBridge", () => ({ AssistantOutputsBridge: () => null }));
 vi.mock("@/components/ai/ExternalToolApprovals", () => ({ ExternalToolApprovals: () => null }));
 vi.mock("@/components/ai/ChatPanel", () => ({ ChatPanel: () => <div data-testid="chat-surface" /> }));
-vi.mock("@/components/ai/CopilotOverlay", () => ({ CopilotOverlay: () => <div data-testid="copilot-overlay" /> }));
 vi.mock("@/components/layout/AboutModal", () => ({
   AboutModal: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
     open ? (

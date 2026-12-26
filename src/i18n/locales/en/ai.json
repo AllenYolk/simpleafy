@@ -1,15 +1,5 @@
 {
-  "runtime": {
-    "ariaLabel": "Assistant runtime",
-    "builtIn": "Simpleafy Agent",
-    "cli": "CLI Agent"
-  },
   "shell": {
-    "float": "Float the assistant",
-    "floatAriaLabel": "Float the assistant over the app",
-    "overlayTitle": "AI assistant",
-    "dockAriaLabel": "Dock chat back to the sidebar",
-    "floatingNotice": "The assistant is floating over the app.",
     "dockBack": "Dock it back",
     "loadingAgents": "Loading agents…",
     "openProjectForCli": "Open a project to work with a CLI agent."
@@ -247,44 +237,6 @@
     "contextFailed": "Could not read the attached context. The message was not sent.",
     "contextTooLarge": "The attached context is too long. Remove some and try again."
   },
-  "commands": {
-    "groups": {
-      "skills": "Skills"
-    },
-    "archive": {
-      "label": "Archive",
-      "description": "Archive this conversation"
-    },
-    "forkChat": {
-      "label": "Fork conversation",
-      "description": "Create a new conversation from this one"
-    },
-    "goal": {
-      "label": "Goal",
-      "description": "Set what the agent should keep working toward"
-    },
-    "mcp": {
-      "label": "MCP",
-      "description": "View connected MCP servers and their status"
-    },
-    "model": {
-      "label": "Model",
-      "description": "Choose the model for this conversation"
-    },
-    "planMode": {
-      "enableLabel": "Enable Plan Mode",
-      "disableLabel": "Disable Plan Mode",
-      "description": "Turn structured planning on or off"
-    },
-    "recordSkill": {
-      "label": "Record a skill",
-      "description": "Save this conversation's approach as an editable draft"
-    },
-    "files": {
-      "label": "Files",
-      "description": "Attach files to your next message"
-    }
-  },
   "models": {
     "ariaLabel": "AI model",
     "placeholder": "Select a model",
@@ -309,32 +261,6 @@
     "blocked": "This model is blocked for the assistant.",
     "probeFailedWithDetail": "Could not check this model. {{detail}}",
     "probeFailed": "Could not check this model."
-  },
-  "history": {
-    "title": "Chat history",
-    "closeBackdrop": "Close chat history",
-    "searchLabel": "Search chats",
-    "searchPlaceholder": "Search titles and messages",
-    "emptyProject": "No saved chats for this project yet.",
-    "emptySearch": "No chats match that search.",
-    "untitled": "New chat",
-    "staleTitle": "This chat was started from an older version of the project",
-    "staleBadge": "older version",
-    "messages_one": "{{count}} msg",
-    "messages_other": "{{count}} msgs",
-    "tokens": "~{{amount}} tok",
-    "deleteAriaLabel": "Delete {{title}}",
-    "deleteFallbackTitle": "chat",
-    "deleteTitle": "Delete chat",
-    "relative": {
-      "justNow": "just now",
-      "minutes": "{{count}}m ago",
-      "hours": "{{count}}h ago",
-      "days": "{{count}}d ago"
-    },
-    "skipped_one": "{{count}} chat could not be loaded. It is still on disk.",
-    "skipped_other": "{{count}} chats could not be loaded. They are still on disk.",
-    "openFailed": "Couldn't open this chat."
   },
   "tools": {
     "approval": {
@@ -755,149 +681,12 @@
   "agents": {
     "pickerAriaLabel": "CLI agent",
     "unavailableTooltip": "{{name}}: {{hint}}",
-    "notInstalled": "not installed",
-    "cliDetail": "CLI agent · uses its own account",
-    "builtInDetail": "{{provider}} · Simpleafy agent"
-  },
-  "home": {
-    "heading": "What would you like to do today?",
-    "headingAccent": "do today?",
-    "skillCategories": "Skill categories",
-    "skillLockedTitle": "{{name}} is turned off for this project",
-    "recentChats": "Recent chats",
-    "recentStaleTitle": "Started from an older version of the project",
-    "recentUntitled": "New chat",
-    "recentStaleBadge": "Older version",
-    "recentMessages_one": "{{count}} msg",
-    "recentMessages_other": "{{count}} msgs",
-    "showAllHistory": "Show all history ({{count}})"
+    "notInstalled": "not installed"
   },
   "research": {
     "sourceOpenFailed": "The source could not be opened.",
     "noProjectPath": "This result does not contain a project file path.",
     "resultOpenFailed": "The result file could not be opened."
-  },
-  "shortcuts": {
-    "categories": {
-      "writeAndEdit": "Write & edit",
-      "citationsAndLiterature": "Citations & literature",
-      "review": "Review",
-      "figuresAndTables": "Figures & tables"
-    },
-    "improveWriting": {
-      "label": "Improve writing",
-      "description": "Polish clarity, tone and flow"
-    },
-    "fixGrammar": {
-      "label": "Fix grammar",
-      "description": "Correct grammar and punctuation"
-    },
-    "fixLatexErrors": {
-      "label": "Fix LaTeX errors",
-      "description": "Repair broken code and compile errors"
-    },
-    "writeEquation": {
-      "label": "Write equation",
-      "description": "Natural language to LaTeX math"
-    },
-    "draftSection": {
-      "label": "Draft a section",
-      "description": "Write a new section in your style"
-    },
-    "paraphrase": {
-      "label": "Paraphrase",
-      "description": "Reword while keeping meaning"
-    },
-    "shorten": {
-      "label": "Shorten",
-      "description": "Make text more concise"
-    },
-    "expand": {
-      "label": "Expand",
-      "description": "Elaborate with detail"
-    },
-    "journalFormat": {
-      "label": "Journal format",
-      "description": "Reformat for a target venue"
-    },
-    "writeAbstract": {
-      "label": "Write abstract",
-      "description": "Draft an abstract from the paper"
-    },
-    "generateTitle": {
-      "label": "Generate title",
-      "description": "Compelling paper titles"
-    },
-    "keywords": {
-      "label": "Keywords",
-      "description": "Extract searchable keywords"
-    },
-    "continueWriting": {
-      "label": "Continue writing",
-      "description": "Pick up where you left off"
-    },
-    "citationSearch": {
-      "label": "Citation search",
-      "description": "Search alphaXiv and OpenAlex for papers"
-    },
-    "literatureReview": {
-      "label": "Literature review",
-      "description": "Survey related work with real sources"
-    },
-    "citeClaim": {
-      "label": "Cite this claim",
-      "description": "Find and add a verified reference"
-    },
-    "myLibrary": {
-      "label": "My library",
-      "description": "Search your imported references"
-    },
-    "labSearch": {
-      "label": "Lab search",
-      "description": "Find research labs and institutions"
-    },
-    "friendlyReview": {
-      "label": "Friendly review",
-      "description": "Constructive mentor-style feedback on this paper"
-    },
-    "fireReview": {
-      "label": "Fire review",
-      "description": "Strict Reviewer #2 stress-test of claims and methods"
-    },
-    "academicPresentation": {
-      "label": "Academic presentation",
-      "description": "A Beamer slide deck from your paper"
-    },
-    "academicPoster": {
-      "label": "Academic poster",
-      "description": "A conference poster from your paper"
-    },
-    "generateTable": {
-      "label": "Generate table",
-      "description": "Draft a LaTeX table in chat"
-    },
-    "tikzFigure": {
-      "label": "TikZ figure",
-      "description": "Draft TikZ code in chat"
-    },
-    "typstVariants": {
-      "fixErrors": {
-        "label": "Fix Typst errors"
-      },
-      "writeEquation": {
-        "description": "Natural language to Typst math"
-      },
-      "academicPresentation": {
-        "description": "A Typst slide deck from your paper"
-      },
-      "generateTable": {
-        "description": "Draft a Typst table in chat"
-      },
-      "figure": {
-        "label": "CeTZ figure",
-        "description": "Draft CeTZ code in chat"
-      }
-    }
   },
   "turn": {
     "thinking": "Thinking…",
@@ -911,10 +700,6 @@
     "approvalModeSaveFailed": "Could not save the approval mode.",
     "skillDraftSaved": "Draft skill saved. Review it before enabling.",
     "skillDraftFailed": "Could not save the skill draft. {{error}}",
-    "chatArchived": "Chat archived.",
-    "chatArchiveFailed": "Could not archive this chat.",
-    "chatForked": "Chat forked.",
-    "chatForkFailed": "Could not fork this chat.",
     "skillsLoadFailed": "Could not load enabled skills. Try again.",
     "approvalModeLoadFailed": "Could not load the approval mode.",
     "approvalRulesLoadFailed": "Could not load the project approval rules.",
@@ -928,10 +713,7 @@
     "mcpAriaLabel": "Assistant MCP settings",
     "settings": "Assistant settings",
     "usageAriaLabel": "View AI usage",
-    "usageReport": "Usage report",
-    "newChat": "New chat",
-    "chatHistory": "Chat history",
-    "staleChatHint": "This chat started from an older version of the project. File contents may differ from what the AI saw."
+    "usageReport": "Usage report"
   },
   "usage": {
     "lastRun": "Last run",

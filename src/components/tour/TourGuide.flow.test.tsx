@@ -454,10 +454,11 @@ describe("manual start", () => {
     expect(current().activeTourId).toBe("workspace");
   });
 
-  it("starts the contextual tour when the helper names no tour", () => {
+  it("starts the workspace tour even with a legacy floating chat preference", () => {
     completeTours("home", "workspace");
     useTourStore.setState({ activeTourId: null });
     useFilesStore.setState({ projectId: "p1" });
+    useSettingsStore.setState({ chatFloating: true });
     render(<TourGuide />);
 
     act(() => startTour());

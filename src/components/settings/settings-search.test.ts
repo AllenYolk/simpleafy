@@ -58,6 +58,12 @@ function samePath(a: readonly string[], b: readonly string[]): boolean {
 }
 
 describe("settings search index", () => {
+  it("does not send authors to removed editing modes", () => {
+    for (const query of ["typst", "visual mode", "visual editing"]) {
+      expect(matchSettingsSections(index, SECTIONS, query), query).toEqual([]);
+    }
+  });
+
   it("does not index the removed accent picker", () => {
     expect(rowLabels(index, "appearance")).not.toContain("Accent color");
   });

@@ -11,10 +11,6 @@
       "normal": "Radio option for the full compile, as opposed to the fast draft mode"
     },
     "texRootLabel": "Short warning next to the Compile button when the LaTeX magic comment % !TEX root points to a file that can't be compiled. Keep TEX verbatim.",
-    "typEngine": {
-      "typst": "Radio option. Typst is a product name. Keep the <note> tags.",
-      "calepin": "Radio option. Calepin is a product name that runs the code in a Typst document. Keep the <note> tags."
-    },
     "code": {
       "title": "Menu group heading. The setting applies to this computer only, not to other people sharing the project.",
       "off": "Radio option: code in the document does not run.",

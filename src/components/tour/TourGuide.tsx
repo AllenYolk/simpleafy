@@ -790,10 +790,9 @@ function currentContext(
   projectId: string | null,
   settingsOpen: boolean,
   assistantOpen: boolean,
-  chatFloating: boolean,
 ): TourContext {
   if (settingsOpen) return "settings";
-  if (projectId && (chatFloating || assistantOpen)) return "ai";
+  if (projectId && assistantOpen) return "ai";
   return projectId ? "project" : "home";
 }
 
@@ -803,7 +802,6 @@ export function TourGuide() {
   const newProjectOpen = useSettingsStore((state) => state.newProjectOpen);
   const settingsOpen = useSettingsStore((state) => state.settingsOpen);
   const assistantOpen = useSettingsStore((state) => state.assistantOpen);
-  const chatFloating = useSettingsStore((state) => state.chatFloating);
   const aiEnabled = useAiEnabled();
   const zenActive = useZenStore((state) => state.active);
   const enabled = useTourStore((state) => state.enabled);
@@ -931,7 +929,7 @@ export function TourGuide() {
   useEffect(() => {
     if (showWelcome || activeTourId) return;
     if (!projectId && tours.home.status === "pending" && !libraryReady) return;
-    const context = currentContext(projectId, settingsOpen, assistantOpen, chatFloating);
+    const context = currentContext(projectId, settingsOpen, assistantOpen);
     const evaluateCurrentContext = () => {
       const state = useTourStore.getState();
       return evaluateTour(
@@ -991,7 +989,6 @@ export function TourGuide() {
     activeTourId,
     aiEnabled,
     assistantOpen,
-    chatFloating,
     libraryReady,
     newProjectOpen,
     projectId,
@@ -1185,13 +1182,8 @@ export function TourGuide() {
       const requestedId = isTourAvailable(requested) ? requested : undefined;
       if (requested !== undefined && !requestedId) return;
       if (!requestedId && settingsOpen) return;
-      const contextualId = () => {
-        if (settingsOpen) return "settings";
-        if (projectId && (chatFloating || assistantOpen)) return "ai";
-        if (projectId) return "workspace";
-        return "home";
-      };
-      const id = requestedId ?? contextualId();
+      const context = currentContext(projectId, settingsOpen, assistantOpen);
+      const id = requestedId ?? (context === "project" ? "workspace" : context);
       if (!isTourAvailable(id)) return;
       if (!aiEnabled && tourNeedsAi(id)) return;
       setWelcomeAccepted(true);
@@ -1213,7 +1205,7 @@ export function TourGuide() {
       cancelAnimationFrame(replay);
       if (pendingFrame !== null) cancelAnimationFrame(pendingFrame);
     };
-  }, [aiEnabled, assistantOpen, chatFloating, projectId, settingsOpen]);
+  }, [aiEnabled, assistantOpen, projectId, settingsOpen]);
 
   useEffect(() => {
     if (aiEnabled || !activeTourId || !tourNeedsAi(activeTourId)) return;

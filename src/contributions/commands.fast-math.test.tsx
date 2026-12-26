@@ -49,7 +49,7 @@ describe("Toggle Fast math command", () => {
     expect(command.surfaces).toEqual(["palette"]);
     expect(commandLabel(command, CTX)).toBe(enShell.commands.fastMath.label);
     expect(commandGroup(command, CTX)).toBe(enShell.commandGroups.settings);
-    for (const word of ["fraction", "snippets", "latex", "typst"]) expect(commandKeywords(command, CTX)).toContain(word);
+    for (const word of ["fraction", "snippets", "latex"]) expect(commandKeywords(command, CTX)).toContain(word);
   });
 
   it("toggles Fast math for the language of the open source file", () => {

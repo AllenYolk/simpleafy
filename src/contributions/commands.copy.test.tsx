@@ -171,6 +171,21 @@ afterEach(() => {
 });
 
 describe("command contributions copy", () => {
+  it("keeps LaTeX command aliases without advertising unavailable editors", () => {
+    const matches = (query: string) => registry.commands.filter((command) => {
+      const { label, keywords } = resolveAll(command, baseContext);
+      return [label, keywords, ...(command.slash ?? [])].join(" ").toLowerCase().includes(query);
+    }).map((command) => command.id);
+    expect(matches("chat")).toEqual(["palette.ai-toggle-agent"]);
+    expect(matches("tikz")).toContain("omnibar.figure");
+    expect(matches("href")).toContain("palette.insert-file-link");
+    expect(matches("tidy")).toContain("palette.format-selection");
+    expect(matches("synctex")).toContain("palette.synctex");
+    for (const query of ["typst", "cetz", "fletcher", "visual mode"]) {
+      expect(matches(query), query).toEqual([]);
+    }
+  });
+
   it("resolves a label, group, hint, keywords and icon for every command", () => {
     expect(registry.commands.length).toBeGreaterThan(30);
     for (const command of registry.commands) {

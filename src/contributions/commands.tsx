@@ -59,7 +59,6 @@ import {
   Tag,
   TextSelect,
   Trash2,
-  Type,
   X,
   Zap,
   Braces,
@@ -198,7 +197,6 @@ const openNewProject = () => useSettingsStore.getState().setNewProjectOpen(true)
 const ENGLISH_KEYWORDS = {
   createProject: "new project create template gallery",
   theme: "theme dark light appearance mode",
-  generateFigure: "figure diagram draw tikz cetz fletcher typst plot chart illustration",
   settings: "settings preferences options",
   clearCache: "clear build cache clean rebuild stale reset aux",
   newTerminal: "terminal shell console new",
@@ -212,16 +210,12 @@ const ENGLISH_KEYWORDS = {
   openFolder: "open folder directory existing local files disk",
   newWindow: "new window another second project side by side",
   openFolderNewWindow: "open folder new window another second project side by side",
-  insertFileLink: "link file path note reference href markdown typst latex",
-  formatSelection: "format selection tidy indent typstyle typst",
   latexPackages: "latex ctan packages usepackage preamble install tlmgr browse",
   closeAllEditorTabs: "close all editor tabs files",
   closeAssistantTabs: "close editor tabs files assistant ai agent opened",
   zenMode: "zen distraction free focus full screen hide interface minimal writing",
-  fastMath: "fast math snippets expand as you type fraction subscript greek latex typst",
   insertSnippet: "snippets templates triggers browse insert",
   saveSnippet: "snippet template save selection reuse",
-  visualSettings: "visual mode font typeface text size line height paragraph spacing indent justify heading color zen writing",
   togglePreview: "pdf preview show hide split editor only layout view",
   resetPaneLayout: "reset pane layout order move panels sidebar assistant editor preview terminal default",
   movePaneToEdge: "move pane edge dock side split stack layout",
@@ -320,8 +314,7 @@ export function registerOmnibarCommands() {
     id: "omnibar.figure",
     surfaces: ["omnibar"],
     label: () => i18n.t(($) => $.shell.commands.generateFigure.label),
-    keywords: () =>
-      `${i18n.t(($) => $.shell.commands.generateFigure.keywords)} ${ENGLISH_KEYWORDS.generateFigure}`,
+    keywords: () => i18n.t(($) => $.shell.commands.generateFigure.keywords),
     icon: () => <Sparkles className="size-4" />,
     order: 30,
     when: (ctx) => !!ctx.projectId && supportsFigureTools(engine(), engineLoaded()) && aiEnabled(),
@@ -928,8 +921,7 @@ export function registerPaletteCommands() {
     id: "palette.insert-file-link",
     group: () => i18n.t(($) => $.shell.commandGroups.insert),
     label: () => i18n.t(($) => $.shell.commands.insertFileLink.label),
-    keywords: () =>
-      `${i18n.t(($) => $.shell.commands.insertFileLink.keywords)} ${ENGLISH_KEYWORDS.insertFileLink}`,
+    keywords: () => i18n.t(($) => $.shell.commands.insertFileLink.keywords),
     icon: () => <Link className="size-4" />,
     order: 425,
     when: (ctx) => linkLanguageFor(ctx.activeDocumentPath) !== null,
@@ -1033,8 +1025,7 @@ export function registerPaletteCommands() {
     id: "palette.format-selection",
     group: () => i18n.t(($) => $.shell.commandGroups.editor),
     label: () => i18n.t(($) => $.shell.commands.formatSelection.label),
-    keywords: () =>
-      `${i18n.t(($) => $.shell.commands.formatSelection.keywords)} ${ENGLISH_KEYWORDS.formatSelection}`,
+    keywords: () => i18n.t(($) => $.shell.commands.formatSelection.keywords),
     icon: () => <AlignLeft className="size-4" />,
     order: 489,
     when: languageServiceFormattingAvailable,
@@ -1120,7 +1111,7 @@ export function registerPaletteCommands() {
     id: "palette.fast-math",
     group: () => i18n.t(($) => $.shell.commandGroups.settings),
     label: () => i18n.t(($) => $.shell.commands.fastMath.label),
-    keywords: () => `${i18n.t(($) => $.shell.commands.fastMath.keywords)} ${ENGLISH_KEYWORDS.fastMath}`,
+    keywords: () => i18n.t(($) => $.shell.commands.fastMath.keywords),
     icon: () => <Zap className="size-4" />,
     order: 512,
     when: activeIsLatexSource,
@@ -1160,16 +1151,6 @@ export function registerPaletteCommands() {
     run: () => {
       toggleZenMode();
     },
-  });
-  palette({
-    id: "palette.visual-settings",
-    group: () => i18n.t(($) => $.shell.commandGroups.settings),
-    label: () => i18n.t(($) => $.shell.commands.visualSettings.label),
-    keywords: () =>
-      `${i18n.t(($) => $.shell.commands.visualSettings.keywords)} ${ENGLISH_KEYWORDS.visualSettings}`,
-    icon: () => <Type className="size-4" />,
-    order: 516,
-    run: () => useSettingsStore.getState().openSettingsAt("appearance", "visual"),
   });
   palette({
     id: "palette.toggle-preview",
