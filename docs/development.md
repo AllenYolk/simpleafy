@@ -156,6 +156,48 @@ macOS blocks the app on every Mac that receives it. A build for other people nee
 Developer ID pass below. Until then the recipient has to follow
 [First launch](README.md#first-launch).
 
+### Checking the Apple Silicon resource inventory (#332)
+
+Use the local ad-hoc workflow above at `fd5298e0e` and with the packaging
+change. Inspect `dist` immediately after Tauri's build. Standalone Vite
+still serves the original public tree. Tauri embeds its staged WebView
+assets in the desktop executable, separately from `Contents/Resources`.
+
+```bash
+RELEASE="${CARGO_TARGET_DIR:-src-tauri/target}/release"
+APP="$RELEASE/bundle/macos/Simpleafy.app"
+find "$APP/Contents" dist -type f -exec stat -f '%z %N' {} + | sort -rn
+find "$APP/Contents" dist -type f -exec shasum -a 256 {} + | sort
+plutil -p "$APP/Contents/Info.plist"
+pnpm check:performance
+```
+
+Check the original `dist` paths in `simpleafy-desktop.d` and the executable
+against the built JS, CSS and HTML references. The removed tools library
+and research task used 47 tool images and one project image (`02de64483`).
+Four other import illustrations left the chooser in `7ed0a55bb`. The last
+emoji grid import disappeared in `bdd8d29d3`, yet Vite emitted 38 data
+files. The 90 unused inputs totalled 7,266,452 bytes. The 63-byte localized
+plist repeated both Simpleafy names from the base plist. If restoring a
+consumer, revisit the exclusions in `scripts/build-webview.mjs`.
+
+| Signed arm64 artifact, bytes | Original | Trimmed |
+| --- | ---: | ---: |
+| App, sum of files | 182,985,209 | 181,572,993 |
+| Desktop executable | 53,371,808 | 51,960,032 |
+| CLI | 15,259,072 | 15,259,072 |
+| Tectonic | 53,703,104 | 53,703,104 |
+| Biber | 59,855,280 | 59,855,280 |
+| Final DMG | 118,146,761 | 116,747,202 |
+
+Only the desktop executable and code signature manifest changed among
+retained files. Licenses (100,624 bytes), skills (127,468), latexdiff
+(285,315), all 12 active chooser images and the optional language server
+resource directory remain. Both builds passed the JS and PDF asset budgets.
+Three repeats per build of the #349 single-image workflow from compiled
+binaries took 28.582/23.921/24.987 vs 20.302/31.000/24.929 s on the mini.
+The ranges overlap. Report the size reduction only.
+
 ### Distribution: Developer ID and notarization
 
 Handing a build to someone else requires an Apple Developer Program membership and a
