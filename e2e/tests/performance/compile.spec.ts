@@ -3,10 +3,11 @@ import { expect, test } from "../../fixtures";
 import { createBlankProject, replaceEditorSource, writeProjectText } from "../../helpers";
 
 const output = process.env.COMPILE_SAMPLES;
+const postOnly = process.env.COMPILE_POST_ONLY === "1";
 test.skip(!output, "Run with scripts/measure-compile.py and a disposable native app");
 
 let shortProject: string;
-for (const size of ["short", "long"]) {
+for (const size of postOnly ? ["long"] : ["short", "long"]) {
   test(`compile latency (${size})`, async ({ tauriPage: page }) => {
     test.setTimeout(600_000);
     if (await page.evaluate(`!!document.querySelector('[data-toolbar-part="home"]')`)) await page.click('[data-toolbar-part="home"][aria-label="Home"]');
@@ -43,8 +44,16 @@ for (const size of ["short", "long"]) {
 
       settings.useSettingsStore.getState().setViewMode("split");
       const probe = window.probe = { store, editor, tauri, index };
+      index.useIndexStore.subscribe((state, previous) => {
+        if (probe.row && state.intelligenceState !== previous.intelligenceState &&
+            state.intelligenceState.status === "running") probe.row.indexRuns++;
+      });
+      new MutationObserver(records => {
+        if (probe.row && records.some(r => r.target.dataset.pdfState === "ready")) probe.row.loads++;
+      }).observe(document, {subtree:true, attributes:true, attributeFilter:["data-pdf-state"]});
       await events.listenHere("checkpoint:publication", ({payload}) => {
         if (payload.phase === "finished") {
+          probe.row?.outcomes.push(payload.outcome.status);
           probe.publication = { at: Date.now(), status: payload.outcome.status };
         }
       });
@@ -75,6 +84,8 @@ for (const size of ["short", "long"]) {
       store.subscribe((state, previous) => {
         if (probe.row && state.lastCompileCheckpoint !== previous.lastCompileCheckpoint) {
           probe.row.applied = Date.now();
+          probe.row.outputs.push(state.lastCompileCheckpoint.outputId);
+          probe.row.pdfBytes += state.pdfBytes.byteLength;
         }
       });
       return true;
@@ -95,17 +106,21 @@ Draft0. See \cite{k}.
 \end{document}`);
     await page.waitForFunction('window.probe.store.getState().status !== "compiling"', 30_000);
     const cases = ["clean", "same", "sentence", "bibliography", "typing"];
-    if (size === "short") {
+    if (postOnly) {
+      cases.splice(3, 2, "pair");
+    } else if (size === "short") {
       shortProject = await page.evaluate<string>(`document.querySelector("[data-e2e-project-id]").dataset.e2eProjectId`);
     } else {
-      cases.push("manual", "during");
+      cases.push("manual", "during", "pair");
     }
     let draft = 0;
     let ref = 0;
-    for (let round = 0; round <= 5; round++) {
+    for (let round = 0; round <= (postOnly ? 0 : 5); round++) {
       for (const scenario of cases) {
         if (scenario === "bibliography") ref++;
-        else if (!["clean", "same"].includes(scenario)) draft++;
+        else if (!["clean", "same", "pair"].includes(scenario)) draft++;
+        // The app stamps PDF metadata in whole seconds. Start the pair early in a second.
+        if (scenario === "pair") await new Promise(resolve => setTimeout(resolve, 1010 - Date.now() % 1000));
         const result = await page.evaluate<string>(`(async () => {
           const p = window.probe;
           const {store, editor, tauri, index} = p;
@@ -115,6 +130,7 @@ Draft0. See \cite{k}.
           const scenario = "${scenario}";
           const manual = scenario === "manual";
           const during = scenario === "during";
+          const pair = scenario === "pair";
           const typing = scenario === "typing";
           const ref = ${ref};
           const draft = ${draft};
@@ -134,7 +150,10 @@ Draft0. See \cite{k}.
           if (scenario === "sentence") change(from, to, marker);
           const previous = store.getState().lastCompileCheckpoint;
           const canvas = document.querySelector('[data-page="1"] .pdf-canvas');
-          const row = p.row = { calls: {}, start: Date.now(), visibility: document.visibilityState };
+          const row = p.row = {
+            calls: {}, start: Date.now(), visibility: document.visibilityState,
+            outputs: [], pdfBytes: 0, loads: 0, indexRuns: 0, outcomes: []
+          };
           p.publication = null;
           p.transcript = "";
           if (typing) {
@@ -148,6 +167,12 @@ Draft0. See \cite{k}.
             if (manual) {
               change(from, to, marker);
               await delay(150);
+            }
+            if (pair) {
+              const first = await store.getState().recompile();
+              if (!first?.ok) throw Error("first build in pair failed");
+              p.publication = null;
+              delete row.applied;
             }
             void store.getState().recompile({ fromScratch: scenario === "clean" });
             if (during) {
@@ -173,6 +198,7 @@ Draft0. See \cite{k}.
             const text = page?.querySelector(".textLayer")?.textContent || "";
             const current = page?.querySelector(".pdf-canvas");
             if (!row.visible && row.applied && current?.getClientRects().length
+              && document.querySelector('[data-testid="pdf-renderer"]')?.dataset.pdfState === "ready"
               && (current !== canvas || previous?.outputId === state.lastCompileCheckpoint.outputId)
               && text.includes("Draft"+draft+".") && text.includes("Ref"+ref) && !text.includes("[?]")) {
               await frame();
@@ -183,9 +209,12 @@ Draft0. See \cite{k}.
               row.interactive = Date.now();
             }
             if (manual && Date.now() - row.trigger < 3600) continue;
-            if (row.interactive && p.publication?.at >= row.applied &&
+            if (row.interactive && (!pair || row.outcomes.length === 2) && p.publication?.at >= row.applied &&
                 index.useIndexStore.getState().intelligenceState.status !== "running") {
               row.end = Date.now();
+              const indexed = index.useIndexStore.getState().texts["main.tex"];
+              if (indexed !== view.state.doc.toString()) throw Error("stale source index");
+              if (state.diagnostics?.some(d => d.severity === "error")) throw Error("stale diagnostics");
               row.publication = p.publication.status;
               row.bytes = state.pdfBytes.byteLength;
               row.engineMs = state.compileTimeMs;
@@ -202,7 +231,7 @@ Draft0. See \cite{k}.
         })()`);
         const row = JSON.parse(result);
         if (!row.request || !["published", "unchanged"].includes(row.publication)) throw Error(result);
-        const expected = scenario === "during" ? 2 : 1;
+        const expected = ["during", "pair"].includes(scenario) ? 2 : 1;
         if (row.calls.compile_project !== expected) throw Error(result);
         appendFileSync(output!, JSON.stringify({ size, round, scenario, ...row }) + "\n");
       }
@@ -238,6 +267,25 @@ Draft0. See \cite{k}.
         return tauri.uint8ToBase64(pdfBytes);
       })()`);
       expect(readFileSync(dest).equals(Buffer.from(bytes, "base64"))).toBe(true);
+    }
+    if (postOnly) {
+      await page.evaluate(`(async () => {
+        const { store, tauri } = window.probe;
+        const id = store.getState().lastCompileCheckpoint.projectId;
+        const config = await tauri.getConfig();
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        const before = await tauri.checkpointList(id);
+        await tauri.setConfig({ ...config, checkpoints_enabled: false });
+        await tauri.writeFileContent(id, "body.tex", "Checkpoints disabled.");
+        window.probe.publication = null;
+        const result = await store.getState().recompile();
+        await new Promise(resolve => setTimeout(resolve, 2100));
+        const after = await tauri.checkpointList(id);
+        if (!result?.ok || !before.length || window.probe.publication ||
+          JSON.stringify(before) !== JSON.stringify(after)) throw Error("disabled checkpoint changed");
+        return true;
+      })()`);
+      return;
     }
     if (size !== "long" || !shortProject) return;
     const label = await page.evaluate<string>(`window.__TAURI_INTERNALS__.invoke("window_open_new",

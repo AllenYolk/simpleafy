@@ -130,7 +130,7 @@ function checkpoint(revision: number, outputRevision = 1) {
     outputRevision,
     outputId: `pdf-v1:${outputRevision}:${PROJECT}`,
     completedAt: outputRevision,
-  };
+  } as const;
 }
 
 function activate(revision: number) {
@@ -293,6 +293,23 @@ describe("PreviewPane viewer states", () => {
     await waitFor(() => expect(mocks.pdfAnnotationsAdd).toHaveBeenCalledWith(PROJECT, expect.objectContaining({
       kind: "comment", comment: "Check the units", page: 2, quote, boxes: rects, origin: "pdf",
     })));
+  });
+
+  it("keeps a ready PDF loaded while SyncTeX advances to the new checkpoint", async () => {
+    mocks.syncTex.available = true;
+    await renderPane();
+    const identity = mocks.viewer?.documentIdentity;
+    const latest = { ...checkpoint(3, 2), outputId: checkpoint(2).outputId };
+
+    act(() => {
+      activate(3);
+      useCompileStore.setState({ lastCompileCheckpoint: latest });
+    });
+
+    expect(mocks.viewer?.documentIdentity).toBe(identity);
+    expect(screen.queryByTestId("preview-stale-status")).toBeNull();
+    act(() => mocks.viewer?.onInverse?.(1, 10, 20, "word"));
+    expect(mocks.inverseFromClick).toHaveBeenCalledWith(1, 10, 20, "word", latest, undefined);
   });
 
   it("keeps the last good PDF when a newer one fails to load and offers a recompile", async () => {

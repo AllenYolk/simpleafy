@@ -1715,10 +1715,16 @@ async function applyCompileResult(
       return state;
     }
     applied = true;
+    const previous = state.pdfBytes;
+    const next = verified.verifiedBytes;
+    const samePdf = checkpoint && next && previous &&
+      state.lastCompileCheckpoint?.outputId === checkpoint.outputId &&
+      previous.length === next.length &&
+      previous.every((byte, i) => byte === next[i]);
     return {
       status: checkpoint ? "success" : "error",
       phase: "idle",
-      pdfBytes: verified.verifiedBytes ?? state.pdfBytes,
+      pdfBytes: samePdf ? previous : next ?? previous,
       failureReason: checkpoint
         ? null
         : (texSetupReason(errors) ?? compileFailureMessage(verified.outputIdentityError)),

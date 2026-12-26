@@ -202,6 +202,53 @@ offline Tectonic project publication case passed. Running the Rust tests
 together under libtest had exposed a shared login-environment fixture in
 the argument test. Use nextest for per-test process isolation.
 
+#### Result handling for #328
+
+Build the app at `2726eb3b4` and at the change under test. Save each bundle
+before building the next one. Run the current harness against both, under one
+lock and the same limits as above.
+
+```sh
+for app in Before After After Before Before After After Before Before After; do
+  COMPILE_POST_ONLY=1 uv run --no-project scripts/measure-compile.py "e2e-artifacts/$app.app" || break
+done
+```
+
+Each launch warms the long article with a clean build, then recompiles unchanged,
+changes one sentence and makes two consecutive manual requests. The pair starts
+early in a wall-clock second because the engine stamps metadata at second
+resolution. Check `distinctOutputs` when comparing runs. An unchanged source
+can yield different PDF bytes. The [30 measured rows](compile-post.csv) are
+in run order. Each launch has its own round zero. All windows were offscreen.
+
+Median ms (min–max), five runs per cell. Post and settled start at the final
+result's PDF read request and end at canvas confirmation and background
+completion respectively. Canvas and interactive start at the first trigger.
+Loads count renderer transitions to ready. Peak CPU and RSS are maxima.
+
+| Case | Post | Canvas | Interactive | Settled | CPU ms | Avg / peak % | RSS MiB | Caret | Loads |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| same Before | 202 (183–208) | 488 | 508 | 1700 (1543–1702) | 910 (840–930) | 46 / 249 | 836 | 21 (18–22) | 1 |
+| same After | 184 (180–214) | 466 | 484 | 1575 (1543–1658) | 880 (820–920) | 47 / 250 | 828 | 22 (21–22) | 1 |
+| sentence Before | 189 (183–207) | 495 | 514 | 1593 (1558–1680) | 940 (910–1000) | 48 / 249 | 852 | 34 (32–35) | 1 |
+| sentence After | 191 (182–201) | 503 | 522 | 1573 (1569–1717) | 970 (900–1000) | 49 / 254 | 850 | 34 (33–38) | 1 |
+| pair Before | 157 (154–204) | 808 | 836 | 1607 (1552–1689) | 1760 (1660–1830) | 76 / 354 | 889 | 21 (18–24) | 2 |
+| pair After | 10 (9–30) | 656 | 678 | 1605 (1553–1716) | 1380 (1280–1460) | 60 / 367 | 891 | 22 (17–23) | 1 |
+
+Each pair produced the same bytes twice. Each still transferred two 23,036-byte
+PDFs for independent verification. Reusing the verified buffer and already
+loaded document removed one PDF.js load. The median CPU time for the pair
+fell by 380 ms. Peak CPU rose by 13 percentage points and stayed below 400%.
+Checkpoint settlement was effectively unchanged. Single-build ranges overlap.
+
+Each pair read one auxiliary file, had zero index transitions to running and
+finished two publication attempts. The second request cancelled the pending
+first one and reused the existing checkpoint. A sentence change triggered one
+index update and a new checkpoint. The test checks indexed source, preview and
+diagnostics, compares recovery with a clean build, and verifies that turning off
+checkpoints leaves the list unchanged after another edit. SyncTeX, annotations
+and checkpoint publication follow the new build even when the canvas is reused.
+
 ### Editor performance
 
 Run the book-scale editor performance gate independently:

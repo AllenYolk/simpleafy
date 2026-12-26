@@ -766,6 +766,23 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
       return;
     }
     if (!isCompileCheckpointApplicable(compileCheckpoint)) return;
+    const ready = lastReadyDocumentRef.current;
+    if (
+      ready && ready === viewerDocument &&
+      pdfLoadState.status === "ready" &&
+      ready.bytes === pdfBytes &&
+      ready.checkpoint?.projectId === compileCheckpoint.projectId &&
+      ready.checkpoint.mainDocument === compileCheckpoint.mainDocument &&
+      ready.checkpoint.outputId === compileCheckpoint.outputId &&
+      ready.checkpoint.outputKind === compileCheckpoint.outputKind
+    ) {
+      // Keep the loaded PDF.js document but advance the source and SyncTeX checkpoint.
+      const updated = { ...ready, checkpoint: compileCheckpoint };
+      lastReadyDocumentRef.current = updated;
+      setViewerDocument(updated);
+      setRetainedLoadFailure(null);
+      return;
+    }
     const identity = checkpointIdentity(compileCheckpoint, pdfBytes);
     if (rejectedDocumentIdentitiesRef.current.has(identity)) return;
     setViewerDocument((current) => {
@@ -798,7 +815,7 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
     setPdfPassword("");
     setPasswordDraft("");
     setRetainedLoadFailure(null);
-  }, [active, compileCheckpoint, pdfBytes, setPasswordDraft, setPage, setOutlineState, setPdfLoadState, setSearchState, setPdfPassword, setNumPages]);
+  }, [active, compileCheckpoint, pdfBytes, viewerDocument, pdfLoadState.status, setPasswordDraft, setPage, setOutlineState, setPdfLoadState, setSearchState, setPdfPassword, setNumPages]);
 
   const displayedCheckpoint = viewerDocument?.checkpoint ?? null;
   const displayedCheckpointCurrent = useCheckpointCurrent(displayedCheckpoint);
@@ -1329,7 +1346,7 @@ export function PreviewPane({ active = true }: { active?: boolean } = {}) {
         <Suspense fallback={null}>
           <PdfAnnotationsHost
             projectId={projectId}
-            build={viewerDocument?.identity ?? null}
+            build={viewerDocument ? checkpointIdentity(viewerDocument.checkpoint, viewerDocument.bytes) : null}
             documentReady={
               pdfLoadState.status === "ready" && pdfLoadState.documentIdentity === (viewerDocument?.identity ?? null)
             }

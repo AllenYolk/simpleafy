@@ -82,7 +82,7 @@ def report(folder, samples):
     with (folder / "samples.csv").open("w") as out:
         writer = csv.writer(out, lineterminator="\n")
         writer.writerow(
-            "size round case visibility requestMs spawnMs texMs engineMs prepareMs firstTexMs bibMs rerunMs pdfMs finishMs readyMs appliedMs canvasMs interactiveMs endMs editMs cpuMs toolCpuMs avgPct peakPct rssMiB requests starts passes bibtex biber pdfReads bytes pages checkpoint".split()
+            "size round case visibility requestMs spawnMs texMs engineMs prepareMs firstTexMs bibMs rerunMs pdfMs finishMs readyMs appliedMs canvasMs interactiveMs endMs editMs cpuMs toolCpuMs avgPct peakPct rssMiB requests starts passes bibtex biber pdfReads bytes pages checkpoint totalPdfBytes distinctOutputs loads auxReads indexRuns publications".split()
         )
         for line in (folder / "rows.jsonl").read_text().splitlines():
             row = json.loads(line)
@@ -131,6 +131,12 @@ def report(folder, samples):
                     row["bytes"],
                     row["pages"],
                     row["publication"],
+                    row["pdfBytes"],
+                    len(set(row["outputs"])),
+                    row["loads"],
+                    row["calls"].get("read_build_artifact", 0),
+                    row["indexRuns"],
+                    len(row["outcomes"]),
                 ]
             )
 
@@ -195,6 +201,8 @@ def main():
             app.terminate()
             app.wait(timeout=10)
     report(folder, samples)
+    if env.get("COMPILE_POST_ONLY") == "1":
+        return
     pair = json.loads((folder / "rows.jsonl.pair").read_text())
     ticks = [s for s in samples if pair["start"] <= s[0] <= pair["end"]]
     starts = len(set.union(*(s[4] for s in ticks)))
