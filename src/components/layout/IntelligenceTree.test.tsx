@@ -20,7 +20,6 @@ const STATE_TITLE = enWorkspace.structure.unavailable.failed.title;
 const STATE_DETAIL = enWorkspace.structure.unavailable.failed.detail;
 const PENDING_TITLE = enWorkspace.structure.unavailable.mapping.title;
 const PENDING_DETAIL = enWorkspace.structure.unavailable.mapping.detail;
-const ACTION_LABEL = enWorkspace.structure.title;
 
 const NODES: IntelligenceTreeNode[] = [
   {
@@ -321,20 +320,5 @@ describe("PanelState", () => {
     expect(screen.getByRole("alert")).toBeInTheDocument();
     rerender(<PanelState state="pending" title={PENDING_TITLE} detail={PENDING_DETAIL} />);
     expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
-  });
-
-  it("renders every icon variant and an action", () => {
-    for (const state of ["partial", "unsupported", "empty"] as const) {
-      const { unmount } = render(
-        <PanelState
-          state={state}
-          title={state}
-          detail={STATE_DETAIL}
-          action={<button type="button">{ACTION_LABEL}</button>}
-        />,
-      );
-      expect(screen.getByRole("button", { name: ACTION_LABEL })).toBeInTheDocument();
-      unmount();
-    }
   });
 });

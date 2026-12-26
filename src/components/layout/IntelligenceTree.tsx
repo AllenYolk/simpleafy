@@ -31,7 +31,6 @@ import {
   type ComponentType,
   type MouseEvent,
   type KeyboardEvent,
-  type ReactNode,
 } from "react";
 import { FileIcon } from "@/components/files/fileIcon";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
@@ -823,20 +822,14 @@ export function PanelState({
   state,
   title,
   detail,
-  action,
-  icon,
-  className,
 }: Readonly<{
-  state: "pending" | "partial" | "error" | "unsupported" | "empty";
+  state: "pending" | "error" | "unsupported" | "empty";
   title: string;
   detail: string;
-  action?: ReactNode;
-  icon?: ReactNode;
-  className?: string;
 }>) {
   const isPending = state === "pending";
   const stateIconFor = () => {
-    if (state === "error" || state === "partial") return CircleAlert;
+    if (state === "error") return CircleAlert;
     if (state === "unsupported") return Tags;
     if (state === "empty") return FolderTree;
     return CircleDot;
@@ -847,24 +840,21 @@ export function PanelState({
     <div
       role={state === "error" ? "alert" : "status"}
       aria-live={isPending ? "polite" : undefined}
-      className={cn("flex min-h-36 flex-col items-center justify-center px-6 py-8 text-center", className)}
+      className="flex min-h-36 flex-col items-center justify-center px-6 py-8 text-center"
     >
       <span
         className={cn(
           "mb-3 flex size-8 items-center justify-center rounded-full bg-muted text-muted-foreground",
-          state === "partial" &&
-            "bg-amber-500/10 text-amber-700 dark:text-amber-300",
           state === "error" && "bg-destructive/10 text-destructive",
           isPending && "animate-pulse motion-reduce:animate-none",
         )}
       >
-        {icon ?? <StateIcon aria-hidden className="size-4" />}
+        <StateIcon aria-hidden className="size-4" />
       </span>
       <p className="text-xs font-medium text-sidebar-foreground">{title}</p>
       <p className="mt-1 max-w-60 text-[0.6875rem] leading-relaxed text-muted-foreground">
         {detail}
       </p>
-      {action ? <div className="mt-3">{action}</div> : null}
     </div>
   );
 }

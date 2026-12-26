@@ -12,7 +12,7 @@ import { readSidebarView } from "@/store/sidebar-view-state";
 import { useDelegatedTooltips } from "@/components/ui/delegated-tooltip";
 import { TooltipIconButton } from "@/components/ui/tooltip-icon-button";
 import { TreeRow } from "@/components/ui/tree-row";
-import { PanelState } from "@/components/layout/IntelligenceTree";
+import { acceptedProjectSnapshot } from "@/lib/project-intelligence/current";
 import { SidebarSection } from "@/components/layout/SidebarSection";
 import { OutlineFileBadge } from "@/components/layout/OutlineFileBadge";
 import { jumpToOutlineItem, useDocumentOutline } from "@/components/layout/use-document-outline";
@@ -90,6 +90,13 @@ export function DocumentOutline({
   const building = useIndexStore((state) => state.building);
   const projectId = useFilesStore((state) => state.projectId);
   const activePath = useFilesStore((state) => state.activePath);
+  const unavailable = useIndexStore(({ intelligenceState: state }) => {
+    if (state.status === "unavailable") return "offline";
+    if (state.status === "unsupported") return "unsupported";
+    if (state.status === "error" ||
+      (activePath && acceptedProjectSnapshot(state, projectId)?.fileStates[activePath]?.status === "error")) return "failed";
+    return null;
+  });
   const scope = useAcpSessionsStore((state) => {
     if (!projectId) return null;
     const activeTurnScope = selectActiveProjectTurnScope(state, projectId)?.scope ?? null;
@@ -133,7 +140,7 @@ export function DocumentOutline({
     return collapsible;
   }, [itemIds, items]);
   const resolvedDocumentKey =
-    !building && index && activePath
+    !building && !unavailable && index && activePath
       ? `${projectId ?? ""}:${activePath}`
       : null;
 
@@ -253,7 +260,7 @@ export function DocumentOutline({
       onOpenChange={setOpen}
       className={collapsed ? "shrink-0" : "h-full flex-1"}
       contentClassName="flex min-h-0 flex-1 flex-col pb-0"
-      actions={
+      actions={hasCollapsibleHeadings && (
         <TooltipIconButton
           className="size-5 rounded-[5px] [&_svg]:size-[12.5px]"
           label={t(
@@ -261,7 +268,6 @@ export function DocumentOutline({
               ? ($) => $.workspace.outline.expandAll
               : ($) => $.workspace.outline.collapseAll,
           )}
-          disabled={!hasCollapsibleHeadings}
           onClick={
             allHeadingsCollapsed ? expandAllHeadings : collapseAllHeadings
           }
@@ -272,19 +278,17 @@ export function DocumentOutline({
             <CopyMinus aria-hidden className="size-[12.5px]" />
           )}
         </TooltipIconButton>
-      }
+      )}
     >
-        {items.length === 0 ? (
-          <div className="flex min-h-0 flex-1 flex-col overflow-auto">
-            <PanelState
-              state="empty"
-              icon={<List aria-hidden className="size-4" />}
-              className="my-auto shrink-0"
-              title={t(($) => $.workspace.outline.empty)}
-              detail={t(($) => $.workspace.outline.emptyDetail)}
-            />
-          </div>
-        ) : (
+      {items.length === 0 ? (
+        <output className="overflow-auto px-3 py-2 text-xs text-muted-foreground">
+          {!activePath ? t(($) => $.workspace.structure.unavailable.noSource.detail)
+            : building ? t(($) => $.workspace.structure.unavailable.mapping.title)
+            : unavailable ? t(($) => $.workspace.structure.unavailable[unavailable].title)
+            : !index ? t(($) => $.workspace.structure.unavailable.waiting.title)
+            : t(($) => $.workspace.outline.empty)}
+        </output>
+      ) : (
         <div
           ref={listRef}
           data-keep-scroll

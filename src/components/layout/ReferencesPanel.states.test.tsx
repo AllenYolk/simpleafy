@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,6 +20,7 @@ import { analyzeProjectFile } from "@/lib/project-intelligence/analyze-file";
 import { assembleProjectIntelligence } from "@/lib/project-intelligence/assemble";
 import type { ProjectIntelligenceState } from "@/lib/project-intelligence/types";
 import enReferences from "@/i18n/locales/en/references.json" with { type: "json" };
+import { useFolderAccessStore } from "@/store/folder-access";
 import { useFilesStore } from "@/store/files";
 import { useIndexStore } from "@/store/project-index";
 import { ReferencesPanel } from "./ReferencesPanel";
@@ -172,10 +173,38 @@ describe("ReferencesPanel citations", () => {
   it("offers an import when the project has no bibliography", async () => {
     ready({ "main.tex": String.raw`\section{Overview}` });
     render(<ReferencesPanel />);
-    expect(screen.getByText(copy.empty.citations.title)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(copy.empty.citations);
+    expect(screen.queryByRole("searchbox")).toBeNull();
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: copy.import.title }));
+    await user.click(screen.getByRole("button", { name: copy.panel.importAriaLabel }));
     expect(await screen.findByTestId("import-dialog")).toBeInTheDocument();
+  });
+
+  it("keeps a clearable filter as citations disappear and restores search with the data", async () => {
+    const user = userEvent.setup();
+    ready();
+    render(<ReferencesPanel />);
+    await user.type(screen.getByRole("searchbox"), "smith");
+    act(() => { ready({ "main.tex": "" }); });
+    expect(screen.getByRole("status")).toHaveTextContent(copy.empty.citations);
+    await user.click(screen.getByRole("button", { name: copy.filter.clear }));
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(screen.getByRole("button", { name: copy.panel.importAriaLabel })).toHaveFocus();
+    act(() => { ready(); });
+    expect(screen.getByRole("searchbox")).toHaveValue("");
+    expect(screen.getByText("smith2020")).toBeVisible();
+  });
+
+  it("does not suggest editing an empty read-only folder", () => {
+    ready({ "main.tex": "" });
+    const previous = useFolderAccessStore.getState();
+    useFolderAccessStore.setState({ projectId: "project", status: { read_only: true, synced_with: null } });
+    try {
+      render(<ReferencesPanel />);
+      expect(screen.getByRole("status")).toHaveTextContent(copy.empty.readOnly);
+    } finally {
+      useFolderAccessStore.setState(previous);
+    }
   });
 
   it("opens the import dialog from the header action", async () => {

@@ -1,5 +1,5 @@
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject, type RefObject } from "react";
-import { List, File } from "lucide-react";
+import { File } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { AgentProgressRule, formatStepDuration, isRealEpochMs } from "@/components/ai/AgentProgressRule";
 import { MessageList } from "@/components/ai/MessageList";
@@ -106,7 +106,7 @@ export const TurnTimeline = memo(function TurnTimeline({
     const element = scrollRef.current;
     if (entries.length && messages.length && nearBottomRef.current && element) element.scrollTop = element.scrollHeight;
   }, [messages, entries.length, nearBottomRef, scrollRef]);
-  if (!entries.length) return <div data-testid="turn-timeline-empty" className="flex items-center gap-2 py-6 text-xs text-muted-foreground"><List aria-hidden className="size-4" strokeWidth={1.75} />{t(($) => $.ai.timeline.empty)}</div>;
+  if (!entries.length) return <output className="sr-only">{t(($) => $.ai.timeline.empty)}</output>;
   return (
     <div data-testid="turn-timeline" className="min-w-0">
       {entries.map((entry, index) => {

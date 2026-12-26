@@ -1,7 +1,6 @@
 import { notifyError } from "@/lib/toast";
 import { useTranslation } from "react-i18next";
 import {
-  BookPlus,
   ClipboardCheck,
   LockKeyhole,
   UnlockKeyhole,
@@ -44,6 +43,7 @@ import { acceptedProjectSnapshot } from "@/lib/project-intelligence/current";
 import type { ProjectIntelligenceState } from "@/lib/project-intelligence/types";
 import { loadBibliographyFreeze, toggleBibliographyFreeze, verifyProjectBibliography } from "@/lib/citation/verification";
 import { useFilesStore } from "@/store/files";
+import { useProjectFolderReadOnly } from "@/store/folder-access";
 import { useIndexStore } from "@/store/project-index";
 import { useReferencesStore } from "@/store/references";
 import {
@@ -146,6 +146,9 @@ export function ReferencesPanel() {
   const [importOpen, setImportOpen] = useState(false);
   const [cleanOpen, setCleanOpen] = useState(false);
   const [remembered] = useState(() => readSidebarView(projectId, "references"));
+  const readOnly = useProjectFolderReadOnly(projectId);
+  const importButton = useRef<HTMLButtonElement>(null);
+  const filterInput = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState(remembered?.filter ?? "");
   useSidebarViewMemory(projectId, "references", { filter });
   const [filterEdits, setFilterEdits] = useState(0);
@@ -171,6 +174,7 @@ export function ReferencesPanel() {
     () => (snapshot ? buildCitationNodes(snapshot, verified) : []),
     [snapshot, verified],
   );
+  const showFilter = citationNodes.length > 0 || filter !== "";
   const issues = snapshot ? citationIssueCount(snapshot) : 0;
   const scrollMemory = useScrollMemory({
     scrollRef: bodyRef,
@@ -216,26 +220,16 @@ export function ReferencesPanel() {
         }
       />
     ) : (
-      <PanelState
-        state="empty"
-        title={t(($) => $.references.empty.citations.title)}
-        detail={t(($) => $.references.empty.citations.detail)}
-        action={
-          <Button
-            size="sm"
-            onClick={() => setImportOpen(true)}
-            className="h-8 gap-1.5 rounded-full px-3.5 text-[0.6875rem] shadow-sm"
-          >
-            <BookPlus aria-hidden className="size-3.5" />
-            {t(($) => $.references.import.title)}
-          </Button>
-        }
-      />
+      <output className="block px-2 py-3 text-xs text-muted-foreground">
+        {readOnly ? t(($) => $.references.empty.readOnly)
+          : bibliographyFrozen ? t(($) => $.references.verification.frozenMessage)
+          : t(($) => $.references.empty.citations)}
+      </output>
     );
   };
 
   const renderPanelBreadcrumbRow = () => (
-    <div className="mt-2 flex min-w-0 items-center gap-2 px-0.5">
+    <div className="flex min-w-0 items-center gap-2 px-0.5">
       <div className="min-w-0 flex-1 overflow-hidden">
         <PanelBreadcrumb
           project={projectName || undefined}
@@ -293,9 +287,10 @@ export function ReferencesPanel() {
                 </button>
               </Tooltip>
 
-              <Tooltip label={t(($) => $.references.import.title)} side="bottom">
+              <Tooltip label={t(($) => $.references.panel.importAriaLabel)} side="bottom">
                 <button
                   type="button"
+                  ref={importButton}
                   aria-label={t(($) => $.references.panel.importAriaLabel)}
                   onClick={() => setImportOpen(true)}
                   className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
@@ -315,33 +310,41 @@ export function ReferencesPanel() {
           ) : null}
         </SidebarPanelHeader>
 
-        <div className="shrink-0 border-b border-sidebar-border/65 px-2 py-1.5">
-          <div className="relative">
-            <Search
-              aria-hidden
-              className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              type="search"
-              value={filter}
-              onChange={(event) => editFilter(event.target.value)}
-              aria-label={t(($) => $.references.filter.ariaLabelCitations)}
-              placeholder={t(($) => $.references.filter.placeholderCitations)}
-              className="h-8 pl-8 pr-8 text-xs"
-            />
-            {filter ? (
-              <button
-                type="button"
-                aria-label={t(($) => $.references.filter.clear)}
-                onClick={() => editFilter("")}
-                className="absolute right-0 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
-              >
-                <X aria-hidden className="size-3" />
-              </button>
-            ) : null}
+        {(showFilter || notice) && (
+          <div className="shrink-0 space-y-2 border-b border-sidebar-border/65 px-2 py-1.5">
+            {showFilter && (
+              <div className="relative">
+                <Search
+                  aria-hidden
+                  className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                  ref={filterInput}
+                  type="search"
+                  value={filter}
+                  onChange={(event) => editFilter(event.target.value)}
+                  aria-label={t(($) => $.references.filter.ariaLabelCitations)}
+                  placeholder={t(($) => $.references.filter.placeholderCitations)}
+                  className="h-8 pl-8 pr-8 text-xs"
+                />
+                {filter ? (
+                  <button
+                    type="button"
+                    aria-label={t(($) => $.references.filter.clear)}
+                    onClick={() => {
+                      editFilter("");
+                      (citationNodes.length ? filterInput : importButton).current?.focus();
+                    }}
+                    className="absolute right-0 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:bg-focus focus-visible:text-focus-foreground"
+                  >
+                    <X aria-hidden className="size-3" />
+                  </button>
+                ) : null}
+              </div>
+            )}
+            {renderPanelBreadcrumbRow()}
           </div>
-          {renderPanelBreadcrumbRow()}
-        </div>
+        )}
 
         {notice ? (
           <output className="sr-only">{notice}</output>

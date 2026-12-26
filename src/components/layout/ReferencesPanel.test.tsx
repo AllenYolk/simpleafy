@@ -129,6 +129,7 @@ describe("ReferencesPanel controls", () => {
 
     await user.click(screen.getByRole("button", { name: "Clear filter" }));
     expect(filter).toHaveValue("");
+    expect(filter).toHaveFocus();
     expect(screen.queryByRole("button", { name: "Clear filter" })).toBeNull();
   });
 });

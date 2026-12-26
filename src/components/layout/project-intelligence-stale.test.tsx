@@ -170,12 +170,7 @@ describe("reference library import", () => {
 
     render(<ReferencesPanel />);
 
-    expect(
-      screen.getByRole("button", { name: "Import references" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Import reference library" }),
-    ).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Import reference/ })).toHaveLength(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Import references" }));
     expect(

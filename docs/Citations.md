@@ -34,7 +34,7 @@ For a paper that already uses `biblatex`, put `\addbibresource{references.bib}` 
 
 ## Import a library
 
-In the **Citations** sidebar, click **Import references**. Choose an EndNote XML, RIS, BibTeX or Zotero RDF file. With a connected Zotero account, **Import Zotero library** brings in the library in one operation. Entries with a DOI already in the project are skipped.
+Click **Import references** in the **Citations** header. The filter appears when the project has bibliography entries or citations. Choose an EndNote XML, RIS, BibTeX or Zotero RDF file. With a connected Zotero account, **Import Zotero library** brings in the library in one operation. Entries with a DOI already in the project are skipped.
 
 In a `.bib` file, type `@` at the start of a line to pick an entry type. Tab steps through the fields. The editor marks repeated fields, missing required values and invalid years.
 
